@@ -4,13 +4,100 @@ import type { Product } from '../types/healthMatch';
 import {
   encodeProductBarcodeModules,
   getBrandVisualMeta,
+  hashProductKey,
+  inferPackagingShape,
+  selectDiverseProductImage,
+  type PackagingShape,
 } from '../utils/productVisuals';
 
 interface ProductStudioImageProps {
   product: Product;
   variant?: 'card' | 'thumb';
+  listIndex?: number;
+  avoidImages?: string[];
+  resolvedImageOverride?: string | null;
   onPreviewClick?: (product: Product) => void;
   priority?: boolean;
+}
+
+function PackagingSvg({
+  shape,
+  accentHex,
+  seed,
+}: {
+  shape: PackagingShape;
+  accentHex: string;
+  seed: number;
+}) {
+  const tintOpacity = 0.14 + (seed % 3) * 0.04;
+
+  if (shape === 'carton') {
+    return (
+      <svg viewBox="0 0 88 88" className="w-16 h-16 shrink-0" aria-hidden="true">
+        <rect x="24" y="20" width="40" height="54" rx="5" fill="#FFFFFF" stroke={accentHex} strokeWidth="2" />
+        <path d="M24 26L44 13L64 26" fill={accentHex} fillOpacity={tintOpacity} stroke={accentHex} strokeWidth="2" strokeLinejoin="round" />
+        <rect x="37" y="9" width="14" height="6" rx="2" fill={accentHex} />
+        <rect x="30" y="34" width="28" height="22" rx="3" fill={accentHex} fillOpacity={tintOpacity} />
+        <circle cx="44" cy="45" r="5" fill={accentHex} />
+      </svg>
+    );
+  }
+
+  if (shape === 'jar') {
+    return (
+      <svg viewBox="0 0 88 88" className="w-16 h-16 shrink-0" aria-hidden="true">
+        <rect x="27" y="14" width="34" height="10" rx="3" fill={accentHex} />
+        <rect x="22" y="24" width="44" height="50" rx="10" fill="#FFFFFF" stroke={accentHex} strokeWidth="2" />
+        <rect x="27" y="35" width="34" height="26" rx="4" fill={accentHex} fillOpacity={tintOpacity} stroke={accentHex} strokeWidth="1.2" />
+        <path d="M35 48H53" stroke={accentHex} strokeWidth="2.2" strokeLinecap="round" />
+      </svg>
+    );
+  }
+
+  if (shape === 'bottle') {
+    return (
+      <svg viewBox="0 0 88 88" className="w-16 h-16 shrink-0" aria-hidden="true">
+        <rect x="36" y="10" width="16" height="9" rx="2" fill={accentHex} />
+        <path d="M36 19H52L58 31V70C58 73.3 55.3 76 52 76H36C32.7 76 30 73.3 30 70V31L36 19Z" fill="#FFFFFF" stroke={accentHex} strokeWidth="2" strokeLinejoin="round" />
+        <rect x="34" y="39" width="20" height="24" rx="3" fill={accentHex} fillOpacity={tintOpacity} />
+        <path d="M44 45V57M38 51H50" stroke={accentHex} strokeWidth="2.2" strokeLinecap="round" />
+      </svg>
+    );
+  }
+
+  if (shape === 'bowl') {
+    return (
+      <svg viewBox="0 0 88 88" className="w-16 h-16 shrink-0" aria-hidden="true">
+        <ellipse cx="44" cy="39" rx="28" ry="8" fill={accentHex} fillOpacity={tintOpacity} stroke={accentHex} strokeWidth="2" />
+        <path d="M16 39C16 58 28 70 44 70C60 70 72 58 72 39" fill="#FFFFFF" stroke={accentHex} strokeWidth="2" />
+        <circle cx="37" cy="36" r="4" fill={accentHex} />
+        <circle cx="49" cy="35" r="3.5" fill={accentHex} fillOpacity="0.7" />
+        <circle cx="44" cy="40" r="3" fill={accentHex} fillOpacity="0.5" />
+      </svg>
+    );
+  }
+
+  if (shape === 'cookies') {
+    return (
+      <svg viewBox="0 0 88 88" className="w-16 h-16 shrink-0" aria-hidden="true">
+        <ellipse cx="44" cy="65" rx="30" ry="7" fill={accentHex} fillOpacity={tintOpacity} stroke={accentHex} strokeWidth="1.8" />
+        <circle cx="37" cy="44" r="15" fill="#FFFFFF" stroke={accentHex} strokeWidth="2" />
+        <circle cx="52" cy="48" r="14" fill={accentHex} fillOpacity={tintOpacity} stroke={accentHex} strokeWidth="2" />
+        <circle cx="33" cy="40" r="2" fill={accentHex} />
+        <circle cx="41" cy="46" r="2" fill={accentHex} />
+        <circle cx="50" cy="45" r="2" fill={accentHex} />
+        <circle cx="56" cy="52" r="2" fill={accentHex} />
+      </svg>
+    );
+  }
+
+  return (
+    <svg viewBox="0 0 88 88" className="w-16 h-16 shrink-0" aria-hidden="true">
+      <ellipse cx="44" cy="66" rx="30" ry="7" fill={accentHex} fillOpacity={tintOpacity} />
+      <path d="M20 56C20 39 30 27 44 27C58 27 68 39 68 56H20Z" fill="#FFFFFF" stroke={accentHex} strokeWidth="2" strokeLinejoin="round" />
+      <path d="M36 33L40 43M46 31L48 43M55 35L53 44" stroke={accentHex} strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
 }
 
 function BrandBarcodeFallback({
@@ -28,6 +115,12 @@ function BrandBarcodeFallback({
   const modules = useMemo(
     () => encodeProductBarcodeModules(product.barcode),
     [product.barcode]
+  );
+
+  const shape = useMemo(() => inferPackagingShape(product), [product]);
+  const seed = useMemo(
+    () => hashProductKey(`${product.id}:${product.barcode}`),
+    [product.id, product.barcode]
   );
 
   const displayCompany = product.brandName.split('·')[1]?.trim() || product.brandName;
@@ -82,7 +175,7 @@ function BrandBarcodeFallback({
         <div className="flex items-center gap-2.5 min-w-0">
           <svg
             viewBox="0 0 40 40"
-            className="w-10 h-10 shrink-0"
+            className="w-9 h-9 shrink-0"
             role="img"
             aria-label={`شعار ${displayCompany}`}
           >
@@ -119,39 +212,43 @@ function BrandBarcodeFallback({
         </div>
       </div>
 
-      {/* Bottom Barcode Sticker */}
-      <div
-        dir="ltr"
-        className="rounded-xl border border-neutral-200 bg-white px-3.5 py-2.5 flex flex-col items-center justify-center self-center w-full max-w-[240px]"
-      >
-        <svg
-          viewBox={`0 0 ${modules.length + 12} 36`}
-          className="w-full h-9"
-          role="img"
-          aria-label={`Barcode ${product.barcode}`}
+      {/* Center programmatic product packaging silhouette + Bottom Barcode Sticker */}
+      <div className="flex items-center justify-between gap-3 my-auto pt-1">
+        <PackagingSvg shape={shape} accentHex={brandMeta.accentHex} seed={seed} />
+
+        <div
+          dir="ltr"
+          className="rounded-xl border border-neutral-200 bg-white px-3 py-2 flex flex-col items-center justify-center flex-1 max-w-[195px]"
         >
-          <rect x="0" y="0" width={modules.length + 12} height="36" fill="#FFFFFF" />
-          {Array.from(modules).map((bit, idx) => {
-            if (bit !== '1') return null;
-            const isGuard =
-              idx < 3 ||
-              (idx >= 45 && idx < 50) ||
-              idx >= modules.length - 3;
-            return (
-              <rect
-                key={idx}
-                x={idx + 6}
-                y="2"
-                width="1"
-                height={isGuard ? 32 : 27}
-                fill="#111111"
-              />
-            );
-          })}
-        </svg>
-        <span className="font-mono text-[11px] font-bold tracking-[0.16em] text-neutral-900 tabular-nums mt-0.5">
-          {product.barcode}
-        </span>
+          <svg
+            viewBox={`0 0 ${modules.length + 12} 32`}
+            className="w-full h-8"
+            role="img"
+            aria-label={`Barcode ${product.barcode}`}
+          >
+            <rect x="0" y="0" width={modules.length + 12} height="32" fill="#FFFFFF" />
+            {Array.from(modules).map((bit, idx) => {
+              if (bit !== '1') return null;
+              const isGuard =
+                idx < 3 ||
+                (idx >= 45 && idx < 50) ||
+                idx >= modules.length - 3;
+              return (
+                <rect
+                  key={idx}
+                  x={idx + 6}
+                  y="2"
+                  width="1"
+                  height={isGuard ? 28 : 23}
+                  fill="#111111"
+                />
+              );
+            })}
+          </svg>
+          <span className="font-mono text-[10px] font-bold tracking-[0.14em] text-neutral-900 tabular-nums mt-0.5">
+            {product.barcode}
+          </span>
+        </div>
       </div>
 
       {/* Egyptian Tricolor Accent */}
@@ -169,16 +266,27 @@ function BrandBarcodeFallback({
 export function ProductStudioImage({
   product,
   variant = 'card',
+  listIndex = 0,
+  avoidImages,
+  resolvedImageOverride,
   onPreviewClick,
   priority = false,
 }: ProductStudioImageProps) {
+  // Automatically select a diverse non-repeating studio image when original image is absent or overridden for list diversity
+  const targetImage = useMemo(() => {
+    if (resolvedImageOverride !== undefined) {
+      return resolvedImageOverride;
+    }
+    return selectDiverseProductImage(product, listIndex, avoidImages);
+  }, [product, listIndex, avoidImages, resolvedImageOverride]);
+
   const [status, setStatus] = useState<'loading' | 'loaded' | 'error'>(
-    product.image ? 'loading' : 'error'
+    targetImage ? 'loading' : 'error'
   );
   const imgRef = useRef<HTMLImageElement | null>(null);
 
   useEffect(() => {
-    if (!product.image) {
+    if (!targetImage) {
       setStatus('error');
       return;
     }
@@ -187,9 +295,9 @@ export function ProductStudioImage({
     } else {
       setStatus('loading');
     }
-  }, [product.image, product.id]);
+  }, [targetImage, product.id]);
 
-  if (!product.image || status === 'error') {
+  if (!targetImage || status === 'error') {
     if (variant === 'card' && onPreviewClick) {
       return (
         <button
@@ -213,7 +321,7 @@ export function ProductStudioImage({
         )}
         <img
           ref={imgRef}
-          src={product.image}
+          src={targetImage}
           alt={product.name}
           loading="lazy"
           decoding="async"
@@ -248,7 +356,7 @@ export function ProductStudioImage({
 
       <img
         ref={imgRef}
-        src={product.image}
+        src={targetImage}
         alt={product.name}
         loading={priority ? 'eager' : 'lazy'}
         decoding="async"

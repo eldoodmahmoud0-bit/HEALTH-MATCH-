@@ -145,44 +145,140 @@ const BRANCH_ROTATIONS: string[][] = [
   ['العجمي', 'أبو يوسف', 'فلمنج', 'طوسون', 'ستانلي'],
 ];
 
-const CATEGORY_IMAGES: Record<AllergyKey, string> = {
-  lactose: '/src/assets/images/eg_oat_beverages_1795975765798.jpg',
-  gluten: '/src/assets/images/eg_gluten_free_bakery_1795975766040.jpg',
-  nuts: '/src/assets/images/eg_tahini_halawa_honey_1795975766978.jpg',
-  seafood: '/src/assets/images/recipe_mediterranean_bowl_1795973254567.jpg',
-  soy: '/src/assets/images/eg_egyptian_pantry_bowl_1795975765920.jpg',
-  eggs: '/src/assets/images/eg_gluten_free_bakery_1795975766040.jpg',
-  skin_allergies: '/src/assets/images/eg_derma_skincare_1795975767343.jpg',
+const CATEGORY_IMAGE_POOLS: Record<AllergyKey, string[]> = {
+  lactose: [
+    '/src/assets/images/eg_oat_beverages_1795975765798.jpg',
+    '/src/assets/images/eg_mango_juice_smoothie_1795978530887.jpg',
+    '/src/assets/images/category_dairy_gluten_free_1795973252665.jpg',
+  ],
+  gluten: [
+    '/src/assets/images/eg_gluten_free_bakery_1795975766040.jpg',
+    '/src/assets/images/banner_safe_pantry_1795973251599.jpg',
+    '/src/assets/images/eg_herbal_tea_ricecakes_1795978534400.jpg',
+  ],
+  nuts: [
+    '/src/assets/images/eg_tahini_halawa_honey_1795975766978.jpg',
+    '/src/assets/images/category_nut_egg_free_1795973251972.jpg',
+    '/src/assets/images/eg_cocoa_biscuits_dates_1795978531513.jpg',
+  ],
+  seafood: [
+    '/src/assets/images/eg_koshary_lentil_meal_1795978531899.jpg',
+    '/src/assets/images/recipe_mediterranean_bowl_1795973254567.jpg',
+    '/src/assets/images/eg_pasta_sauce_olives_1795978532895.jpg',
+  ],
+  soy: [
+    '/src/assets/images/eg_egyptian_pantry_bowl_1795975765920.jpg',
+    '/src/assets/images/eg_pasta_sauce_olives_1795978532895.jpg',
+    '/src/assets/images/banner_wellness_delivery_1795973251952.jpg',
+  ],
+  eggs: [
+    '/src/assets/images/eg_cocoa_biscuits_dates_1795978531513.jpg',
+    '/src/assets/images/eg_gluten_free_bakery_1795975766040.jpg',
+    '/src/assets/images/eg_herbal_tea_ricecakes_1795978534400.jpg',
+  ],
+  skin_allergies: [
+    '/src/assets/images/eg_derma_skincare_1795975767343.jpg',
+    '/src/assets/images/eg_aloe_sunscreen_baby_1795978533006.jpg',
+    '/src/assets/images/category_skin_hypoallergenic_1795973253272.jpg',
+  ],
 };
 
-function pickProductImage(baseName: string, brandId: string, cat: AllergyKey): string {
+function pickProductImage(
+  baseName: string,
+  brandId: string,
+  cat: AllergyKey,
+  rotIdx: number
+): string {
   const n = baseName;
+  const pickFrom = (pool: string[]) => pool[rotIdx % pool.length];
+
+  if (/واقي شمس|شمس|ألوفيرا|صبار|أطفال|رضع|بعد الشمس/.test(n)) {
+    return pickFrom([
+      '/src/assets/images/eg_aloe_sunscreen_baby_1795978533006.jpg',
+      '/src/assets/images/eg_derma_skincare_1795975767343.jpg',
+    ]);
+  }
   if (
-    /كريم|لوشن|غسول|واقي شمس|شامبو|بلسم|صابون|صابونة|سيروم|مرطب|جوجوبا|ألوفيرا|بانثينول|مناديل|استحمام|تفتيح|مزيل عرق/.test(
+    /كريم|لوشن|غسول|شامبو|بلسم|صابون|صابونة|سيروم|مرطب|جوجوبا|بانثينول|مناديل|استحمام|تفتيح|مزيل عرق/.test(
       n
     ) ||
     brandId === 'eva' ||
     brandId === 'shaan' ||
     brandId === 'bobai'
   ) {
-    return '/src/assets/images/eg_derma_skincare_1795975767343.jpg';
+    return pickFrom([
+      '/src/assets/images/eg_derma_skincare_1795975767343.jpg',
+      '/src/assets/images/category_skin_hypoallergenic_1795973253272.jpg',
+      '/src/assets/images/eg_aloe_sunscreen_baby_1795978533006.jpg',
+    ]);
   }
-  if (/حليب|مشروب|شوفان سائل|زبادي|لاتيه|آيس كريم|سموثي|عصير|كاكاو|كريمي/.test(n) || brandId === 'juhayna' || brandId === 'lamar') {
-    return '/src/assets/images/eg_oat_beverages_1795975765798.jpg';
+  if (/مانجو|سموثي|عصير|جوافة|برتقال|فواكه/.test(n)) {
+    return pickFrom([
+      '/src/assets/images/eg_mango_juice_smoothie_1795978530887.jpg',
+      '/src/assets/images/category_dairy_gluten_free_1795973252665.jpg',
+    ]);
   }
-  if (/طحينة|حلاوة|زبدة|عسل|مربى|بذور|تمر|سمسم|فستق|فول سوداني/.test(n) || brandId === 'rashidi') {
-    return '/src/assets/images/eg_tahini_halawa_honey_1795975766978.jpg';
+  if (
+    /حليب|مشروب|شوفان سائل|زبادي|لاتيه|آيس كريم|كاكاو/.test(n) ||
+    brandId === 'juhayna' ||
+    brandId === 'lamar'
+  ) {
+    return pickFrom([
+      '/src/assets/images/eg_oat_beverages_1795975765798.jpg',
+      '/src/assets/images/category_dairy_gluten_free_1795973252665.jpg',
+      '/src/assets/images/eg_mango_juice_smoothie_1795978530887.jpg',
+    ]);
   }
-  if (/خبز|توست|مكرونة|لازانيا|دقيق|بقسماط|بيتزا|بان كيك|وافل|شعيرية|باتون|عجينة|مقرمشات|كوكيز|بسكويت|كعك/.test(n) || brandId === 'dobella' || brandId === 'sanabel') {
-    return '/src/assets/images/eg_gluten_free_bakery_1795975766040.jpg';
+  if (/كيك|كوكيز|بسكويت|كعك|بان كيك|وافل|تمر|بلح/.test(n)) {
+    return pickFrom([
+      '/src/assets/images/eg_cocoa_biscuits_dates_1795978531513.jpg',
+      '/src/assets/images/eg_herbal_tea_ricecakes_1795978534400.jpg',
+      '/src/assets/images/category_nut_egg_free_1795973251972.jpg',
+    ]);
   }
-  if (/زيت|صلصة|كاتشب|خل|مرقة|مايونيز|مسطردة|صوص|تتبيلة|سائل غسيل|مسحوق|كينوا|أعشاب/.test(n) || brandId === 'isis' || brandId === 'wadifood') {
-    return '/src/assets/images/eg_egyptian_pantry_bowl_1795975765920.jpg';
+  if (/أرز مقرمش|رايس كيك|شاي|أعشاب|خروب|كركديه|بابونج|ينسون/.test(n)) {
+    return pickFrom([
+      '/src/assets/images/eg_herbal_tea_ricecakes_1795978534400.jpg',
+      '/src/assets/images/eg_egyptian_pantry_bowl_1795975765920.jpg',
+    ]);
   }
-  if (/فول|كشري|عدس|شوربة|سلطة|برجر|فاصوليا|حمص|أرز|نودلز|مفتول|وجبة|طاجن/.test(n)) {
-    return '/src/assets/images/recipe_mediterranean_bowl_1795973254567.jpg';
+  if (/طحينة|حلاوة|عسل|مربى|زبدة|بذور|سمسم|دوار الشمس|حبة البركة/.test(n) || brandId === 'rashidi') {
+    return pickFrom([
+      '/src/assets/images/eg_tahini_halawa_honey_1795975766978.jpg',
+      '/src/assets/images/category_nut_egg_free_1795973251972.jpg',
+      '/src/assets/images/eg_herbal_tea_ricecakes_1795978534400.jpg',
+    ]);
   }
-  return CATEGORY_IMAGES[cat];
+  if (
+    /خبز|توست|مكرونة|لازانيا|دقيق|بقسماط|بيتزا|شعيرية|باتون|عجينة|مقرمشات/.test(n) ||
+    brandId === 'dobella' ||
+    brandId === 'sanabel'
+  ) {
+    return pickFrom([
+      '/src/assets/images/eg_gluten_free_bakery_1795975766040.jpg',
+      '/src/assets/images/banner_safe_pantry_1795973251599.jpg',
+    ]);
+  }
+  if (/كشري|عدس|فول|حمص|فاصوليا|شوربة|سلطة|برجر|مفتول|وجبة|طاجن/.test(n)) {
+    return pickFrom([
+      '/src/assets/images/eg_koshary_lentil_meal_1795978531899.jpg',
+      '/src/assets/images/recipe_mediterranean_bowl_1795973254567.jpg',
+    ]);
+  }
+  if (/صلصة|طماطم|كاتشب|خل|زيتون|مخلل|مسطردة|صوص|تتبيلة|مايونيز/.test(n)) {
+    return pickFrom([
+      '/src/assets/images/eg_pasta_sauce_olives_1795978532895.jpg',
+      '/src/assets/images/banner_wellness_delivery_1795973251952.jpg',
+    ]);
+  }
+  if (/زيت|كينوا|مرقة|سائل غسيل|مسحوق/.test(n) || brandId === 'isis' || brandId === 'wadifood') {
+    return pickFrom([
+      '/src/assets/images/eg_egyptian_pantry_bowl_1795975765920.jpg',
+      '/src/assets/images/eg_pasta_sauce_olives_1795978532895.jpg',
+      '/src/assets/images/banner_wellness_delivery_1795973251952.jpg',
+    ]);
+  }
+  return pickFrom(CATEGORY_IMAGE_POOLS[cat]);
 }
 
 const VARIANTS: Record<AllergyKey, string[]> = {
@@ -1855,18 +1951,22 @@ export function generateEgyptianCatalog(baseProducts: Product[]): Product[] {
     'skin_allergies',
   ];
 
-  categories.forEach((cat, catIdx) => {
-    const templates = CATEGORY_TEMPLATES[cat]; // 25 items
-    const variants = VARIANTS[cat]; // 5 variants
-    const sizes = SIZES[cat]; // 4 sizes
-    // 25 * 5 * 4 = 500 Egyptian products per allergy category!
-    let itemCounter = 0;
+  // Interleave across sizes -> variants -> templates -> categories so every grid row showcases varied Egyptian brands & photography
+  const catCounters = categories.map(() => 0);
 
-    templates.forEach((tpl, tIdx) => {
-      variants.forEach((variant, vIdx) => {
-        sizes.forEach((size, sIdx) => {
-          itemCounter += 1;
-          // Ensure every category has a rich mix of multi-allergy safe (all 7) & category-specific safe items
+  for (let sIdx = 0; sIdx < 4; sIdx++) {
+    for (let vIdx = 0; vIdx < 5; vIdx++) {
+      for (let tIdx = 0; tIdx < 25; tIdx++) {
+        for (let catIdx = 0; catIdx < categories.length; catIdx++) {
+          const cat = categories[catIdx];
+          const tpl = CATEGORY_TEMPLATES[cat][tIdx];
+          const variant = VARIANTS[cat][vIdx];
+          const size = SIZES[cat][sIdx];
+          if (!tpl || !variant || !size) continue;
+
+          catCounters[catIdx] += 1;
+          const itemCounter = catCounters[catIdx];
+
           const freeFromSet = new Set<AllergyKey>([cat, ...tpl.extraAllergies]);
           if ((tIdx + vIdx + sIdx) % 2 === 0) {
             ALL_SEVEN_ALLERGIES.forEach((k) => freeFromSet.add(k));
@@ -1876,6 +1976,8 @@ export function generateEgyptianCatalog(baseProducts: Product[]): Product[] {
             28,
             Math.round((tpl.basePrice * size.priceMultiplier + vIdx * 4) / 5) * 5
           );
+
+          const rotIdx = tIdx + vIdx * 3 + sIdx * 5 + catIdx;
 
           generated.push({
             id: `eg-${cat}-${itemCounter}`,
@@ -1890,14 +1992,14 @@ export function generateEgyptianCatalog(baseProducts: Product[]): Product[] {
             contains: [],
             ingredients: [...tpl.baseIngredients, variant],
             benefits: tpl.benefits,
-            image: pickProductImage(tpl.baseName, tpl.brandId, cat),
+            image: pickProductImage(tpl.baseName, tpl.brandId, cat, rotIdx),
             availableBranches: BRANCH_ROTATIONS[(tIdx + vIdx + sIdx) % BRANCH_ROTATIONS.length],
             isEgyptian: EGYPTIAN_BRAND_IDS.has(tpl.brandId),
           });
-        });
-      });
-    });
-  });
+        }
+      }
+    }
+  }
 
   const normalizedBase = baseProducts.map((p) => ({
     ...p,

@@ -9,6 +9,7 @@ import {
   Search,
   ShieldAlert,
   ShieldCheck,
+  Truck,
   UserCheck,
   X,
 } from 'lucide-react';
@@ -27,6 +28,7 @@ import type {
   Product,
 } from '../types/healthMatch';
 import { playHapticFeedback } from '../utils/haptics';
+import { buildNonRepeatingMediaMap } from '../utils/productVisuals';
 import { EmergencyAllergyCard } from './EmergencyAllergyCard';
 import { ProductStudioImage } from './ProductStudioImage';
 import { PromotionalBanner } from './PromotionalBanner';
@@ -155,6 +157,11 @@ export function HomeView({
     [filteredProducts, visibleCount]
   );
 
+  const resolvedMediaMap = useMemo(
+    () => buildNonRepeatingMediaMap(displayedProducts, 2),
+    [displayedProducts]
+  );
+
   const getProductSafety = (product: Product) => {
     const directHits = product.contains.filter((a) => activeProfile.allergies.includes(a));
     if (directHits.length > 0) {
@@ -210,6 +217,18 @@ export function HomeView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 self-start md:self-auto">
+          <button
+            type="button"
+            onClick={() => {
+              playHapticFeedback('tap');
+              onNavigate('delivery');
+            }}
+            className="inline-flex items-center gap-2 rounded-xl bg-[#E04F00] px-4 py-2.5 text-xs sm:text-sm font-bold text-white hover:bg-[#C44400] transition-colors min-h-[44px] whitespace-nowrap shrink-0"
+          >
+            <Truck className="w-4 h-4 shrink-0" />
+            <span>خانة الدليفري 15260</span>
+          </button>
+
           <button
             type="button"
             onClick={() => {
@@ -581,6 +600,8 @@ export function HomeView({
                     <div>
                       <ProductStudioImage
                         product={product}
+                        listIndex={idx}
+                        resolvedImageOverride={resolvedMediaMap.get(product.id)}
                         priority={idx < 3}
                         onPreviewClick={(p) => {
                           playHapticFeedback('tap');
@@ -692,10 +713,21 @@ export function HomeView({
         </div>
 
         <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              playHapticFeedback('tap');
+              onNavigate('delivery');
+            }}
+            className="inline-flex items-center gap-2 rounded-xl bg-[#E04F00] px-5 py-3 text-sm font-bold text-white hover:bg-[#C44400] transition-colors min-h-[44px] whitespace-nowrap"
+          >
+            <Truck className="w-4 h-4" />
+            <span>طلب دليفري أونلاين</span>
+          </button>
           <a
             href="tel:15260"
             onClick={() => playHapticFeedback('tap')}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#E04F00] px-5 py-3 text-sm font-bold text-white hover:bg-[#C44400] transition-colors min-h-[44px] font-mono tabular-nums"
+            className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-5 py-3 text-sm font-bold text-white hover:bg-white/20 transition-colors min-h-[44px] font-mono tabular-nums"
           >
             <Phone className="w-4 h-4" />
             <span>اتصل 15260</span>
@@ -782,7 +814,11 @@ export function HomeView({
               </button>
             </div>
 
-            <ProductStudioImage product={previewProduct} priority />
+            <ProductStudioImage
+              product={previewProduct}
+              resolvedImageOverride={resolvedMediaMap.get(previewProduct.id)}
+              priority
+            />
 
             <div className="p-5 sm:p-6 space-y-4">
               <div className="flex items-start justify-between gap-4">

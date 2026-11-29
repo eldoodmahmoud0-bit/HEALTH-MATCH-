@@ -164,5 +164,28 @@ export interface LoyaltyReward {
   description: string;
 }
 
-export type AppTab = 'home' | 'scanner' | 'branches' | 'wellness' | 'profile' | 'admin';
+export interface DeliveryOrder {
+  id: string;
+  createdAt: string;
+  branchName: string;
+  fulfillmentType: 'delivery' | 'pickup';
+  customerName: string;
+  customerPhone: string;
+  area: string;
+  address: string;
+  landmark?: string;
+  deliverySlot: 'instant' | 'scheduled';
+  paymentMethod: 'cod' | 'card';
+  notes?: string;
+  itemsCount: number;
+  itemsSummary: string[];
+  subtotalEgp: number;
+  deliveryFeeEgp: number;
+  discountEgp: number;
+  totalEgp: number;
+  eta: string;
+  stageIndex: number; // 0: استلام الطلب, 1: تجهيز وفحص الحساسية, 2: مع المندوب, 3: تم التسليم
+}
+
+export type AppTab = 'home' | 'scanner' | 'branches' | 'wellness' | 'profile' | 'admin' | 'delivery';
 

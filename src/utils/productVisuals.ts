@@ -1,3 +1,4 @@
+import type { AllergyKey, Product } from '../types/healthMatch';
 import { encodeEan13Modules } from './emergencyBarcode';
 
 export interface BrandVisualMeta {
@@ -5,6 +6,114 @@ export interface BrandVisualMeta {
   accentHex: string;
   tintHex: string;
 }
+
+export type PackagingShape =
+  | 'carton'
+  | 'jar'
+  | 'loaf'
+  | 'bowl'
+  | 'bottle'
+  | 'cookies';
+
+export type ProductVisualDomain =
+  | 'beverage'
+  | 'smoothie'
+  | 'bakery'
+  | 'biscuits'
+  | 'spreads'
+  | 'herbal'
+  | 'meals'
+  | 'sauces'
+  | 'skincare'
+  | 'sunscreen'
+  | 'pantry';
+
+interface StudioImageEntry {
+  src: string;
+  domains: ProductVisualDomain[];
+}
+
+export const STUDIO_IMAGE_POOL: StudioImageEntry[] = [
+  {
+    src: '/src/assets/images/eg_oat_beverages_1795975765798.jpg',
+    domains: ['beverage'],
+  },
+  {
+    src: '/src/assets/images/eg_mango_juice_smoothie_1795978530887.jpg',
+    domains: ['smoothie', 'beverage'],
+  },
+  {
+    src: '/src/assets/images/category_dairy_gluten_free_1795973252665.jpg',
+    domains: ['beverage', 'smoothie'],
+  },
+  {
+    src: '/src/assets/images/eg_gluten_free_bakery_1795975766040.jpg',
+    domains: ['bakery'],
+  },
+  {
+    src: '/src/assets/images/banner_safe_pantry_1795973251599.jpg',
+    domains: ['bakery', 'pantry'],
+  },
+  {
+    src: '/src/assets/images/eg_cocoa_biscuits_dates_1795978531513.jpg',
+    domains: ['biscuits', 'bakery'],
+  },
+  {
+    src: '/src/assets/images/eg_herbal_tea_ricecakes_1795978534400.jpg',
+    domains: ['herbal', 'biscuits', 'spreads'],
+  },
+  {
+    src: '/src/assets/images/eg_tahini_halawa_honey_1795975766978.jpg',
+    domains: ['spreads'],
+  },
+  {
+    src: '/src/assets/images/category_nut_egg_free_1795973251972.jpg',
+    domains: ['spreads', 'biscuits'],
+  },
+  {
+    src: '/src/assets/images/eg_koshary_lentil_meal_1795978531899.jpg',
+    domains: ['meals'],
+  },
+  {
+    src: '/src/assets/images/recipe_mediterranean_bowl_1795973254567.jpg',
+    domains: ['meals', 'pantry'],
+  },
+  {
+    src: '/src/assets/images/eg_pasta_sauce_olives_1795978532895.jpg',
+    domains: ['sauces', 'pantry'],
+  },
+  {
+    src: '/src/assets/images/eg_egyptian_pantry_bowl_1795975765920.jpg',
+    domains: ['pantry', 'herbal'],
+  },
+  {
+    src: '/src/assets/images/banner_wellness_delivery_1795973251952.jpg',
+    domains: ['sauces', 'pantry'],
+  },
+  {
+    src: '/src/assets/images/eg_derma_skincare_1795975767343.jpg',
+    domains: ['skincare'],
+  },
+  {
+    src: '/src/assets/images/eg_aloe_sunscreen_baby_1795978533006.jpg',
+    domains: ['sunscreen', 'skincare'],
+  },
+  {
+    src: '/src/assets/images/category_skin_hypoallergenic_1795973253272.jpg',
+    domains: ['skincare', 'sunscreen'],
+  },
+];
+
+const CATEGORY_DOMAINS: Record<AllergyKey | 'all', ProductVisualDomain[]> = {
+  lactose: ['beverage', 'smoothie'],
+  gluten: ['bakery', 'biscuits', 'herbal'],
+  nuts: ['spreads', 'biscuits', 'herbal'],
+  seafood: ['meals', 'sauces', 'pantry'],
+  soy: ['pantry', 'sauces', 'herbal'],
+  eggs: ['biscuits', 'bakery', 'herbal'],
+  skin_allergies: ['skincare', 'sunscreen'],
+  all: ['pantry', 'spreads', 'bakery'],
+};
 
 const BRAND_VISUALS: Record<string, BrandVisualMeta> = {
   abuauf: { code: 'AA', accentHex: '#E04F00', tintHex: '#FFF5EE' },
@@ -24,6 +133,15 @@ const BRAND_VISUALS: Record<string, BrandVisualMeta> = {
   laroche: { code: 'LR', accentHex: '#2563EB', tintHex: '#EFF6FF' },
   bioderma: { code: 'BD', accentHex: '#0D9488', tintHex: '#F0FDFA' },
 };
+
+export function hashProductKey(value: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < value.length; i++) {
+    hash ^= value.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return Math.abs(hash >>> 0);
+}
 
 export function getBrandVisualMeta(brandId: string, brandName: string): BrandVisualMeta {
   if (BRAND_VISUALS[brandId]) {
@@ -46,4 +164,140 @@ export function encodeProductBarcodeModules(barcode: string): string {
     return encodeEan13Modules(digits.slice(0, 13));
   }
   return encodeEan13Modules(digits.padStart(13, '6'));
+}
+
+export function inferPackagingShape(product: Product): PackagingShape {
+  const n = product.name;
+  if (/كريم|لوشن|غسول|واقي|شامبو|سيروم|جوجوبا|ألوفيرا|بانثينول|استحمام/.test(n) || product.category === 'skin_allergies') {
+    return 'bottle';
+  }
+  if (/حليب|مشروب|سموثي|عصير|شوفان سائل|لاتيه/.test(n) || product.category === 'lactose') {
+    return 'carton';
+  }
+  if (/طحينة|حلاوة|عسل|مربى|زبدة|صلصة|كاتشب|خل|زيت/.test(n) || product.category === 'nuts') {
+    return 'jar';
+  }
+  if (/كوكيز|بسكويت|كعك|مقرمشات|رايس كيك/.test(n) || product.category === 'eggs') {
+    return 'cookies';
+  }
+  if (/كشري|عدس|فول|حمص|شوربة|سلطة|كينوا|أرز/.test(n) || product.category === 'seafood') {
+    return 'bowl';
+  }
+  return 'loaf';
+}
+
+export function inferProductDomains(product: Product): ProductVisualDomain[] {
+  const n = product.name;
+  const domains: ProductVisualDomain[] = [];
+
+  if (/واقي شمس|شمس|ألوفيرا|صبار|أطفال|رضع|بعد الشمس/.test(n)) {
+    domains.push('sunscreen', 'skincare');
+  }
+  if (/كريم|لوشن|غسول|شامبو|بلسم|صابون|سيروم|مرطب|جوجوبا|بانثينول|استحمام|تفتيح/.test(n)) {
+    domains.push('skincare', 'sunscreen');
+  }
+  if (/مانجو|سموثي|عصير|جوافة|برتقال|فواكه/.test(n)) {
+    domains.push('smoothie', 'beverage');
+  }
+  if (/حليب|مشروب|شوفان سائل|زبادي|لاتيه|آيس كريم/.test(n)) {
+    domains.push('beverage', 'smoothie');
+  }
+  if (/كوكيز|بسكويت|كعك|بان كيك|وافل|تمر|بلح/.test(n)) {
+    domains.push('biscuits', 'bakery');
+  }
+  if (/أرز مقرمش|رايس كيك|شاي|أعشاب|خروب|كركديه|بابونج|ينسون/.test(n)) {
+    domains.push('herbal', 'biscuits');
+  }
+  if (/طحينة|حلاوة|عسل|مربى|زبدة|بذور|سمسم|دوار الشمس|حبة البركة/.test(n)) {
+    domains.push('spreads', 'biscuits');
+  }
+  if (/خبز|توست|مكرونة|لازانيا|دقيق|بقسماط|بيتزا|شعيرية|باتون|عجينة|مقرمشات/.test(n)) {
+    domains.push('bakery', 'pantry');
+  }
+  if (/كشري|عدس|فول|حمص|فاصوليا|شوربة|سلطة|برجر|مفتول|وجبة|طاجن/.test(n)) {
+    domains.push('meals', 'pantry');
+  }
+  if (/صلصة|طماطم|كاتشب|خل|زيتون|مخلل|مسطردة|صوص|تتبيلة|مايونيز/.test(n)) {
+    domains.push('sauces', 'pantry');
+  }
+  if (/زيت|كينوا|مرقة|سائل غسيل|مسحوق/.test(n)) {
+    domains.push('pantry', 'sauces');
+  }
+
+  // Merge category defaults so there is always a rich candidate pool
+  for (const d of CATEGORY_DOMAINS[product.category] || CATEGORY_DOMAINS.all) {
+    if (!domains.includes(d)) {
+      domains.push(d);
+    }
+  }
+  return domains;
+}
+
+/**
+ * Deterministically picks a domain-appropriate studio image for a product,
+ * automatically avoiding images already displayed by recent neighbors in a list.
+ * Returns null if all matching photos are already used in `avoidImages`,
+ * allowing ProductStudioImage to render unique programmatic packaging artwork.
+ */
+export function selectDiverseProductImage(
+  product: Product,
+  listIndex = 0,
+  avoidImages: string[] = []
+): string | null {
+  const avoidSet = new Set(avoidImages);
+
+  if (product.image && !avoidSet.has(product.image)) {
+    return product.image;
+  }
+
+  const domains = inferProductDomains(product);
+  const candidates: string[] = [];
+
+  for (const domain of domains) {
+    for (const entry of STUDIO_IMAGE_POOL) {
+      if (entry.domains.includes(domain) && !candidates.includes(entry.src)) {
+        candidates.push(entry.src);
+      }
+    }
+  }
+
+  if (candidates.length === 0) {
+    for (const entry of STUDIO_IMAGE_POOL) {
+      candidates.push(entry.src);
+    }
+  }
+
+  const unused = candidates.filter((src) => !avoidSet.has(src));
+  if (unused.length === 0) {
+    // If original image existed and user simply scrolled past, return null so programmatic packaging visual shows cleanly without repetition
+    return null;
+  }
+
+  const seed = hashProductKey(`${product.id}:${product.barcode}:${product.name}`);
+  return unused[(seed + listIndex) % unused.length];
+}
+
+/**
+ * Computes a de-duplicated media assignment map across an ordered list of products
+ * so adjacent cards in the storefront grid never repeat the same photo.
+ */
+export function buildNonRepeatingMediaMap(
+  products: Product[],
+  windowSize = 2
+): Map<string, string | null> {
+  const result = new Map<string, string | null>();
+  const recent: string[] = [];
+
+  products.forEach((product, idx) => {
+    const chosen = selectDiverseProductImage(product, idx, recent);
+    result.set(product.id, chosen);
+    if (chosen) {
+      recent.push(chosen);
+      if (recent.length > windowSize) {
+        recent.shift();
+      }
+    }
+  });
+
+  return result;
 }

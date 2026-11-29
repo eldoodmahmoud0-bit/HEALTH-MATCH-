@@ -321,7 +321,7 @@ const CURATED_BASE_PRODUCTS: Product[] = [
     contains: [],
     ingredients: ['مياه لاروش الحرارية', 'نياسيناميد', 'سيراميد NP', 'سكوالان نباتي', 'بانثينول 5%'],
     benefits: ['0% عطور وبارابين وكحول مهيج', 'يهدئ احمرار وتهيج البشرة الحساسة والإكزيما', 'مختبر طبياً تحت إشراف أطباء الجلدية'],
-    image: '/src/assets/images/category_skin_hypoallergenic_1795973253272.jpg',
+    image: '/src/assets/images/eg_aloe_sunscreen_baby_1795978533006.jpg',
     availableBranches: ['فلمنج', 'ستانلي', 'العجمي', 'أبو يوسف', 'أمواج (الساحل الشمالي)'],
   },
   {
@@ -369,7 +369,7 @@ const CURATED_BASE_PRODUCTS: Product[] = [
     contains: [],
     ingredients: ['دقيق الكاسافا والذرة', 'زيت زيتون بكر ممتاز', 'إكليل الجبل الطازج', 'بذور الشيا', 'ملح بحري'],
     benefits: ['مخبوز بدون بيض أو زبدة', 'وجبة خفيفة مقرمشة وآمنة للمدارس', 'غني بالدهون الصحية غير المشبعة'],
-    image: '/src/assets/images/category_nut_egg_free_1795973251972.jpg',
+    image: '/src/assets/images/eg_cocoa_biscuits_dates_1795978531513.jpg',
     availableBranches: ['فلمنج', 'ستانلي', 'الإبراهيمية', 'أبو يوسف', 'أمواج (الساحل الشمالي)'],
   },
   {

@@ -7,10 +7,11 @@ import {
   Plus,
   ShoppingBag,
   Trash2,
+  Truck,
   X,
 } from 'lucide-react';
 import { BRANCH_SEEDS } from '../data/catalog';
-import type { CartItem, LoyaltyReward } from '../types/healthMatch';
+import type { CartItem, DeliveryOrder, LoyaltyReward } from '../types/healthMatch';
 import { playHapticFeedback } from '../utils/haptics';
 import { ProductStudioImage } from './ProductStudioImage';
 
@@ -23,7 +24,8 @@ interface CartDrawerProps {
   onUpdateQty: (productId: string, delta: number) => void;
   onRemoveItem: (productId: string) => void;
   activeReward: LoyaltyReward | null;
-  onOrderConfirmed: (orderId: string, pointsEarned: number) => void;
+  onOrderConfirmed: (orderId: string, pointsEarned: number, order?: DeliveryOrder) => void;
+  onOpenDeliveryPage?: () => void;
 }
 
 export function CartDrawer({
@@ -36,6 +38,7 @@ export function CartDrawer({
   onRemoveItem,
   activeReward,
   onOrderConfirmed,
+  onOpenDeliveryPage,
 }: CartDrawerProps) {
   const [fulfillmentType, setFulfillmentType] = useState<'delivery' | 'pickup'>('delivery');
   const [customerName, setCustomerName] = useState('');
@@ -63,13 +66,40 @@ export function CartDrawer({
     playHapticFeedback('success');
     const orderId = `HM-${Math.floor(1000 + Math.random() * 9000)}`;
     const earned = Math.max(20, Math.round(total / 10));
+    const eta = fulfillmentType === 'pickup' ? 'جاهز خلال 15 دقيقة' : branchInfo.deliveryEta;
+    const newOrder: DeliveryOrder = {
+      id: orderId,
+      createdAt: new Date().toLocaleTimeString('ar-EG', {
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
+      branchName: selectedBranchName,
+      fulfillmentType,
+      customerName: customerName.trim() || 'عميل HEALTH MATCH',
+      customerPhone: customerPhone.trim(),
+      area: branchInfo.region,
+      address:
+        fulfillmentType === 'pickup'
+          ? `استلام مباشر من فرع ${selectedBranchName}`
+          : deliveryAddress.trim(),
+      deliverySlot: 'instant',
+      paymentMethod,
+      itemsCount: items.reduce((sum, item) => sum + item.quantity, 0),
+      itemsSummary: items.map((item) => `${item.product.name} × ${item.quantity}`),
+      subtotalEgp: subtotal,
+      deliveryFeeEgp: deliveryFee,
+      discountEgp: discount,
+      totalEgp: total,
+      eta,
+      stageIndex: 0,
+    };
     setConfirmedOrder({
       orderId,
       branch: selectedBranchName,
       totalEgp: total,
-      eta: fulfillmentType === 'pickup' ? 'جاهز خلال 15 دقيقة' : branchInfo.deliveryEta,
+      eta,
     });
-    onOrderConfirmed(orderId, earned);
+    onOrderConfirmed(orderId, earned, newOrder);
   };
 
   return (
@@ -117,44 +147,77 @@ export function CartDrawer({
                 <div>الوقت المتوقع: {confirmedOrder.eta}</div>
                 <div>الإجمالي المطلوب: {confirmedOrder.totalEgp} ج.م</div>
               </div>
-              <div className="flex items-center justify-between gap-3 pt-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
                 <a
                   href="tel:15260"
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-white border border-emerald-300 px-4 py-2 text-xs font-mono font-semibold text-emerald-900"
-                >
-                  <Phone className="w-3.5 h-3.5" />
-                  <span>الخط الساخن 15260</span>
-                </a>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setConfirmedOrder(null);
-                    onClose();
-                  }}
-                  className="rounded-xl bg-[#E04F00] px-4 py-2 text-xs font-semibold text-white"
-                >
-                  تم
-                </button>
-              </div>
-            </div>
-          ) : (
-            <>
-              {/* Hotline Banner */}
-              <div className="rounded-2xl bg-[#FFF7F2] border border-orange-200 p-4 flex items-center justify-between gap-3">
-                <div>
-                  <p className="text-xs font-semibold text-[#E04F00]">الخط الساخن للتوصيل السريع</p>
-                  <p className="text-xs text-neutral-600 mt-0.5">
-                    اتصل الآن لبدائل الحساسية الفورية والاستفسارات
-                  </p>
-                </div>
-                <a
-                  href="tel:15260"
-                  onClick={() => playHapticFeedback('tap')}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#E04F00] px-4 py-2 text-xs font-mono font-bold text-white hover:bg-[#C44400] shrink-0 min-h-[40px]"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-white border border-emerald-300 px-3.5 py-2 text-xs font-mono font-semibold text-emerald-900"
                 >
                   <Phone className="w-3.5 h-3.5" />
                   <span>15260</span>
                 </a>
+                <div className="flex items-center gap-2">
+                  {onOpenDeliveryPage && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playHapticFeedback('tap');
+                        setConfirmedOrder(null);
+                        onClose();
+                        onOpenDeliveryPage();
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#E04F00] bg-white px-3.5 py-2 text-xs font-semibold text-[#E04F00] hover:bg-[#FFF7F2]"
+                    >
+                      <Truck className="w-3.5 h-3.5" />
+                      <span>تتبع الدليفري</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setConfirmedOrder(null);
+                      onClose();
+                    }}
+                    className="rounded-xl bg-[#E04F00] px-4 py-2 text-xs font-semibold text-white"
+                  >
+                    تم
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <>
+              {/* Hotline & Full Delivery Banner */}
+              <div className="rounded-2xl bg-[#FFF7F2] border border-orange-200 p-4 space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-semibold text-[#E04F00]">الخط الساخن للتوصيل السريع</p>
+                    <p className="text-xs text-neutral-600 mt-0.5">
+                      اتصل الآن لبدائل الحساسية الفورية والاستفسارات
+                    </p>
+                  </div>
+                  <a
+                    href="tel:15260"
+                    onClick={() => playHapticFeedback('tap')}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#E04F00] px-4 py-2 text-xs font-mono font-bold text-white hover:bg-[#C44400] shrink-0 min-h-[40px]"
+                  >
+                    <Phone className="w-3.5 h-3.5" />
+                    <span>15260</span>
+                  </a>
+                </div>
+                {onOpenDeliveryPage && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playHapticFeedback('tap');
+                      onClose();
+                      onOpenDeliveryPage();
+                    }}
+                    className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-[#E04F00]/40 bg-white py-2 text-xs font-bold text-[#E04F00] hover:bg-[#E04F00] hover:text-white transition-colors min-h-[38px]"
+                  >
+                    <Truck className="w-3.5 h-3.5" />
+                    <span>فتح خانة الدليفري الكاملة وتتبع الطلب</span>
+                  </button>
+                )}
               </div>
 
               {/* Branch Selector */}

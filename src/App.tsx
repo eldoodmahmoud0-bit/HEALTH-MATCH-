@@ -4,12 +4,13 @@ import {
   Home,
   MapPin,
   ScanLine,
-  ShoppingBag,
+  Truck,
   User,
 } from 'lucide-react';
 import { AdminDashboardView } from './components/AdminDashboardView';
 import { BranchesMapView } from './components/BranchesMapView';
 import { CartDrawer } from './components/CartDrawer';
+import { DeliveryView } from './components/DeliveryView';
 import { HomeView } from './components/HomeView';
 import { HealthMatchLogo } from './components/Logo';
 import { OnboardingView } from './components/OnboardingView';
@@ -21,6 +22,7 @@ import type {
   AppTab,
   CartItem,
   CommunityReview,
+  DeliveryOrder,
   FamilyProfile,
   LoyaltyReward,
   Product,
@@ -34,6 +36,7 @@ const STORAGE_KEYS = {
   points: 'health_match_points_v2',
   pointsHistory: 'health_match_points_history_v2',
   reviews: 'health_match_reviews_v2',
+  deliveryOrders: 'health_match_delivery_orders_v1',
 };
 
 const DEFAULT_PROFILES: FamilyProfile[] = [
@@ -99,6 +102,9 @@ export default function App() {
   const [reviews, setReviews] = useState<CommunityReview[]>(() =>
     readStorage(STORAGE_KEYS.reviews, INITIAL_REVIEWS)
   );
+  const [deliveryOrders, setDeliveryOrders] = useState<DeliveryOrder[]>(() =>
+    readStorage(STORAGE_KEYS.deliveryOrders, [])
+  );
 
   const [cart, setCart] = useState<CartItem[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
@@ -151,10 +157,11 @@ export default function App() {
       window.localStorage.setItem(STORAGE_KEYS.points, JSON.stringify(healthPoints));
       window.localStorage.setItem(STORAGE_KEYS.pointsHistory, JSON.stringify(pointsHistory));
       window.localStorage.setItem(STORAGE_KEYS.reviews, JSON.stringify(reviews));
+      window.localStorage.setItem(STORAGE_KEYS.deliveryOrders, JSON.stringify(deliveryOrders));
     } catch {
       // Ignore storage quota errors
     }
-  }, [profiles, activeProfileId, onboardingComplete, healthPoints, pointsHistory, reviews]);
+  }, [profiles, activeProfileId, onboardingComplete, healthPoints, pointsHistory, reviews, deliveryOrders]);
 
   const activeProfile =
     profiles.find((p) => p.id === activeProfileId) || profiles[0];
@@ -236,7 +243,10 @@ export default function App() {
     showToast(`تم تطبيق ${reward.title} على سلة طلبك`);
   };
 
-  const handleOrderConfirmed = (orderId: string, earned: number) => {
+  const handleOrderConfirmed = (orderId: string, earned: number, order?: DeliveryOrder) => {
+    if (order) {
+      setDeliveryOrders((prev) => [order, ...prev]);
+    }
     if (activeReward) {
       setHealthPoints((prev) => Math.max(0, prev - activeReward.pointsCost + earned));
       setPointsHistory((prev) => [
@@ -253,6 +263,21 @@ export default function App() {
       handlePointsEarned(earned, `طلب #${orderId} (${selectedBranchName})`);
     }
     setCart([]);
+  };
+
+  const handlePlaceDeliveryOrder = (order: DeliveryOrder, earned: number) => {
+    handleOrderConfirmed(order.id, earned, order);
+    showToast(`تم إرسال طلب الدليفري #${order.id} بنجاح · +${earned} نقطة صحة`);
+  };
+
+  const handleAdvanceOrderStage = (orderId: string) => {
+    setDeliveryOrders((prev) =>
+      prev.map((order) =>
+        order.id === orderId
+          ? { ...order, stageIndex: Math.min(3, order.stageIndex + 1) }
+          : order
+      )
+    );
   };
 
   const handleAddReview = (review: CommunityReview) => {
@@ -373,13 +398,13 @@ export default function App() {
               type="button"
               onClick={() => {
                 playHapticFeedback('tap');
-                setCartOpen(true);
+                setActiveTab('delivery');
               }}
               className="inline-flex items-center gap-2 rounded-xl bg-[#E04F00] px-4 py-2 text-xs md:text-sm font-semibold text-white hover:bg-[#C44400] transition-colors whitespace-nowrap shrink-0 min-h-[40px]"
             >
-              <ShoppingBag className="w-4 h-4" />
+              <Truck className="w-4 h-4" />
               <span className="tabular-nums">
-                اطلب 15260{cartCount > 0 ? ` (${cartCount})` : ''}
+                الدليفري 15260{cartCount > 0 ? ` (${cartCount})` : ''}
               </span>
             </button>
           </div>
@@ -449,6 +474,23 @@ export default function App() {
             onRedeemReward={handleRedeemReward}
             hapticEnabled={hapticEnabled}
             onToggleHaptic={handleToggleHaptic}
+          />
+        )}
+
+        {activeTab === 'delivery' && (
+          <DeliveryView
+            activeProfile={activeProfile}
+            items={cart}
+            selectedBranchName={selectedBranchName}
+            onChangeBranch={setSelectedBranchName}
+            onAddToCart={handleAddToCart}
+            onUpdateQty={handleUpdateQty}
+            onRemoveItem={handleRemoveItem}
+            activeReward={activeReward}
+            orders={deliveryOrders}
+            onPlaceDeliveryOrder={handlePlaceDeliveryOrder}
+            onAdvanceOrderStage={handleAdvanceOrderStage}
+            onNavigate={(tab) => setActiveTab(tab)}
           />
         )}
 
@@ -534,6 +576,7 @@ export default function App() {
         onRemoveItem={handleRemoveItem}
         activeReward={activeReward}
         onOrderConfirmed={handleOrderConfirmed}
+        onOpenDeliveryPage={() => setActiveTab('delivery')}
       />
 
       {/* Non-intrusive Feedback Toast */}
