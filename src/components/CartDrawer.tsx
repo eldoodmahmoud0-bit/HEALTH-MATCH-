@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   CheckCircle2,
   MapPin,
@@ -52,8 +53,6 @@ export function CartDrawer({
     eta: string;
   } | null>(null);
 
-  if (!open) return null;
-
   const subtotal = items.reduce((sum, item) => sum + item.product.priceEgp * item.quantity, 0);
   const deliveryFee = fulfillmentType === 'pickup' || subtotal >= 500 || subtotal === 0 ? 0 : 45;
   const discount = activeReward ? Math.min(activeReward.discountEgp, subtotal + deliveryFee) : 0;
@@ -103,15 +102,32 @@ export function CartDrawer({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex justify-end bg-black/45 backdrop-blur-xs"
-      role="dialog"
-      aria-modal="true"
-      aria-label="الطلب المباشر والتوصيل من الفرع"
-    >
-      <div className="relative w-full max-w-md bg-[#FFFCF7] h-full flex flex-col shadow-2xl">
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-orange-200/70 bg-white px-6 py-4">
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
+          className="fixed inset-0 z-50 flex justify-end bg-[#093642]/50 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-label="الطلب المباشر والتوصيل من الفرع"
+          onClick={() => {
+            setConfirmedOrder(null);
+            onClose();
+          }}
+        >
+          <motion.div
+            initial={{ opacity: 0, x: -36 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -36 }}
+            transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-md bg-[#FFFCF7] h-full flex flex-col hm-shadow-hero border-r border-orange-200/70"
+          >
+            {/* Header */}
+            <div className="flex items-center justify-between border-b border-orange-200/70 bg-gradient-to-l from-[#FFF8EE] to-white px-6 py-4">
           <div className="flex items-center gap-2.5">
             <ShoppingBag className="w-5 h-5 text-[#FF5E1A]" />
             <h2 className="font-display text-lg font-extrabold text-[#0F4C5C]">
@@ -444,7 +460,9 @@ export function CartDrawer({
             </button>
           </div>
         )}
-      </div>
-    </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

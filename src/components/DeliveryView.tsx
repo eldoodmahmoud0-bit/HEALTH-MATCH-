@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   CheckCircle2,
   Clock,
@@ -215,31 +216,37 @@ export function DeliveryView({
       </div>
 
       {/* Confirmation Notice if just submitted */}
-      {justSubmittedId && (
-        <div
-          role="status"
-          className="rounded-2xl border border-emerald-300 bg-emerald-50 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-        >
-          <div className="flex items-start gap-3">
-            <CheckCircle2 className="w-6 h-6 text-emerald-700 shrink-0 mt-0.5" />
-            <div>
-              <h2 className="font-display text-base font-bold text-emerald-950">
-                تم تسجيل طلب الدليفري بنجاح (#{justSubmittedId})
-              </h2>
-              <p className="text-xs sm:text-sm text-emerald-900 mt-0.5">
-                تم توجيه الطلب إلى فرع <strong>{selectedBranchName}</strong> لمراجعة مكونات الحساسية والبدء في التوصيل.
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => setJustSubmittedId(null)}
-            className="rounded-xl bg-white border border-emerald-300 px-4 py-2 text-xs font-bold text-emerald-900 self-start sm:self-auto"
+      <AnimatePresence>
+        {justSubmittedId && (
+          <motion.div
+            role="status"
+            initial={{ opacity: 0, y: -10, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+            className="rounded-2xl border border-emerald-300 bg-gradient-to-l from-emerald-50 via-[#F0FDF4] to-teal-50 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hm-shadow-card"
           >
-            حسناً
-          </button>
-        </div>
-      )}
+            <div className="flex items-start gap-3">
+              <CheckCircle2 className="w-6 h-6 text-[#059669] shrink-0 mt-0.5" />
+              <div>
+                <h2 className="font-display text-base font-extrabold text-[#0F4C5C]">
+                  تم تسجيل طلب الدليفري بنجاح (#{justSubmittedId})
+                </h2>
+                <p className="text-xs sm:text-sm text-emerald-900 mt-0.5">
+                  تم توجيه الطلب إلى فرع <strong>{selectedBranchName}</strong> لمراجعة مكونات الحساسية والبدء في التوصيل.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setJustSubmittedId(null)}
+              className="rounded-xl bg-white border border-emerald-300 px-4 py-2 text-xs font-bold text-[#0F4C5C] hover:bg-emerald-50 active:scale-[0.97] self-start sm:self-auto"
+            >
+              حسناً
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Main Grid: Delivery Form (Right) + Cart & Summary (Left) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -247,7 +254,7 @@ export function DeliveryView({
         <form
           id="delivery-page-form"
           onSubmit={handleSubmit}
-          className="lg:col-span-7 rounded-2xl border border-orange-200/70 bg-white p-6 space-y-6 shadow-[0_8px_28px_-12px_rgba(255,94,26,0.14)]"
+          className="lg:col-span-7 rounded-3xl border border-orange-200/80 bg-white p-6 space-y-6 hm-shadow-card"
         >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-orange-100 pb-4">
             <div>
@@ -484,7 +491,7 @@ export function DeliveryView({
 
         {/* Left Column: Cart & Summary */}
         <div className="lg:col-span-5 space-y-6">
-          <div className="rounded-2xl border border-orange-200/70 bg-white p-6 space-y-5 shadow-[0_8px_28px_-12px_rgba(15,76,92,0.12)]">
+          <div className="rounded-3xl border border-orange-200/80 bg-gradient-to-b from-white to-[#FFFDF9] p-6 space-y-5 hm-shadow-card">
             <div className="flex items-center justify-between gap-2 border-b border-orange-100 pb-3.5">
               <div className="flex items-center gap-2">
                 <ShoppingBag className="w-5 h-5 text-[#FF5E1A]" />
@@ -573,15 +580,15 @@ export function DeliveryView({
                   {items.map((item) => (
                     <div
                       key={item.product.id}
-                      className="flex items-center justify-between gap-3 rounded-xl border border-neutral-200 p-3"
+                      className="flex items-center justify-between gap-3 rounded-2xl border border-orange-200/70 bg-gradient-to-l from-[#FFF9F2] to-white p-3"
                     >
                       <div className="flex items-center gap-2.5 min-w-0 flex-1">
                         <ProductStudioImage product={item.product} variant="thumb" />
                         <div className="min-w-0 flex-1">
-                          <p className="text-xs sm:text-sm font-semibold text-neutral-900 truncate">
+                          <p className="text-xs sm:text-sm font-bold text-[#0F4C5C] truncate">
                             {item.product.name}
                           </p>
-                          <p className="text-xs text-neutral-500 tabular-nums">
+                          <p className="text-xs text-slate-500 tabular-nums">
                             {item.product.priceEgp} ج.م · {item.product.unit}
                           </p>
                         </div>
@@ -595,11 +602,11 @@ export function DeliveryView({
                             onUpdateQty(item.product.id, -1);
                           }}
                           aria-label="إنقاص الكمية"
-                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-neutral-300 text-neutral-700"
+                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-orange-200 bg-white text-[#0F4C5C] hover:bg-[#FFF5EA] active:scale-[0.94]"
                         >
                           <Minus className="w-3.5 h-3.5" />
                         </button>
-                        <span className="w-5 text-center text-xs font-bold tabular-nums">
+                        <span className="w-5 text-center text-xs font-bold text-[#0F4C5C] tabular-nums">
                           {item.quantity}
                         </span>
                         <button
@@ -609,7 +616,7 @@ export function DeliveryView({
                             onUpdateQty(item.product.id, 1);
                           }}
                           aria-label="زيادة الكمية"
-                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-neutral-300 text-neutral-700"
+                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-orange-200 bg-white text-[#0F4C5C] hover:bg-[#FFF5EA] active:scale-[0.94]"
                         >
                           <Plus className="w-3.5 h-3.5" />
                         </button>
@@ -620,7 +627,7 @@ export function DeliveryView({
                             onRemoveItem(item.product.id);
                           }}
                           aria-label="حذف المنتج"
-                          className="flex h-8 w-8 items-center justify-center rounded-lg text-neutral-400 hover:text-red-600"
+                          className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:text-rose-600 active:scale-[0.94]"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -680,7 +687,7 @@ export function DeliveryView({
         </div>
 
         {/* Live Google Map Courier Tracker */}
-        <div className="rounded-2xl border border-orange-200/70 bg-white p-4 sm:p-5 space-y-4 shadow-[0_8px_28px_-12px_rgba(15,76,92,0.12)]">
+        <div className="rounded-3xl border border-orange-200/80 bg-white p-4 sm:p-5 space-y-4 hm-shadow-card">
           <LiveDeliveryMap
             mapsApiKey={mapsApiKey}
             branchSeed={trackedBranchSeed}
@@ -698,8 +705,8 @@ export function DeliveryView({
         </div>
 
         {orders.length === 0 ? (
-          <div className="rounded-2xl border border-orange-200/70 bg-[#FFF9F2] p-8 text-center space-y-2">
-            <Clock className="w-7 h-7 text-[#FF8A00] mx-auto" />
+          <div className="rounded-3xl border border-orange-200/80 bg-gradient-to-br from-[#FFF4E6] via-[#FFF9F2] to-[#ECFDF5] p-8 text-center space-y-2 hm-shadow-card">
+            <Clock className="w-7 h-7 text-[#FF8A00] mx-auto hm-float-slow" />
             <p className="text-sm font-bold text-[#0F4C5C]">
               لا توجد طلبات دليفري قيد التنفيذ حالياً
             </p>
@@ -715,8 +722,8 @@ export function DeliveryView({
               return (
                 <article
                   key={order.id}
-                  className={`rounded-2xl border bg-white p-5 sm:p-6 space-y-5 transition-colors ${
-                    isTracked ? 'border-[#FF5E1A] ring-1 ring-[#FF5E1A]/20' : 'border-orange-200/70'
+                  className={`rounded-3xl border bg-white p-5 sm:p-6 space-y-5 transition-all hm-shadow-card ${
+                    isTracked ? 'border-[#FF5E1A] ring-2 ring-[#FF5E1A]/20' : 'border-orange-200/70'
                   }`}
                 >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-orange-100 pb-4">

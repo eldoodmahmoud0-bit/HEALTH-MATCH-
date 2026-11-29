@@ -1,6 +1,10 @@
 import { useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   Award,
+  Bell,
+  BellOff,
+  BellRing,
   CheckCircle2,
   LayoutDashboard,
   Plus,
@@ -41,6 +45,11 @@ interface ProfileViewProps {
   onRedeemReward: (reward: LoyaltyReward) => void;
   hapticEnabled: boolean;
   onToggleHaptic: () => void;
+  pushEnabled?: boolean;
+  pushPermission?: NotificationPermission | 'unsupported';
+  unreadNotifications?: number;
+  onTogglePush?: () => void;
+  onOpenNotifications?: () => void;
 }
 
 const GENDERS: GenderOption[] = ['أنثى', 'ذكر', 'أفضل عدم التحديد'];
@@ -61,6 +70,11 @@ export function ProfileView({
   onRedeemReward,
   hapticEnabled,
   onToggleHaptic,
+  pushEnabled = false,
+  pushPermission = 'default',
+  unreadNotifications = 0,
+  onTogglePush,
+  onOpenNotifications,
 }: ProfileViewProps) {
   const activeProfile = profiles.find((p) => p.id === activeProfileId) || profiles[0];
 
@@ -147,6 +161,48 @@ export function ProfileView({
             )}
             <span>{hapticEnabled ? 'صوت اللمس: مفعل' : 'صوت اللمس: مكتوم'}</span>
           </button>
+
+          {onTogglePush && (
+            <button
+              type="button"
+              onClick={() => {
+                playHapticFeedback('tap');
+                onTogglePush();
+              }}
+              className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-xs sm:text-sm font-bold transition-colors min-h-[44px] ${
+                pushEnabled
+                  ? 'border-emerald-300 bg-[#ECFDF5] text-[#059669]'
+                  : 'border-orange-200 bg-white text-[#0F4C5C] hover:border-[#FF5E1A]'
+              }`}
+            >
+              {pushEnabled ? (
+                <BellRing className="w-4 h-4 text-[#059669]" />
+              ) : (
+                <BellOff className="w-4 h-4 text-slate-400" />
+              )}
+              <span>
+                {pushEnabled
+                  ? 'إشعارات عروض 25%+: مفعّلة'
+                  : pushPermission === 'denied'
+                    ? 'إشعارات المتصفح محظورة'
+                    : 'تفعيل إشعارات عروض 25%+'}
+              </span>
+            </button>
+          )}
+
+          {onOpenNotifications && (
+            <button
+              type="button"
+              onClick={() => {
+                playHapticFeedback('tap');
+                onOpenNotifications();
+              }}
+              className="inline-flex items-center gap-2 rounded-xl border border-orange-200 bg-white px-4 py-2.5 text-xs sm:text-sm font-bold text-[#0F4C5C] hover:border-[#FF5E1A] min-h-[44px]"
+            >
+              <Bell className="w-4 h-4 text-[#FF5E1A]" />
+              <span>سجل التنبيهات{unreadNotifications > 0 ? ` (${unreadNotifications})` : ''}</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -177,10 +233,10 @@ export function ProfileView({
               return (
                 <div
                   key={prof.id}
-                  className={`rounded-2xl border p-4 transition-all ${
+                  className={`rounded-2xl border p-4 transition-all duration-200 ${
                     isSelected
-                      ? 'border-[#FF5E1A] bg-gradient-to-l from-[#FFF3E3] via-[#FFF9F0] to-[#ECFDF5] shadow-sm'
-                      : 'border-orange-200/70 bg-white hover:border-[#FF8A00]'
+                      ? 'border-[#FF5E1A] bg-gradient-to-l from-[#FFEDD6] via-[#FFF9F0] to-[#E6FBF3] hm-shadow-card-hover'
+                      : 'border-orange-200/70 bg-white hm-shadow-card hover:border-[#FF8A00] hover:-translate-y-0.5'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-3">
@@ -224,11 +280,16 @@ export function ProfileView({
             })}
           </div>
 
-          {showNewForm && (
-            <form
-              onSubmit={handleCreateMember}
-              className="rounded-2xl border border-orange-200 bg-[#FFF8F0] p-5 space-y-4"
-            >
+          <AnimatePresence>
+            {showNewForm && (
+              <motion.form
+                initial={{ opacity: 0, y: -8, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -6, scale: 0.98 }}
+                transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                onSubmit={handleCreateMember}
+                className="rounded-3xl border border-orange-200 bg-gradient-to-br from-[#FFF2DF] via-[#FFF9F2] to-[#ECFDF5] p-5 space-y-4 hm-shadow-card"
+              >
               <h3 className="font-display text-sm font-extrabold text-[#0F4C5C]">
                 إضافة ملف حساسية جديد
               </h3>
@@ -312,13 +373,14 @@ export function ProfileView({
                   <span>حفظ الفرد</span>
                 </button>
               </div>
-            </form>
-          )}
+            </motion.form>
+            )}
+          </AnimatePresence>
         </div>
 
         {/* Active Member Editor + Emergency Allergy Card */}
         <div className="lg:col-span-7 space-y-6">
-          <div className="rounded-2xl border border-orange-200/70 bg-white p-6 space-y-5 shadow-[0_8px_28px_-12px_rgba(255,94,26,0.12)]">
+          <div className="rounded-3xl border border-orange-200/80 bg-white p-6 space-y-5 hm-shadow-card">
             <h2 className="font-display text-lg font-extrabold text-[#0F4C5C]">
               تعديل الملف النشط: {activeProfile.name}
             </h2>
@@ -399,10 +461,10 @@ export function ProfileView({
       </section>
 
       {/* Section 2: Health Points Loyalty */}
-      <section className="rounded-2xl border border-orange-200/80 bg-gradient-to-br from-[#FFF7E6] via-white to-[#ECFDF5] p-6 md:p-8 space-y-6 shadow-[0_8px_28px_-12px_rgba(255,94,26,0.14)]">
+      <section className="rounded-3xl border border-orange-200/80 bg-gradient-to-br from-[#FFEDD6] via-[#FFFDF9] to-[#DCFCE7] p-6 md:p-8 space-y-6 hm-shadow-card">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-orange-200/60 pb-5">
           <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#FF5E1A] to-[#FF8A00] text-white shadow-sm">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#FF5E1A] via-[#FF7715] to-[#FF9800] text-white shadow-[0_10px_22px_-8px_rgba(255,94,26,0.5)] hm-float-slow">
               <Award className="w-6 h-6" />
             </div>
             <div>
@@ -430,10 +492,10 @@ export function ProfileView({
             return (
               <div
                 key={reward.id}
-                className={`rounded-2xl border p-5 flex flex-col justify-between space-y-4 ${
+                className={`rounded-2xl border p-5 flex flex-col justify-between space-y-4 transition-all duration-200 hover:-translate-y-1 ${
                   isApplied
-                    ? 'border-[#FF5E1A] bg-[#FFF5EA] shadow-sm'
-                    : 'border-orange-200/70 bg-white'
+                    ? 'border-[#FF5E1A] bg-gradient-to-b from-[#FFF3E3] to-white hm-shadow-card-hover'
+                    : 'border-orange-200/70 bg-white hm-shadow-card'
                 }`}
               >
                 <div className="space-y-1.5">
@@ -453,11 +515,11 @@ export function ProfileView({
                     playHapticFeedback('success');
                     onRedeemReward(reward);
                   }}
-                  className={`w-full rounded-xl px-4 py-2.5 text-xs font-bold transition-all min-h-[42px] ${
+                  className={`w-full rounded-xl px-4 py-2.5 text-xs font-bold transition-all min-h-[42px] active:scale-[0.97] ${
                     isApplied
-                      ? 'bg-[#0F4C5C] text-white'
+                      ? 'bg-gradient-to-l from-[#0F4C5C] to-[#13697A] text-white'
                       : canAfford
-                        ? 'bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] text-white shadow-sm shadow-orange-500/20 hover:from-[#E64D0D] hover:to-[#F57C00]'
+                        ? 'bg-gradient-to-l from-[#FF5E1A] via-[#FF7715] to-[#FF9800] text-white shadow-[0_8px_18px_-6px_rgba(255,94,26,0.42)] hover:from-[#E64D0D] hover:to-[#F57C00]'
                         : 'bg-orange-50 text-slate-400 cursor-not-allowed'
                   }`}
                 >

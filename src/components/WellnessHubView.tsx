@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   Bot,
   ChefHat,
@@ -160,21 +161,28 @@ export function WellnessHubView({
           </p>
         </div>
 
-        <div className="inline-flex items-center gap-1 rounded-xl bg-[#FFF4E6] border border-orange-200/70 p-1 self-start">
+        <div className="inline-flex items-center gap-1 rounded-2xl bg-gradient-to-l from-[#FFF0DC] to-[#E6FBF3] border border-orange-200/80 p-1.5 self-start hm-shadow-card">
           <button
             type="button"
             onClick={() => {
               playHapticFeedback('tap');
               setSection('recipes');
             }}
-            className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-bold transition-colors min-h-[40px] whitespace-nowrap shrink-0 ${
+            className={`relative inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition-colors min-h-[40px] whitespace-nowrap shrink-0 ${
               section === 'recipes'
-                ? 'bg-white text-[#FF5E1A] shadow-sm'
+                ? 'text-[#FF5E1A]'
                 : 'text-slate-600 hover:text-[#0F4C5C]'
             }`}
           >
-            <ChefHat className="w-4 h-4" />
-            <span>وصفات آمنة</span>
+            {section === 'recipes' && (
+              <motion.span
+                layoutId="wellness-tab-pill"
+                transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                className="absolute inset-0 rounded-xl bg-white shadow-sm"
+              />
+            )}
+            <ChefHat className="w-4 h-4 relative z-10" />
+            <span className="relative z-10">وصفات آمنة</span>
           </button>
           <button
             type="button"
@@ -182,14 +190,21 @@ export function WellnessHubView({
               playHapticFeedback('tap');
               setSection('assistant');
             }}
-            className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-bold transition-colors min-h-[40px] whitespace-nowrap shrink-0 ${
+            className={`relative inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition-colors min-h-[40px] whitespace-nowrap shrink-0 ${
               section === 'assistant'
-                ? 'bg-white text-[#FF5E1A] shadow-sm'
+                ? 'text-[#FF5E1A]'
                 : 'text-slate-600 hover:text-[#0F4C5C]'
             }`}
           >
-            <Bot className="w-4 h-4" />
-            <span>المساعد الذكي</span>
+            {section === 'assistant' && (
+              <motion.span
+                layoutId="wellness-tab-pill"
+                transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                className="absolute inset-0 rounded-xl bg-white shadow-sm"
+              />
+            )}
+            <Bot className="w-4 h-4 relative z-10" />
+            <span className="relative z-10">المساعد الذكي</span>
           </button>
           <button
             type="button"
@@ -197,21 +212,36 @@ export function WellnessHubView({
               playHapticFeedback('tap');
               setSection('reviews');
             }}
-            className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-bold transition-colors min-h-[40px] whitespace-nowrap shrink-0 ${
+            className={`relative inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition-colors min-h-[40px] whitespace-nowrap shrink-0 ${
               section === 'reviews'
-                ? 'bg-white text-[#FF5E1A] shadow-sm'
+                ? 'text-[#FF5E1A]'
                 : 'text-slate-600 hover:text-[#0F4C5C]'
             }`}
           >
-            <MessageSquare className="w-4 h-4" />
-            <span>تقييمات المجتمع</span>
+            {section === 'reviews' && (
+              <motion.span
+                layoutId="wellness-tab-pill"
+                transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                className="absolute inset-0 rounded-xl bg-white shadow-sm"
+              />
+            )}
+            <MessageSquare className="w-4 h-4 relative z-10" />
+            <span className="relative z-10">تقييمات المجتمع</span>
           </button>
         </div>
       </div>
 
+      <AnimatePresence mode="wait">
       {/* Safe Recipes */}
       {section === 'recipes' && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <motion.div
+          key="wellness-recipes"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+          className="grid grid-cols-1 lg:grid-cols-3 gap-6"
+        >
           {matchingRecipes.map(({ recipe, safeForUser }) => {
             const linkedProducts = PRODUCTS_CATALOG.filter((p) =>
               recipe.linkedProductIds.includes(p.id)
@@ -219,16 +249,16 @@ export function WellnessHubView({
             return (
               <article
                 key={recipe.id}
-                className="rounded-2xl border border-orange-200/70 bg-white overflow-hidden flex flex-col justify-between shadow-[0_6px_22px_-12px_rgba(255,94,26,0.16)]"
+                className="group rounded-3xl border border-orange-200/80 bg-white overflow-hidden flex flex-col justify-between hm-shadow-card transition-all duration-300 hover:-translate-y-1.5 hover:border-orange-300 hover:hm-shadow-card-hover"
               >
                 <div>
-                  <div className="aspect-[4/3] w-full bg-[#FFF4E6] overflow-hidden">
+                  <div className="aspect-[4/3] w-full bg-gradient-to-br from-[#FFF1DF] to-[#ECFDF5] overflow-hidden">
                     {recipe.image && (
                       <img
                         src={recipe.image}
                         alt={recipe.title}
                         referrerPolicy="no-referrer"
-                        className="h-full w-full object-cover"
+                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.05]"
                       />
                     )}
                   </div>
@@ -303,13 +333,20 @@ export function WellnessHubView({
               </article>
             );
           })}
-        </div>
+        </motion.div>
       )}
 
       {/* AI Health Assistant */}
       {section === 'assistant' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div className="lg:col-span-4 rounded-2xl border border-orange-200/80 bg-gradient-to-br from-[#FFF3E3] via-[#FFF9F0] to-[#ECFDF5] p-5 space-y-4">
+        <motion.div
+          key="wellness-assistant"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+          className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
+        >
+          <div className="lg:col-span-4 rounded-3xl border border-orange-200/80 bg-gradient-to-br from-[#FFEDD6] via-[#FFF9F0] to-[#DFF9EE] p-5 space-y-4 hm-shadow-card">
             <div className="flex items-center gap-2 text-sm font-extrabold text-[#FF5E1A]">
               <Bot className="w-5 h-5" />
               <span>سياق الملف الشخصي</span>
@@ -337,7 +374,7 @@ export function WellnessHubView({
             </div>
           </div>
 
-          <div className="lg:col-span-8 rounded-2xl border border-orange-200/70 bg-white flex flex-col h-[520px] shadow-[0_8px_28px_-12px_rgba(15,76,92,0.12)]">
+          <div className="lg:col-span-8 rounded-3xl border border-orange-200/80 bg-white flex flex-col h-[520px] hm-shadow-card">
             <div className="flex-1 overflow-y-auto p-5 space-y-4">
               {messages.map((msg, i) => (
                 <div
@@ -394,12 +431,19 @@ export function WellnessHubView({
               </button>
             </form>
           </div>
-        </div>
+        </motion.div>
       )}
 
       {/* Community Reviews */}
       {section === 'reviews' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <motion.div
+          key="wellness-reviews"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+          className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start"
+        >
           <div className="lg:col-span-7 space-y-4">
             <div className="flex flex-wrap items-center gap-2">
               <button
@@ -439,7 +483,7 @@ export function WellnessHubView({
               {filteredReviews.map((rev) => (
                 <article
                   key={rev.id}
-                  className="rounded-2xl border border-orange-200/70 bg-white p-5 space-y-2.5 shadow-xs"
+                  className="rounded-2xl border border-orange-200/70 bg-white p-5 space-y-2.5 hm-shadow-card transition-all hover:-translate-y-0.5"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div>
@@ -474,7 +518,7 @@ export function WellnessHubView({
 
           <form
             onSubmit={handleReviewSubmit}
-            className="lg:col-span-5 rounded-2xl border border-orange-200/80 bg-gradient-to-br from-[#FFF3E3] via-[#FFF9F0] to-[#ECFDF5] p-6 space-y-4"
+            className="lg:col-span-5 rounded-3xl border border-orange-200/80 bg-gradient-to-br from-[#FFEDD6] via-[#FFF9F0] to-[#DFF9EE] p-6 space-y-4 hm-shadow-card"
           >
             <h3 className="font-display text-lg font-extrabold text-[#0F4C5C]">
               شارك تجربتك مع المنتج
@@ -556,13 +600,14 @@ export function WellnessHubView({
 
             <button
               type="submit"
-              className="w-full rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-5 py-3 text-sm font-bold text-white shadow-sm shadow-orange-500/20 hover:from-[#E64D0D] hover:to-[#F57C00] transition-all min-h-[44px]"
+              className="w-full rounded-xl bg-gradient-to-l from-[#FF5E1A] via-[#FF7715] to-[#FF9800] px-5 py-3 text-sm font-bold text-white shadow-[0_10px_22px_-8px_rgba(255,94,26,0.45)] hover:from-[#E64D0D] hover:to-[#F57C00] active:scale-[0.97] transition-all min-h-[44px]"
             >
               نشر التقييم (+25 نقطة صحة)
             </button>
           </form>
-        </div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </div>
   );
 }

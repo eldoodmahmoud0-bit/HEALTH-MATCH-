@@ -1,11 +1,18 @@
 import { useCallback, useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
+  Bell,
+  BellRing,
   Bot,
+  Check,
+  Copy,
   Home,
   MapPin,
   ScanLine,
   Truck,
   User,
+  Volume2,
+  X,
 } from 'lucide-react';
 import { AdminDashboardView } from './components/AdminDashboardView';
 import { BranchesMapView } from './components/BranchesMapView';
@@ -26,8 +33,17 @@ import type {
   FamilyProfile,
   LoyaltyReward,
   Product,
+  PushOfferNotification,
 } from './types/healthMatch';
+import { toggleAdVoicePlayback } from './utils/adVoicePlayer';
 import { playHapticFeedback, setHapticSoundEnabled } from './utils/haptics';
+import {
+  getCurrentPushSubscriptionStatus,
+  registerNotificationServiceWorker,
+  showBrowserNotificationForOffer,
+  subscribeToOfferPushNotifications,
+  unsubscribeFromOfferPushNotifications,
+} from './utils/pushNotifications';
 
 const STORAGE_KEYS = {
   profiles: 'health_match_profiles_v2',
@@ -116,6 +132,15 @@ export default function App() {
   const [adminToken, setAdminToken] = useState<string | null>(null);
   const [promotionsRefreshKey, setPromotionsRefreshKey] = useState(0);
 
+  // Push Notifications & Real-Time Offer Alerts State
+  const [pushEnabled, setPushEnabled] = useState(false);
+  const [pushPermission, setPushPermission] = useState<NotificationPermission | 'unsupported'>('default');
+  const [notifications, setNotifications] = useState<PushOfferNotification[]>([]);
+  const [unreadNotifications, setUnreadNotifications] = useState(0);
+  const [livePushAlert, setLivePushAlert] = useState<PushOfferNotification | null>(null);
+  const [notificationsModalOpen, setNotificationsModalOpen] = useState(false);
+  const [copiedPushCode, setCopiedPushCode] = useState<string | null>(null);
+
   const showToast = useCallback((msg: string) => {
     setToastMsg(msg);
   }, []);
@@ -125,6 +150,110 @@ export default function App() {
     const t = window.setTimeout(() => setToastMsg(null), 2800);
     return () => window.clearTimeout(t);
   }, [toastMsg]);
+
+  useEffect(() => {
+    if (!livePushAlert) return;
+    const t = window.setTimeout(() => setLivePushAlert(null), 9000);
+    return () => window.clearTimeout(t);
+  }, [livePushAlert]);
+
+  useEffect(() => {
+    let active = true;
+    void registerNotificationServiceWorker().then(() =>
+      getCurrentPushSubscriptionStatus().then((status) => {
+        if (!active) return;
+        setPushPermission(status.permission);
+        setPushEnabled(status.subscribed);
+      })
+    );
+
+    fetch('/api/notifications')
+      .then((res) => res.json())
+      .then((data: { notifications?: PushOfferNotification[] }) => {
+        if (active && Array.isArray(data.notifications)) {
+          setNotifications(data.notifications);
+          setUnreadNotifications(data.notifications.length > 0 ? 1 : 0);
+        }
+      })
+      .catch(() => {
+        // Ignore transient offline errors
+      });
+
+    const eventSource = new EventSource('/api/notifications/stream');
+    eventSource.addEventListener('offer_push', (evt) => {
+      try {
+        const incoming = JSON.parse((evt as MessageEvent<string>).data) as PushOfferNotification;
+        setNotifications((prev) =>
+          prev.some((n) => n.id === incoming.id) ? prev : [incoming, ...prev]
+        );
+        setUnreadNotifications((c) => c + 1);
+        setLivePushAlert(incoming);
+        setPromotionsRefreshKey((k) => k + 1);
+        playHapticFeedback('alert');
+        void showBrowserNotificationForOffer(incoming);
+      } catch {
+        // Ignore malformed SSE frame
+      }
+    });
+
+    const onSwMessage = (event: MessageEvent) => {
+      if (event.data && event.data.type === 'HM_PUSH_NOTIFICATION_CLICK') {
+        setActiveTab('home');
+      }
+    };
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.addEventListener('message', onSwMessage);
+    }
+
+    return () => {
+      active = false;
+      eventSource.close();
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.removeEventListener('message', onSwMessage);
+      }
+    };
+  }, []);
+
+  const handleEnablePush = useCallback(async () => {
+    const res = await subscribeToOfferPushNotifications();
+    setPushPermission(res.permission);
+    setPushEnabled(res.ok || res.webPushRegistered);
+    showToast(res.message);
+  }, [showToast]);
+
+  const handleTogglePush = useCallback(async () => {
+    if (pushEnabled) {
+      await unsubscribeFromOfferPushNotifications();
+      setPushEnabled(false);
+      showToast('تم إيقاف اشتراك إشعارات الدفع لعروض 25%+');
+      return;
+    }
+    await handleEnablePush();
+  }, [pushEnabled, handleEnablePush, showToast]);
+
+  const handleOpenNotificationsModal = useCallback(() => {
+    setUnreadNotifications(0);
+    setNotificationsModalOpen(true);
+  }, []);
+
+  const handleCopyPushPromoCode = useCallback(
+    async (code: string) => {
+      playHapticFeedback('success');
+      try {
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(code);
+        }
+      } catch {
+        // Ignore clipboard permissions
+      }
+      setCopiedPushCode(code);
+      showToast(`تم نسخ كود الخصم ${code}`);
+      window.setTimeout(() => {
+        setCopiedPushCode((prev) => (prev === code ? null : prev));
+      }, 2000);
+    },
+    [showToast]
+  );
 
   // Google Maps quota event listener
   useEffect(() => {
@@ -362,7 +491,7 @@ export default function App() {
       )}
 
       {/* Strict 3-Zone Top Bar Contract */}
-      <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-orange-200/70 shadow-[0_4px_20px_-8px_rgba(255,94,26,0.14)]">
+      <header className="sticky top-0 z-30 bg-gradient-to-l from-[#FFFBF4]/95 via-white/95 to-[#F3FCF8]/95 backdrop-blur-md border-b border-orange-200/70 shadow-[0_8px_28px_-12px_rgba(255,94,26,0.18)]">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 h-14 md:h-16 flex items-center justify-between gap-8">
           {/* Zone 1: Single-line Brand Wordmark */}
           <button
@@ -371,9 +500,9 @@ export default function App() {
               playHapticFeedback('tap');
               setActiveTab('home');
             }}
-            className="flex items-center gap-2.5 whitespace-nowrap shrink-0 text-right"
+            className="flex items-center gap-2.5 whitespace-nowrap shrink-0 text-right group active:scale-[0.98] transition-transform"
           >
-            <HealthMatchLogo className="w-10 h-10" />
+            <HealthMatchLogo className="w-10 h-10 transition-transform duration-200 group-hover:scale-105" />
             <span className="font-display text-lg font-extrabold tracking-tight text-[#0F4C5C]">
               HEALTH MATCH
             </span>
@@ -391,13 +520,20 @@ export default function App() {
                     playHapticFeedback('tap');
                     setActiveTab(item.id);
                   }}
-                  className={`py-1.5 text-sm font-bold whitespace-nowrap shrink-0 border-b-2 transition-colors ${
+                  className={`relative py-2 text-sm font-bold whitespace-nowrap shrink-0 transition-colors active:scale-[0.97] ${
                     isActive
-                      ? 'border-[#FF5E1A] text-[#FF5E1A]'
-                      : 'border-transparent text-slate-600 hover:text-[#0F4C5C]'
+                      ? 'text-[#FF5E1A]'
+                      : 'text-slate-600 hover:text-[#0F4C5C]'
                   }`}
                 >
                   {item.label}
+                  {isActive && (
+                    <motion.span
+                      layoutId="desktop-nav-indicator"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      className="absolute right-0 left-0 bottom-0 h-0.5 rounded-full bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00]"
+                    />
+                  )}
                 </button>
               );
             })}
@@ -411,7 +547,7 @@ export default function App() {
                 playHapticFeedback('tap');
                 setActiveTab('delivery');
               }}
-              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-4 py-2 text-xs md:text-sm font-bold text-white shadow-sm shadow-orange-500/25 hover:from-[#E64D0D] hover:to-[#F57C00] transition-all whitespace-nowrap shrink-0 min-h-[40px]"
+              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-[#FF5E1A] via-[#FF7315] to-[#FF9500] px-4 py-2 text-xs md:text-sm font-bold text-white shadow-[0_8px_20px_-6px_rgba(255,94,26,0.45)] hover:-translate-y-0.5 hover:shadow-[0_12px_24px_-6px_rgba(255,94,26,0.52)] active:scale-[0.97] transition-all whitespace-nowrap shrink-0 min-h-[40px]"
             >
               <Truck className="w-4 h-4" />
               <span className="tabular-nums">
@@ -424,100 +560,119 @@ export default function App() {
 
       {/* Main Content */}
       <main className="flex-1 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 pt-6 md:pt-8 pb-24 md:pb-12">
-        {activeTab === 'home' && (
-          <HomeView
-            activeProfile={activeProfile}
-            refreshKey={promotionsRefreshKey}
-            onNavigate={(tab) => setActiveTab(tab)}
-            onAddToCart={handleAddToCart}
-            onQuickScanProduct={handleQuickScanProduct}
-            onScanEmergencyCode={handleScanEmergencyCode}
-          />
-        )}
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={activeTab}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+          >
+            {activeTab === 'home' && (
+              <HomeView
+                activeProfile={activeProfile}
+                refreshKey={promotionsRefreshKey}
+                pushEnabled={pushEnabled}
+                unreadNotifications={unreadNotifications}
+                onEnablePush={() => void handleEnablePush()}
+                onOpenNotifications={handleOpenNotificationsModal}
+                onNavigate={(tab) => setActiveTab(tab)}
+                onAddToCart={handleAddToCart}
+                onQuickScanProduct={handleQuickScanProduct}
+                onScanEmergencyCode={handleScanEmergencyCode}
+              />
+            )}
 
-        {activeTab === 'scanner' && (
-          <ScannerView
-            activeProfile={activeProfile}
-            profiles={profiles}
-            initialProductToScan={productToScan}
-            onClearInitialProduct={() => setProductToScan(null)}
-            initialBarcodeToScan={emergencyBarcodeToScan}
-            onClearInitialBarcode={() => setEmergencyBarcodeToScan(null)}
-            onPointsEarned={handlePointsEarned}
-            onAddToCart={handleAddToCart}
-          />
-        )}
+            {activeTab === 'scanner' && (
+              <ScannerView
+                activeProfile={activeProfile}
+                profiles={profiles}
+                initialProductToScan={productToScan}
+                onClearInitialProduct={() => setProductToScan(null)}
+                initialBarcodeToScan={emergencyBarcodeToScan}
+                onClearInitialBarcode={() => setEmergencyBarcodeToScan(null)}
+                onPointsEarned={handlePointsEarned}
+                onAddToCart={handleAddToCart}
+              />
+            )}
 
-        {activeTab === 'branches' && (
-          <BranchesMapView
-            mapsApiKey={mapsApiKey}
-            selectedBranchName={selectedBranchName}
-            onSelectBranchForOrder={(branchName) => {
-              setSelectedBranchName(branchName);
-              setCartOpen(true);
-            }}
-          />
-        )}
+            {activeTab === 'branches' && (
+              <BranchesMapView
+                mapsApiKey={mapsApiKey}
+                selectedBranchName={selectedBranchName}
+                onSelectBranchForOrder={(branchName) => {
+                  setSelectedBranchName(branchName);
+                  setCartOpen(true);
+                }}
+              />
+            )}
 
-        {activeTab === 'wellness' && (
-          <WellnessHubView
-            activeProfile={activeProfile}
-            reviews={reviews}
-            onAddReview={handleAddReview}
-            onAddToCart={handleAddToCart}
-          />
-        )}
+            {activeTab === 'wellness' && (
+              <WellnessHubView
+                activeProfile={activeProfile}
+                reviews={reviews}
+                onAddReview={handleAddReview}
+                onAddToCart={handleAddToCart}
+              />
+            )}
 
-        {activeTab === 'profile' && (
-          <ProfileView
-            profiles={profiles}
-            activeProfileId={activeProfile.id}
-            onSelectProfile={(id) => setActiveProfileId(id)}
-            onSaveProfile={(p) => handleSaveProfile(p)}
-            onCreateProfile={handleCreateProfile}
-            onDeleteProfile={handleDeleteProfile}
-            onReopenOnboarding={() => setOnboardingComplete(false)}
-            onOpenAdmin={() => setActiveTab('admin')}
-            onScanEmergencyCode={handleScanEmergencyCode}
-            healthPoints={healthPoints}
-            pointsHistory={pointsHistory}
-            activeReward={activeReward}
-            onRedeemReward={handleRedeemReward}
-            hapticEnabled={hapticEnabled}
-            onToggleHaptic={handleToggleHaptic}
-          />
-        )}
+            {activeTab === 'profile' && (
+              <ProfileView
+                profiles={profiles}
+                activeProfileId={activeProfile.id}
+                onSelectProfile={(id) => setActiveProfileId(id)}
+                onSaveProfile={(p) => handleSaveProfile(p)}
+                onCreateProfile={handleCreateProfile}
+                onDeleteProfile={handleDeleteProfile}
+                onReopenOnboarding={() => setOnboardingComplete(false)}
+                onOpenAdmin={() => setActiveTab('admin')}
+                onScanEmergencyCode={handleScanEmergencyCode}
+                healthPoints={healthPoints}
+                pointsHistory={pointsHistory}
+                activeReward={activeReward}
+                onRedeemReward={handleRedeemReward}
+                hapticEnabled={hapticEnabled}
+                onToggleHaptic={handleToggleHaptic}
+                pushEnabled={pushEnabled}
+                pushPermission={pushPermission}
+                unreadNotifications={unreadNotifications}
+                onTogglePush={() => void handleTogglePush()}
+                onOpenNotifications={handleOpenNotificationsModal}
+              />
+            )}
 
-        {activeTab === 'delivery' && (
-          <DeliveryView
-            mapsApiKey={mapsApiKey}
-            activeProfile={activeProfile}
-            items={cart}
-            selectedBranchName={selectedBranchName}
-            onChangeBranch={setSelectedBranchName}
-            onAddToCart={handleAddToCart}
-            onUpdateQty={handleUpdateQty}
-            onRemoveItem={handleRemoveItem}
-            activeReward={activeReward}
-            orders={deliveryOrders}
-            onPlaceDeliveryOrder={handlePlaceDeliveryOrder}
-            onAdvanceOrderStage={handleAdvanceOrderStage}
-            onSetOrderStage={handleSetOrderStage}
-            onNavigate={(tab) => setActiveTab(tab)}
-          />
-        )}
+            {activeTab === 'delivery' && (
+              <DeliveryView
+                mapsApiKey={mapsApiKey}
+                activeProfile={activeProfile}
+                items={cart}
+                selectedBranchName={selectedBranchName}
+                onChangeBranch={setSelectedBranchName}
+                onAddToCart={handleAddToCart}
+                onUpdateQty={handleUpdateQty}
+                onRemoveItem={handleRemoveItem}
+                activeReward={activeReward}
+                orders={deliveryOrders}
+                onPlaceDeliveryOrder={handlePlaceDeliveryOrder}
+                onAdvanceOrderStage={handleAdvanceOrderStage}
+                onSetOrderStage={handleSetOrderStage}
+                onNavigate={(tab) => setActiveTab(tab)}
+              />
+            )}
 
-        {activeTab === 'admin' && (
-          <AdminDashboardView
-            adminToken={adminToken}
-            onSetAdminToken={setAdminToken}
-            onPromotionsUpdated={() => {
-              setPromotionsRefreshKey((k) => k + 1);
-              showToast('تم تحديث العروض الترويجية في الصفحة الرئيسية');
-            }}
-            onNavigate={(tab) => setActiveTab(tab)}
-          />
-        )}
+            {activeTab === 'admin' && (
+              <AdminDashboardView
+                adminToken={adminToken}
+                onSetAdminToken={setAdminToken}
+                onPromotionsUpdated={() => {
+                  setPromotionsRefreshKey((k) => k + 1);
+                  showToast('تم تحديث العروض الترويجية في الصفحة الرئيسية');
+                }}
+                onNavigate={(tab) => setActiveTab(tab)}
+              />
+            )}
+          </motion.div>
+        </AnimatePresence>
       </main>
 
       {/* Quiet Joyful Footer */}
@@ -549,7 +704,7 @@ export default function App() {
       {/* Mobile Bottom Thumb Navigation (<= 64px height) */}
       <nav
         aria-label="التنقل السفلي للجوال"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-16 bg-white/95 backdrop-blur-md border-t border-orange-200/70 grid grid-cols-5 items-center shadow-[0_-4px_16px_-6px_rgba(255,94,26,0.12)]"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-16 bg-white/95 backdrop-blur-md border-t border-orange-200/70 grid grid-cols-5 items-center shadow-[0_-8px_24px_-8px_rgba(255,94,26,0.16)]"
       >
         {[
           { id: 'home' as const, label: 'الرئيسية', Icon: Home },
@@ -567,11 +722,15 @@ export default function App() {
                 playHapticFeedback('tap');
                 setActiveTab(id);
               }}
-              className={`flex flex-col items-center justify-center min-h-[48px] transition-colors ${
+              className={`relative flex flex-col items-center justify-center min-h-[48px] transition-colors active:scale-[0.94] ${
                 active ? 'text-[#FF5E1A]' : 'text-slate-500'
               }`}
             >
-              <Icon className="w-5 h-5" />
+              <Icon
+                className={`w-5 h-5 transition-transform duration-200 ${
+                  active ? '-translate-y-0.5 scale-110' : ''
+                }`}
+              />
               <span className="text-[10px] font-bold mt-0.5">{label}</span>
             </button>
           );
@@ -592,15 +751,209 @@ export default function App() {
         onOpenDeliveryPage={() => setActiveTab('delivery')}
       />
 
+      {/* Live Server-Pushed 25%+ Offer Alert Card */}
+      <AnimatePresence>
+        {livePushAlert && (
+          <motion.aside
+            key={livePushAlert.id}
+            role="alert"
+            initial={{ opacity: 0, y: -18, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -12, scale: 0.96 }}
+            transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+            className="fixed top-18 left-4 right-4 sm:right-auto sm:w-[390px] z-50 rounded-2xl border border-orange-300 bg-gradient-to-l from-[#FFF5EA] via-white to-[#ECFDF5] p-4 shadow-[0_20px_48px_-12px_rgba(15,76,92,0.35)]"
+          >
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#FF5E1A] to-[#FF8A00] text-white shrink-0">
+                <BellRing className="w-5 h-5" />
+              </div>
+              <div className="min-w-0 flex-1 space-y-1">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="font-display text-sm font-extrabold text-[#FF5E1A] leading-snug">
+                    {livePushAlert.title}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setLivePushAlert(null)}
+                    aria-label="إغلاق الإشعار"
+                    className="p-1 text-slate-400 hover:text-[#0F4C5C] shrink-0"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+                <p className="text-xs text-slate-700 leading-relaxed">{livePushAlert.body}</p>
+                <div className="flex flex-wrap items-center gap-2 pt-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLivePushAlert(null);
+                      setActiveTab('home');
+                    }}
+                    className="rounded-lg bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-3 py-1.5 text-[11px] font-bold text-white"
+                  >
+                    تسوق قبل نفاذ الكمية
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyPushPromoCode(livePushAlert.promoCode)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-orange-200 bg-white px-2.5 py-1.5 text-[11px] font-mono font-bold text-[#0F4C5C]"
+                  >
+                    {copiedPushCode === livePushAlert.promoCode ? (
+                      <Check className="w-3 h-3 text-[#059669]" />
+                    ) : (
+                      <Copy className="w-3 h-3 text-[#FF5E1A]" />
+                    )}
+                    <span>{livePushAlert.promoCode}</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </motion.aside>
+        )}
+      </AnimatePresence>
+
+      {/* Offer Notifications Inbox Modal */}
+      <AnimatePresence>
+        {notificationsModalOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#093642]/55 backdrop-blur-xs p-4 overflow-y-auto"
+            role="dialog"
+            aria-modal="true"
+            aria-label="إشعارات عروض 25% أو أكثر"
+            onClick={() => setNotificationsModalOpen(false)}
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 14 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 8 }}
+              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-lg rounded-3xl bg-white border border-orange-200/80 p-5 sm:p-6 space-y-4 my-auto max-h-[88vh] overflow-y-auto hm-shadow-hero"
+            >
+              <div className="flex items-center justify-between gap-3 border-b border-orange-100 pb-3">
+                <div className="flex items-center gap-2">
+                  <Bell className="w-5 h-5 text-[#FF5E1A]" />
+                  <h2 className="font-display text-lg font-extrabold text-[#0F4C5C]">
+                    إشعارات عروض الـ 25%+ الحصرية
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setNotificationsModalOpen(false)}
+                  aria-label="إغلاق سجل التنبيهات"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-orange-200 text-[#0F4C5C] hover:bg-[#FFF5EA]"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-orange-200/70 bg-gradient-to-l from-[#FFF5EA] to-[#ECFDF5] p-3.5">
+                <div className="text-xs text-[#0F4C5C] font-semibold">
+                  {pushEnabled
+                    ? 'إشعارات الدفع الفورية مفعلة لعروض 25% أو أكثر'
+                    : 'فعّل إشعارات الدفع لتصلك تنبيهات عروض 25%+ فور صدورها'}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void handleTogglePush()}
+                  className={`rounded-xl px-3.5 py-2 text-xs font-bold transition-colors ${
+                    pushEnabled
+                      ? 'border border-emerald-300 bg-white text-[#059669]'
+                      : 'bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] text-white'
+                  }`}
+                >
+                  {pushEnabled ? 'إيقاف الإشعارات' : 'تفعيل الإشعارات الآن'}
+                </button>
+              </div>
+
+              <div className="space-y-3">
+                {notifications.length === 0 ? (
+                  <p className="text-center text-xs text-slate-500 py-6">
+                    لا توجد إشعارات عروض مسجلة بعد.
+                  </p>
+                ) : (
+                  notifications.map((notif) => (
+                    <article
+                      key={notif.id}
+                      className="rounded-2xl border border-orange-100 bg-white p-3.5 flex gap-3 items-start hm-shadow-card"
+                    >
+                      {notif.image && (
+                        <img
+                          src={notif.image}
+                          alt={notif.title}
+                          className="w-16 h-16 rounded-xl object-cover shrink-0 bg-orange-50"
+                        />
+                      )}
+                      <div className="min-w-0 flex-1 space-y-1.5">
+                        <h3 className="font-display text-sm font-extrabold text-[#0F4C5C]">
+                          {notif.title}
+                        </h3>
+                        <p className="text-xs text-slate-600 leading-relaxed">{notif.body}</p>
+                        <div className="flex flex-wrap items-center gap-2 pt-1">
+                          <button
+                            type="button"
+                            onClick={() => void handleCopyPushPromoCode(notif.promoCode)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-orange-200 bg-[#FFF5EA] px-2.5 py-1 text-[11px] font-mono font-bold text-[#FF5E1A]"
+                          >
+                            <Copy className="w-3 h-3" />
+                            <span>كود {notif.promoCode}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              playHapticFeedback('tap');
+                              void toggleAdVoicePlayback({
+                                adId: `notif-${notif.id}`,
+                                script: `${notif.title}. ${notif.body}`,
+                                voiceName: 'Kore',
+                              });
+                            }}
+                            className="inline-flex items-center gap-1 rounded-lg border border-teal-200 bg-[#F0FDFA] px-2.5 py-1 text-[11px] font-bold text-[#0F4C5C]"
+                          >
+                            <Volume2 className="w-3 h-3" />
+                            <span>اسمع العرض</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setNotificationsModalOpen(false);
+                              setActiveTab('home');
+                            }}
+                            className="rounded-lg bg-[#0F4C5C] px-2.5 py-1 text-[11px] font-bold text-white"
+                          >
+                            عرض العروض
+                          </button>
+                        </div>
+                      </div>
+                    </article>
+                  ))
+                )}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Non-intrusive Feedback Toast */}
-      {toastMsg && (
-        <div
-          role="status"
-          className="fixed bottom-20 md:bottom-6 left-4 md:left-6 z-50 rounded-xl bg-[#0F4C5C] border border-teal-400/30 px-4 py-3 text-xs font-bold text-white shadow-xl"
-        >
-          {toastMsg}
-        </div>
-      )}
+      <AnimatePresence>
+        {toastMsg && (
+          <motion.div
+            key={toastMsg}
+            role="status"
+            initial={{ opacity: 0, y: 16, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 10, scale: 0.96 }}
+            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+            className="fixed bottom-20 md:bottom-6 left-4 md:left-6 z-50 rounded-2xl bg-gradient-to-l from-[#0F4C5C] to-[#0D6B73] border border-teal-300/30 px-5 py-3 text-xs font-bold text-white shadow-[0_16px_36px_-10px_rgba(15,76,92,0.45)]"
+          >
+            {toastMsg}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

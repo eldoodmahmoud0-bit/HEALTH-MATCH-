@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   ArrowLeft,
+  BellRing,
   CheckCircle2,
   Eye,
   EyeOff,
@@ -35,6 +36,18 @@ interface AdminStatusResponse {
 
 const CURATED_ASSET_IMAGES = [
   {
+    label: 'أخصائية تغذية (عرض حي 25%)',
+    url: '/src/assets/images/ad_spokesperson_offer_hero_1795980837644.jpg',
+  },
+  {
+    label: 'متسوقة بسلة عروض 25%',
+    url: '/src/assets/images/ad_shopper_limited_basket_1795980837311.jpg',
+  },
+  {
+    label: 'صيدلانية العناية بالبشرة',
+    url: '/src/assets/images/ad_derma_specialist_25_1795980890808.jpg',
+  },
+  {
     label: 'مخبوزات وبدائل جلوتين وألبان',
     url: '/src/assets/images/banner_safe_pantry_1795973251599.jpg',
   },
@@ -45,18 +58,6 @@ const CURATED_ASSET_IMAGES = [
   {
     label: 'حليب الشوفان والبدائل النباتية',
     url: '/src/assets/images/category_dairy_gluten_free_1795973252665.jpg',
-  },
-  {
-    label: 'زبدة البذور الخالية من المكسرات',
-    url: '/src/assets/images/category_nut_egg_free_1795973251972.jpg',
-  },
-  {
-    label: 'مستحضرات طبية للبشرة الحساسة',
-    url: '/src/assets/images/category_skin_hypoallergenic_1795973253272.jpg',
-  },
-  {
-    label: 'وجبات الكينوا الصحية',
-    url: '/src/assets/images/recipe_mediterranean_bowl_1795973254567.jpg',
   },
 ];
 
@@ -78,17 +79,20 @@ export function AdminDashboardView({
   // Add Promotion Form State
   const [selectedBrandId, setSelectedBrandId] = useState<string>(BRANDS_DIRECTORY[0].id);
   const [customCompanyName, setCustomCompanyName] = useState('');
-  const [seasonLabel, setSeasonLabel] = useState('عرض موسمي حصري · خصم 20%');
+  const [discountPercent, setDiscountPercent] = useState<number>(25);
+  const [seasonLabel, setSeasonLabel] = useState('عرض حصري · خصم 25% قبل نفاذ الكمية');
   const [headline, setHeadline] = useState('');
   const [subtext, setSubtext] = useState('');
+  const [voiceScript, setVoiceScript] = useState('');
   const [promoCode, setPromoCode] = useState('');
-  const [ctaLabel, setCtaLabel] = useState('تسوق العرض الآن');
+  const [ctaLabel, setCtaLabel] = useState('اشتري قبل نفاذ الكمية');
   const [targetTab, setTargetTab] = useState<AppTab>('home');
   const [imageMode, setImageMode] = useState<'preset' | 'custom'>('preset');
   const [selectedPresetImage, setSelectedPresetImage] = useState(CURATED_ASSET_IMAGES[0].url);
   const [customImageUrl, setCustomImageUrl] = useState('');
   const [safeAllergies, setSafeAllergies] = useState<AllergyKey[]>(['lactose', 'gluten']);
   const [saving, setSaving] = useState(false);
+  const [notifyingId, setNotifyingId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   const fetchAdminStatus = useCallback(async (token: string | null) => {
@@ -208,10 +212,12 @@ export function AdminDashboardView({
         },
         body: JSON.stringify({
           sponsorLabel,
-          seasonLabel: seasonLabel.trim() || 'عرض ترويجي حصري',
+          seasonLabel: seasonLabel.trim() || `عرض حصري · خصم ${discountPercent}%`,
           headline: headline.trim(),
           subtext: subtext.trim(),
           promoCode: promoCode.trim().toUpperCase(),
+          discountPercent,
+          voiceScript: voiceScript.trim() || undefined,
           ctaLabel: ctaLabel.trim() || 'تسوق العرض الآن',
           brandId: selectedBrandId === 'custom' ? 'all' : selectedBrandId,
           targetTab,
@@ -221,7 +227,12 @@ export function AdminDashboardView({
           active: true,
         }),
       });
-      const data = (await res.json()) as { promotion?: SeasonalBannerSlide; error?: string };
+      const data = (await res.json()) as {
+        promotion?: SeasonalBannerSlide;
+        pushNotificationSent?: boolean;
+        pushStats?: { sseDelivered: number; webPushSent: number; webPushTotal: number } | null;
+        error?: string;
+      };
       if (!res.ok || !data.promotion) {
         if (res.status === 401) {
           onSetAdminToken(null);
@@ -234,17 +245,52 @@ export function AdminDashboardView({
       setPromotions((prev) => [data.promotion!, ...prev]);
       setHeadline('');
       setSubtext('');
+      setVoiceScript('');
       setPromoCode('');
       setCustomCompanyName('');
       setFeedback({
         type: 'ok',
-        text: 'تم نشر العرض الترويجي بنجاح وسيظهر فوراً في الصفحة الرئيسية.',
+        text: data.pushNotificationSent
+          ? `تم نشر العرض الترويجي بنجاح وإرسال إشعار دفع (Push Notification) فوري بخصم ${discountPercent}% للمستخدمين.`
+          : 'تم نشر العرض الترويجي بنجاح وسيظهر فوراً في الصفحة الرئيسية.',
       });
       onPromotionsUpdated();
     } catch {
       setFeedback({ type: 'err', text: 'حدث خطأ أثناء الاتصال بالخادم.' });
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleSendPushForPromotion = async (promo: SeasonalBannerSlide) => {
+    if (!adminToken) return;
+    playHapticFeedback('tap');
+    setNotifyingId(promo.id);
+    setFeedback(null);
+    try {
+      const res = await fetch(`/api/promotions/${promo.id}/notify`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${adminToken}` },
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        error?: string;
+        pushStats?: { sseDelivered: number; webPushSent: number; webPushTotal: number };
+      };
+      if (!res.ok) {
+        setFeedback({ type: 'err', text: data.error || 'تعذر إرسال إشعار الدفع.' });
+        return;
+      }
+      playHapticFeedback('success');
+      const totalReach = (data.pushStats?.sseDelivered || 0) + (data.pushStats?.webPushSent || 0);
+      setFeedback({
+        type: 'ok',
+        text: `تم إرسال إشعار الدفع لعرض ${promo.promoCode} بنجاح (${totalReach} تنبيه فوري مُرسل).`,
+      });
+    } catch {
+      setFeedback({ type: 'err', text: 'تعذر الاتصال بالخادم لإرسال الإشعار.' });
+    } finally {
+      setNotifyingId(null);
     }
   };
 
@@ -491,6 +537,62 @@ export function AdminDashboardView({
             </div>
           )}
 
+          <div className="space-y-2 rounded-2xl border border-orange-200/80 bg-gradient-to-l from-[#FFF5EA] to-white p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="text-xs font-extrabold text-[#0F4C5C]">
+                نسبة الخصم (%)
+              </label>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {[15, 20, 25, 30, 40].map((pct) => (
+                  <button
+                    key={pct}
+                    type="button"
+                    onClick={() => {
+                      playHapticFeedback('tap');
+                      setDiscountPercent(pct);
+                      setSeasonLabel(
+                        pct >= 25
+                          ? `كمية محدودة · خصم ${pct}% اشتري قبل نفاذ الكمية`
+                          : `عرض موسمي حصري · خصم ${pct}%`
+                      );
+                    }}
+                    className={`rounded-lg px-2.5 py-1 text-xs font-bold tabular-nums transition-all ${
+                      discountPercent === pct
+                        ? 'bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] text-white'
+                        : 'border border-orange-200 bg-white text-[#0F4C5C] hover:border-[#FF5E1A]'
+                    }`}
+                  >
+                    {pct}%
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="flex items-center gap-3">
+              <input
+                type="number"
+                min={0}
+                max={90}
+                value={discountPercent}
+                onChange={(e) => {
+                  const val = Math.max(0, Math.min(90, Number(e.target.value) || 0));
+                  setDiscountPercent(val);
+                }}
+                className="w-24 rounded-xl border border-orange-200 bg-white px-3 py-2 text-sm font-mono font-bold tabular-nums min-h-[42px]"
+              />
+              <p className="text-xs font-semibold leading-relaxed text-slate-700">
+                {discountPercent >= 25 ? (
+                  <span className="text-[#059669] font-bold">
+                    سيتم إرسال إشعار دفع (Push Notification) فوري لجميع المستخدمين تلقائياً فور نشر العرض.
+                  </span>
+                ) : (
+                  <span>
+                    إشعارات الدفع الفورية تُرسل تلقائياً عند ضبط الخصم على 25% أو أكثر.
+                  </span>
+                )}
+              </p>
+            </div>
+          </div>
+
           <div>
             <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
               وسم الموسم / نسبة الخصم
@@ -529,6 +631,19 @@ export function AdminDashboardView({
               onChange={(e) => setSubtext(e.target.value)}
               placeholder="اكتب تفاصيل العرض والشروط وميزة التوصيل السريع من الفروع..."
               className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm leading-relaxed"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
+              نص الإعلان الصوتي (اختياري — يُولّد تلقائياً إذا تُرك فارغاً)
+            </label>
+            <input
+              type="text"
+              value={voiceScript}
+              onChange={(e) => setVoiceScript(e.target.value)}
+              placeholder="مثال: عرض عليه خصم 25% لفترة محدودة — اشتري قبل نفاذ الكمية!"
+              className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm min-h-[44px]"
             />
           </div>
 
@@ -694,6 +809,7 @@ export function AdminDashboardView({
           <div className="space-y-3">
             {promotions.map((promo) => {
               const isActive = promo.active !== false;
+              const promoDiscount = promo.discountPercent || 0;
               return (
                 <article
                   key={promo.id}
@@ -714,6 +830,12 @@ export function AdminDashboardView({
                         <span className={isActive ? 'text-emerald-700 font-semibold' : 'text-neutral-500'}>
                           {isActive ? 'نشط في الرئيسية' : 'متوقف مؤقتاً'}
                         </span>
+                        {promoDiscount >= 25 && (
+                          <>
+                            <span className="text-neutral-300">·</span>
+                            <span className="font-bold text-[#FF5E1A]">خصم {promoDiscount}% (مؤهل للإشعار)</span>
+                          </>
+                        )}
                       </div>
                       <h3 className="font-display text-sm font-bold text-neutral-900 line-clamp-2">
                         {promo.headline}
@@ -725,6 +847,18 @@ export function AdminDashboardView({
                   </div>
 
                   <div className="flex sm:flex-col items-center justify-end gap-2 shrink-0">
+                    {isActive && promoDiscount >= 25 && (
+                      <button
+                        type="button"
+                        disabled={notifyingId === promo.id}
+                        onClick={() => handleSendPushForPromotion(promo)}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-3 py-2 text-xs font-bold text-white shadow-xs hover:from-[#E64D0D] hover:to-[#F57C00] min-h-[38px] disabled:opacity-60"
+                      >
+                        <BellRing className="w-3.5 h-3.5" />
+                        <span>{notifyingId === promo.id ? 'جاري الإرسال...' : 'إرسال إشعار'}</span>
+                      </button>
+                    )}
+
                     <button
                       type="button"
                       onClick={() => handleToggleActive(promo)}

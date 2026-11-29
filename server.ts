@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GoogleGenAI, Type } from '@google/genai';
+import webpush from 'web-push';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -55,10 +56,14 @@ app.get('/api/config', (_req, res) => {
   res.json({ mapsApiKey });
 });
 
-// ---- Admin Auth & Company Promotions Store ----
+// ---- Admin Auth, Company Promotions, Push Notifications & Ad Voiceover Store ----
 const DATA_DIR = path.resolve(__dirname, '.data');
 const PROMOTIONS_FILE = path.resolve(DATA_DIR, 'promotions.json');
 const ADMIN_AUTH_FILE = path.resolve(DATA_DIR, 'admin-auth.json');
+const VAPID_FILE = path.resolve(DATA_DIR, 'vapid.json');
+const PUSH_SUBS_FILE = path.resolve(DATA_DIR, 'push-subscriptions.json');
+const NOTIFICATIONS_FILE = path.resolve(DATA_DIR, 'notifications.json');
+const AD_AUDIO_DIR = path.resolve(DATA_DIR, 'ad-audio');
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 
 const VALID_ALLERGY_KEYS = new Set([
@@ -80,6 +85,8 @@ interface StoredPromotion {
   headline: string;
   subtext: string;
   promoCode: string;
+  discountPercent?: number;
+  voiceScript?: string;
   ctaLabel: string;
   brandId: string;
   targetTab: 'home' | 'scanner' | 'branches' | 'wellness';
@@ -90,15 +97,60 @@ interface StoredPromotion {
   createdAt: string;
 }
 
+interface StoredPushSubscription {
+  endpoint: string;
+  expirationTime?: number | null;
+  keys: {
+    p256dh: string;
+    auth: string;
+  };
+  createdAt: string;
+}
+
+interface StoredOfferNotification {
+  id: string;
+  promotionId: string;
+  title: string;
+  body: string;
+  discountPercent: number;
+  promoCode: string;
+  brandId: string;
+  image?: string;
+  createdAt: string;
+}
+
 const DEFAULT_PROMOTIONS: StoredPromotion[] = [
+  {
+    id: 'ad-save25-limited',
+    sponsorLabel: 'توصية د. هبة للتغذية · خصم 25% حصري',
+    seasonLabel: 'كمية محدودة · اشتري قبل نفاذ الكمية',
+    headline: '«عرض عليه 25% لفترة محدودة — اشتري باقة الحماية الكاملة قبل نفاذ الكمية!»',
+    subtext:
+      'تقول د. هبة من فرع فلمنج: وفّر 25% فوراً على مخبوزات شار الخالية من الجلوتين ومشروبات ألبرو النباتية وسناكس أبو عوف. العرض سارٍ حتى نفاذ الكمية في فروع الإسكندرية والساحل.',
+    promoCode: 'SAVE25',
+    discountPercent: 25,
+    voiceScript:
+      'أهلاً بكم في هيلث ماتش! معكم الدكتورة هبة من فرع فلمنج. عرض عليه خصم خمسة وعشرين في المية لفترة محدودة! اشتري باقة الحماية الكاملة قبل نفاذ الكمية، واستخدم كود SAVE25 الآن!',
+    ctaLabel: 'اشتري قبل نفاذ الكمية',
+    brandId: 'all',
+    targetTab: 'home',
+    safeForAllergies: ['gluten', 'lactose', 'nuts', 'soy', 'eggs'],
+    image: '/src/assets/images/ad_spokesperson_offer_hero_1795980837644.jpg',
+    alt: 'أخصائية تغذية تقدم سلة منتجات خالية من مسببات الحساسية بخصم 25% قبل نفاذ الكمية',
+    active: true,
+    createdAt: '2026-11-29T19:30:00.000Z',
+  },
   {
     id: 'ad-alpro-schar',
     sponsorLabel: 'شريك معتمد · ألبرو وشار (Alpro & Dr. Schär)',
-    seasonLabel: 'عروض موسم الخريف والشتاء · خصم 20%',
-    headline: 'منتجات ألبرو النباتية وخبز شار الخالي من الجلوتين بخصم 20% في الإسكندرية.',
+    seasonLabel: 'عروض موسم الخريف والشتاء · خصم 25%',
+    headline: 'منتجات ألبرو النباتية وخبز شار الخالي من الجلوتين بخصم 25% في الإسكندرية.',
     subtext:
       'استمتع بمشروبات الشوفان الخالية من اللاكتوز ومخبوزات شار الأوروبية المعتمدة لمرضى السيلياك مع توصيل مباشر خلال 30 دقيقة عبر 15260.',
-    promoCode: 'SCHAR20',
+    promoCode: 'SCHAR25',
+    discountPercent: 25,
+    voiceScript:
+      'عرض خاص من ألبرو ودكتور شار في هيلث ماتش! خصم خمسة وعشرين في المية على مشروبات الشوفان الخالية من اللاكتوز وخبز شار الخالي من الجلوتين. اطلب بكود SCHAR25 قبل نفاذ الكمية!',
     ctaLabel: 'تسوق منتجات العرض',
     brandId: 'schar',
     targetTab: 'home',
@@ -116,6 +168,7 @@ const DEFAULT_PROMOTIONS: StoredPromotion[] = [
     subtext:
       'كينوا عضوية معتمدة وزبدة بذور عباد الشمس الآمنة تماماً للمدارس تصلك طازجة من فروعنا السبعة في الإسكندرية والساحل الشمالي.',
     promoCode: 'AUF15',
+    discountPercent: 15,
     ctaLabel: 'استعراض منتجات أبو عوف',
     brandId: 'abuauf',
     targetTab: 'home',
@@ -133,12 +186,15 @@ const DEFAULT_PROMOTIONS: StoredPromotion[] = [
     subtext:
       'روتين ترميم الحاجز الجلدي المختبر طبياً للبشرة الجافة والحساسة، متوفر الآن بخصم موسمي مع فحص فوري للمكونات بالكاميرا.',
     promoCode: 'DERM25',
+    discountPercent: 25,
+    voiceScript:
+      'ترشيح الصيدلانية في هيلث ماتش: خصم خمسة وعشرين في المية على منتجات لاروش بوزيه وبيوديرما الطبية الخالية من العطور للبشرة الحساسة. استخدم كود DERM25 قبل نفاذ الكمية!',
     ctaLabel: 'تسوق عناية البشرة',
     brandId: 'laroche',
     targetTab: 'home',
     safeForAllergies: ['skin_allergies', 'nuts', 'gluten', 'soy'],
-    image: '/src/assets/images/category_skin_hypoallergenic_1795973253272.jpg',
-    alt: 'مستحضرات طبية خالية من العطور للبشرة الحساسة',
+    image: '/src/assets/images/ad_derma_specialist_25_1795980890808.jpg',
+    alt: 'صيدلانية ترشح مستحضرات طبية خالية من العطور للبشرة الحساسة بخصم 25%',
     active: true,
     createdAt: '2026-11-01T08:00:00.000Z',
   },
@@ -150,6 +206,7 @@ const DEFAULT_PROMOTIONS: StoredPromotion[] = [
     subtext:
       'اطلبه الآن من أقرب فرع في فلمنج أو ستانلي أو الإبراهيمية أو الساحل الشمالي مع ضمان الخلو التام من اللاكتوز والصويا.',
     promoCode: 'ALPRO15',
+    discountPercent: 15,
     ctaLabel: 'استكشف أقرب فرع',
     brandId: 'alpro',
     targetTab: 'branches',
@@ -167,11 +224,207 @@ function ensureDataDir() {
   }
 }
 
+function assertInsideDataDir(filePath: string) {
+  if (!filePath.startsWith(DATA_DIR + path.sep)) {
+    throw new Error('Invalid store path');
+  }
+}
+
+function extractDiscountPercent(input: {
+  discountPercent?: unknown;
+  seasonLabel?: string;
+  headline?: string;
+  subtext?: string;
+  promoCode?: string;
+}): number {
+  if (typeof input.discountPercent === 'number' && Number.isFinite(input.discountPercent)) {
+    return Math.max(0, Math.min(95, Math.round(input.discountPercent)));
+  }
+  if (typeof input.discountPercent === 'string' && input.discountPercent.trim()) {
+    const num = Number(input.discountPercent.trim());
+    if (Number.isFinite(num)) {
+      return Math.max(0, Math.min(95, Math.round(num)));
+    }
+  }
+  const combined = `${input.seasonLabel || ''} ${input.headline || ''} ${input.subtext || ''}`;
+  const percentMatch = combined.match(/(\d{1,2})\s*[%٪]/);
+  if (percentMatch) {
+    return Math.min(95, Number(percentMatch[1]));
+  }
+  const codeMatch = (input.promoCode || '').match(/(\d{2})$/);
+  if (codeMatch) {
+    return Math.min(95, Number(codeMatch[1]));
+  }
+  return 0;
+}
+
+function getOrInitVapidKeys(): { publicKey: string; privateKey: string } {
+  const envPublic = process.env.VAPID_PUBLIC_KEY?.trim();
+  const envPrivate = process.env.VAPID_PRIVATE_KEY?.trim();
+  if (envPublic && envPrivate) {
+    return { publicKey: envPublic, privateKey: envPrivate };
+  }
+  ensureDataDir();
+  assertInsideDataDir(VAPID_FILE);
+  if (fs.existsSync(VAPID_FILE)) {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(VAPID_FILE, 'utf-8')) as {
+        publicKey?: string;
+        privateKey?: string;
+      };
+      if (parsed.publicKey && parsed.privateKey) {
+        return { publicKey: parsed.publicKey, privateKey: parsed.privateKey };
+      }
+    } catch {
+      // Regenerate below
+    }
+  }
+  const keys = webpush.generateVAPIDKeys();
+  fs.writeFileSync(VAPID_FILE, JSON.stringify(keys, null, 2), 'utf-8');
+  return keys;
+}
+
+const vapidKeys = getOrInitVapidKeys();
+webpush.setVapidDetails(
+  process.env.VAPID_SUBJECT?.trim() || 'mailto:alerts@healthmatch.eg',
+  vapidKeys.publicKey,
+  vapidKeys.privateKey
+);
+
+function readPushSubscriptions(): StoredPushSubscription[] {
+  ensureDataDir();
+  assertInsideDataDir(PUSH_SUBS_FILE);
+  if (!fs.existsSync(PUSH_SUBS_FILE)) return [];
+  try {
+    const parsed = JSON.parse(fs.readFileSync(PUSH_SUBS_FILE, 'utf-8'));
+    return Array.isArray(parsed) ? (parsed as StoredPushSubscription[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writePushSubscriptions(subs: StoredPushSubscription[]) {
+  ensureDataDir();
+  assertInsideDataDir(PUSH_SUBS_FILE);
+  fs.writeFileSync(PUSH_SUBS_FILE, JSON.stringify(subs, null, 2), 'utf-8');
+}
+
+function readNotificationsStore(): StoredOfferNotification[] {
+  ensureDataDir();
+  assertInsideDataDir(NOTIFICATIONS_FILE);
+  if (!fs.existsSync(NOTIFICATIONS_FILE)) {
+    const initial: StoredOfferNotification[] = [
+      {
+        id: 'notif-seed-save25',
+        promotionId: 'ad-save25-limited',
+        title: '🔥 عرض خصم 25% الآن — اشتري قبل نفاذ الكمية!',
+        body: 'توصية د. هبة: خصم 25% على باقة الحماية الكاملة (شار، ألبرو، أبو عوف) · كود: SAVE25',
+        discountPercent: 25,
+        promoCode: 'SAVE25',
+        brandId: 'all',
+        image: '/src/assets/images/ad_spokesperson_offer_hero_1795980837644.jpg',
+        createdAt: '2026-11-29T19:30:00.000Z',
+      },
+    ];
+    fs.writeFileSync(NOTIFICATIONS_FILE, JSON.stringify(initial, null, 2), 'utf-8');
+    return initial;
+  }
+  try {
+    const parsed = JSON.parse(fs.readFileSync(NOTIFICATIONS_FILE, 'utf-8'));
+    return Array.isArray(parsed) ? (parsed as StoredOfferNotification[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeNotificationsStore(items: StoredOfferNotification[]) {
+  ensureDataDir();
+  assertInsideDataDir(NOTIFICATIONS_FILE);
+  fs.writeFileSync(NOTIFICATIONS_FILE, JSON.stringify(items.slice(0, 40), null, 2), 'utf-8');
+}
+
+const sseClients = new Set<express.Response>();
+
+async function dispatchOfferPushNotification(promotion: StoredPromotion): Promise<{
+  notification: StoredOfferNotification;
+  sseDelivered: number;
+  webPushSent: number;
+  webPushTotal: number;
+}> {
+  const discount = extractDiscountPercent(promotion);
+  const notification: StoredOfferNotification = {
+    id: `notif-${crypto.randomUUID().slice(0, 8)}`,
+    promotionId: promotion.id,
+    title: `🔥 عرض خصم ${discount}% الآن — اشتري قبل نفاذ الكمية!`,
+    body: `${promotion.sponsorLabel}: ${promotion.headline} · كود الخصم: ${promotion.promoCode}`,
+    discountPercent: discount,
+    promoCode: promotion.promoCode,
+    brandId: promotion.brandId,
+    image: promotion.image,
+    createdAt: new Date().toISOString(),
+  };
+
+  const existing = readNotificationsStore();
+  writeNotificationsStore([notification, ...existing]);
+
+  const ssePayload = `event: offer_push\ndata: ${JSON.stringify(notification)}\n\n`;
+  let sseDelivered = 0;
+  for (const client of sseClients) {
+    try {
+      client.write(ssePayload);
+      sseDelivered += 1;
+    } catch {
+      sseClients.delete(client);
+    }
+  }
+
+  const subs = readPushSubscriptions();
+  let webPushSent = 0;
+  if (subs.length > 0) {
+    const pushBody = JSON.stringify({
+      ...notification,
+      url: '/',
+    });
+    const staleEndpoints = new Set<string>();
+    await Promise.allSettled(
+      subs.map(async (sub) => {
+        try {
+          await webpush.sendNotification(
+            {
+              endpoint: sub.endpoint,
+              expirationTime: sub.expirationTime ?? null,
+              keys: sub.keys,
+            },
+            pushBody
+          );
+          webPushSent += 1;
+        } catch (err: unknown) {
+          const statusCode =
+            typeof err === 'object' && err !== null && 'statusCode' in err
+              ? Number((err as { statusCode?: number }).statusCode)
+              : 0;
+          if (statusCode === 404 || statusCode === 410) {
+            staleEndpoints.add(sub.endpoint);
+          }
+        }
+      })
+    );
+    if (staleEndpoints.size > 0) {
+      writePushSubscriptions(subs.filter((s) => !staleEndpoints.has(s.endpoint)));
+    }
+  }
+
+  return {
+    notification,
+    sseDelivered,
+    webPushSent,
+    webPushTotal: subs.length,
+  };
+}
+
 function readPromotionsStore(): StoredPromotion[] {
   ensureDataDir();
-  if (!PROMOTIONS_FILE.startsWith(DATA_DIR + path.sep)) {
-    throw new Error('Invalid promotions store path');
-  }
+  assertInsideDataDir(PROMOTIONS_FILE);
   if (!fs.existsSync(PROMOTIONS_FILE)) {
     fs.writeFileSync(PROMOTIONS_FILE, JSON.stringify(DEFAULT_PROMOTIONS, null, 2), 'utf-8');
     return DEFAULT_PROMOTIONS;
@@ -187,9 +440,7 @@ function readPromotionsStore(): StoredPromotion[] {
 
 function writePromotionsStore(promotions: StoredPromotion[]) {
   ensureDataDir();
-  if (!PROMOTIONS_FILE.startsWith(DATA_DIR + path.sep)) {
-    throw new Error('Invalid promotions store path');
-  }
+  assertInsideDataDir(PROMOTIONS_FILE);
   fs.writeFileSync(PROMOTIONS_FILE, JSON.stringify(promotions, null, 2), 'utf-8');
 }
 
@@ -324,16 +575,97 @@ app.post('/api/admin/login', (req, res) => {
   res.json({ token: signAdminToken() });
 });
 
+app.get('/api/push/vapid-public-key', (_req, res) => {
+  res.json({ publicKey: vapidKeys.publicKey });
+});
+
+app.post('/api/push/subscribe', (req, res) => {
+  const sub = (req.body?.subscription || req.body) as Partial<StoredPushSubscription> | undefined;
+  const endpoint = typeof sub?.endpoint === 'string' ? sub.endpoint.trim() : '';
+  const p256dh = typeof sub?.keys?.p256dh === 'string' ? sub.keys.p256dh.trim() : '';
+  const auth = typeof sub?.keys?.auth === 'string' ? sub.keys.auth.trim() : '';
+
+  let validEndpoint = false;
+  try {
+    const parsedUrl = new URL(endpoint);
+    validEndpoint = parsedUrl.protocol === 'https:';
+  } catch {
+    validEndpoint = false;
+  }
+
+  if (!validEndpoint || !p256dh || !auth || endpoint.length > 2048) {
+    res.status(400).json({ error: 'بيانات الاشتراك في الإشعارات غير صالحة.' });
+    return;
+  }
+
+  const current = readPushSubscriptions();
+  const nextItem: StoredPushSubscription = {
+    endpoint,
+    expirationTime: typeof sub?.expirationTime === 'number' ? sub.expirationTime : null,
+    keys: { p256dh, auth },
+    createdAt: new Date().toISOString(),
+  };
+  const filtered = current.filter((item) => item.endpoint !== endpoint);
+  writePushSubscriptions([nextItem, ...filtered]);
+  res.status(201).json({ ok: true, subscriberCount: filtered.length + 1 });
+});
+
+app.post('/api/push/unsubscribe', (req, res) => {
+  const endpoint = typeof req.body?.endpoint === 'string' ? req.body.endpoint.trim() : '';
+  if (!endpoint) {
+    res.status(400).json({ error: 'معرف الاشتراك مطلوب.' });
+    return;
+  }
+  const current = readPushSubscriptions();
+  const next = current.filter((item) => item.endpoint !== endpoint);
+  writePushSubscriptions(next);
+  res.json({ ok: true, subscriberCount: next.length });
+});
+
+app.get('/api/notifications', (_req, res) => {
+  const notifications = readNotificationsStore();
+  const subscriberCount = readPushSubscriptions().length;
+  res.json({ notifications, subscriberCount });
+});
+
+app.get('/api/notifications/stream', (req, res) => {
+  res.setHeader('Content-Type', 'text/event-stream');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
+  res.flushHeaders?.();
+
+  res.write(': connected\n\n');
+  sseClients.add(res);
+
+  const heartbeat = setInterval(() => {
+    try {
+      res.write(': ping\n\n');
+    } catch {
+      clearInterval(heartbeat);
+      sseClients.delete(res);
+    }
+  }, 25000);
+
+  req.on('close', () => {
+    clearInterval(heartbeat);
+    sseClients.delete(res);
+  });
+});
+
 app.get('/api/promotions', (req, res) => {
   const includeInactive = req.query.all === '1' && verifyAdminToken(req.headers.authorization);
-  const allPromotions = readPromotionsStore();
+  const allPromotions = readPromotionsStore().map((p) => ({
+    ...p,
+    discountPercent: extractDiscountPercent(p),
+  }));
   const visible = includeInactive
     ? allPromotions
     : allPromotions.filter((p) => p.active !== false);
   res.json({ promotions: visible });
 });
 
-app.post('/api/promotions', requireAdmin, (req, res) => {
+app.post('/api/promotions', requireAdmin, async (req, res) => {
   const body = (req.body || {}) as Record<string, unknown>;
   const sponsorLabel = typeof body.sponsorLabel === 'string' ? body.sponsorLabel.trim().slice(0, 120) : '';
   const seasonLabel = typeof body.seasonLabel === 'string' ? body.seasonLabel.trim().slice(0, 100) : '';
@@ -349,6 +681,14 @@ app.post('/api/promotions', requireAdmin, (req, res) => {
   const safeForAllergies = Array.isArray(body.safeForAllergies)
     ? body.safeForAllergies.filter((k): k is string => typeof k === 'string' && VALID_ALLERGY_KEYS.has(k))
     : [];
+  const voiceScript = typeof body.voiceScript === 'string' ? body.voiceScript.trim().slice(0, 480) : undefined;
+  const discountPercent = extractDiscountPercent({
+    discountPercent: body.discountPercent,
+    seasonLabel,
+    headline,
+    subtext,
+    promoCode,
+  });
 
   if (!sponsorLabel || !headline || !subtext || !promoCode) {
     res.status(400).json({ error: 'يرجى إدخال اسم الشركة، عنوان العرض، التفاصيل، وكود الخصم.' });
@@ -358,10 +698,12 @@ app.post('/api/promotions', requireAdmin, (req, res) => {
   const created: StoredPromotion = {
     id: `promo-${crypto.randomUUID().slice(0, 8)}`,
     sponsorLabel,
-    seasonLabel: seasonLabel || 'عرض ترويجي حصري',
+    seasonLabel: seasonLabel || (discountPercent > 0 ? `عرض ترويجي · خصم ${discountPercent}%` : 'عرض ترويجي حصري'),
     headline,
     subtext,
     promoCode,
+    discountPercent,
+    ...(voiceScript ? { voiceScript } : {}),
     ctaLabel: ctaLabel || 'تسوق العرض الآن',
     brandId: brandId || 'all',
     targetTab,
@@ -375,10 +717,26 @@ app.post('/api/promotions', requireAdmin, (req, res) => {
   const current = readPromotionsStore();
   const updated = [created, ...current];
   writePromotionsStore(updated);
-  res.status(201).json({ promotion: created });
+
+  let pushSummary: Awaited<ReturnType<typeof dispatchOfferPushNotification>> | null = null;
+  if (created.active !== false && discountPercent >= 25) {
+    pushSummary = await dispatchOfferPushNotification(created);
+  }
+
+  res.status(201).json({
+    promotion: created,
+    pushNotificationSent: Boolean(pushSummary),
+    pushStats: pushSummary
+      ? {
+          sseDelivered: pushSummary.sseDelivered,
+          webPushSent: pushSummary.webPushSent,
+          webPushTotal: pushSummary.webPushTotal,
+        }
+      : null,
+  });
 });
 
-app.patch('/api/promotions/:id', requireAdmin, (req, res) => {
+app.patch('/api/promotions/:id', requireAdmin, async (req, res) => {
   const id = req.params.id?.trim();
   const current = readPromotionsStore();
   const index = current.findIndex((p) => p.id === id);
@@ -388,16 +746,74 @@ app.patch('/api/promotions/:id', requireAdmin, (req, res) => {
   }
   const existing = current[index];
   const body = (req.body || {}) as Record<string, unknown>;
+  const nextHeadline =
+    typeof body.headline === 'string' && body.headline.trim()
+      ? body.headline.trim().slice(0, 180)
+      : existing.headline;
+  const nextSeasonLabel =
+    typeof body.seasonLabel === 'string' && body.seasonLabel.trim()
+      ? body.seasonLabel.trim().slice(0, 100)
+      : existing.seasonLabel;
+  const nextPromoCode =
+    typeof body.promoCode === 'string' && body.promoCode.trim()
+      ? body.promoCode.trim().toUpperCase().slice(0, 32)
+      : existing.promoCode;
+  const nextDiscount = extractDiscountPercent({
+    discountPercent: body.discountPercent !== undefined ? body.discountPercent : existing.discountPercent,
+    seasonLabel: nextSeasonLabel,
+    headline: nextHeadline,
+    subtext: existing.subtext,
+    promoCode: nextPromoCode,
+  });
   const updatedItem: StoredPromotion = {
     ...existing,
     active: typeof body.active === 'boolean' ? body.active : existing.active,
-    headline: typeof body.headline === 'string' && body.headline.trim() ? body.headline.trim().slice(0, 180) : existing.headline,
-    seasonLabel: typeof body.seasonLabel === 'string' && body.seasonLabel.trim() ? body.seasonLabel.trim().slice(0, 100) : existing.seasonLabel,
-    promoCode: typeof body.promoCode === 'string' && body.promoCode.trim() ? body.promoCode.trim().toUpperCase().slice(0, 32) : existing.promoCode,
+    headline: nextHeadline,
+    seasonLabel: nextSeasonLabel,
+    promoCode: nextPromoCode,
+    discountPercent: nextDiscount,
   };
   current[index] = updatedItem;
   writePromotionsStore(current);
-  res.json({ promotion: updatedItem });
+
+  const wasQualified = existing.active !== false && extractDiscountPercent(existing) >= 25;
+  const isNowQualified = updatedItem.active !== false && nextDiscount >= 25;
+  let pushNotificationSent = false;
+  if (!wasQualified && isNowQualified) {
+    await dispatchOfferPushNotification(updatedItem);
+    pushNotificationSent = true;
+  }
+
+  res.json({ promotion: updatedItem, pushNotificationSent });
+});
+
+app.post('/api/promotions/:id/notify', requireAdmin, async (req, res) => {
+  const id = req.params.id?.trim();
+  const current = readPromotionsStore();
+  const found = current.find((p) => p.id === id);
+  if (!found) {
+    res.status(404).json({ error: 'العرض غير موجود.' });
+    return;
+  }
+  if (found.active === false) {
+    res.status(400).json({ error: 'يرجى تفعيل العرض أولاً قبل إرسال إشعار الدفع.' });
+    return;
+  }
+  const discount = extractDiscountPercent(found);
+  if (discount < 25) {
+    res.status(400).json({ error: 'إشعارات الدفع الفورية مخصصة للعروض بخصم 25% أو أكثر فقط.' });
+    return;
+  }
+  const result = await dispatchOfferPushNotification({ ...found, discountPercent: discount });
+  res.json({
+    ok: true,
+    notification: result.notification,
+    pushStats: {
+      sseDelivered: result.sseDelivered,
+      webPushSent: result.webPushSent,
+      webPushTotal: result.webPushTotal,
+    },
+  });
 });
 
 app.delete('/api/promotions/:id', requireAdmin, (req, res) => {
@@ -410,6 +826,94 @@ app.delete('/api/promotions/:id', requireAdmin, (req, res) => {
   }
   writePromotionsStore(next);
   res.json({ ok: true });
+});
+
+app.post('/api/ads/voice', async (req, res) => {
+  const body = (req.body || {}) as { adId?: unknown; script?: unknown; voiceName?: unknown };
+  const rawId = typeof body.adId === 'string' ? body.adId.trim() : '';
+  const script = typeof body.script === 'string' ? body.script.trim().slice(0, 500) : '';
+  const voiceNameRaw = typeof body.voiceName === 'string' ? body.voiceName.trim() : 'Kore';
+  const ALLOWED_VOICES = new Set(['Kore', 'Zephyr', 'Puck', 'Charon', 'Fenrir']);
+  const voiceName = ALLOWED_VOICES.has(voiceNameRaw) ? voiceNameRaw : 'Kore';
+
+  if (!rawId || !/^[a-zA-Z0-9_-]{1,64}$/.test(rawId) || !script) {
+    res.status(400).json({ error: 'معرف الإعلان ونص الإعلان الصوتي مطلوبان.' });
+    return;
+  }
+
+  const scriptHash = crypto.createHash('sha1').update(`${voiceName}:${script}`).digest('hex').slice(0, 12);
+  ensureDataDir();
+  if (!fs.existsSync(AD_AUDIO_DIR)) {
+    fs.mkdirSync(AD_AUDIO_DIR, { recursive: true });
+  }
+  const cacheFile = path.resolve(AD_AUDIO_DIR, `${rawId}-${scriptHash}.wav`);
+  if (!cacheFile.startsWith(AD_AUDIO_DIR + path.sep)) {
+    res.status(400).json({ error: 'مسار الصوت غير صالح.' });
+    return;
+  }
+
+  if (fs.existsSync(cacheFile)) {
+    try {
+      const cachedBase64 = fs.readFileSync(cacheFile).toString('base64');
+      res.json({ audioBase64: cachedBase64, mimeType: 'audio/wav', cached: true });
+      return;
+    } catch {
+      // Regenerate below if cache read fails
+    }
+  }
+
+  const ai = createGeminiClient();
+  if (!ai) {
+    res.status(503).json({
+      error: 'GEMINI_API_KEY is not configured. Please add it in Settings > Secrets.',
+    });
+    return;
+  }
+
+  try {
+    const response = await ai.models.generateContent({
+      model: 'gemini-3.8-flash-lite-tts',
+      contents: [
+        {
+          role: 'user',
+          parts: [
+            {
+              text: script,
+              speechMetadata: {
+                style: 'Warm, enthusiastic Egyptian Arabic commercial presenter announcing a 25% discount offer',
+              },
+            },
+          ],
+        },
+      ],
+      config: {
+        responseModalities: ['AUDIO'],
+        speechConfig: {
+          voiceConfig: {
+            prebuiltVoiceConfig: { voiceName },
+          },
+        },
+      },
+    });
+
+    const base64Audio = response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+    if (!base64Audio) {
+      res.status(502).json({ error: 'تعذر توليد الصوت الإعلاني في الوقت الحالي.' });
+      return;
+    }
+
+    const wavBuffer = Buffer.from(base64Audio, 'base64');
+    fs.writeFileSync(cacheFile, wavBuffer);
+
+    res.json({
+      audioBase64: base64Audio,
+      mimeType: 'audio/wav',
+      cached: false,
+    });
+  } catch (err) {
+    const mapped = mapGeminiError(err);
+    res.status(mapped.status).json({ error: mapped.error });
+  }
 });
 
 interface ScanRequestBody {

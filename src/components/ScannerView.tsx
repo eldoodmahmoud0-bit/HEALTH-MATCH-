@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertTriangle,
   Barcode,
@@ -372,7 +373,7 @@ export function ScannerView({
           </p>
         </div>
 
-        <div className="inline-flex items-center gap-1 rounded-xl bg-[#FFF4E6] border border-orange-200/70 p-1 self-start">
+        <div className="inline-flex items-center gap-1 rounded-2xl bg-gradient-to-l from-[#FFF0DC] to-[#E6FBF3] border border-orange-200/80 p-1.5 self-start hm-shadow-card">
           <button
             type="button"
             onClick={() => {
@@ -380,14 +381,21 @@ export function ScannerView({
               stopCamera();
               setMode('ocr');
             }}
-            className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-bold transition-colors min-h-[40px] whitespace-nowrap shrink-0 ${
+            className={`relative inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition-colors min-h-[40px] whitespace-nowrap shrink-0 ${
               mode === 'ocr'
-                ? 'bg-white text-[#FF5E1A] shadow-sm'
+                ? 'text-[#FF5E1A]'
                 : 'text-slate-600 hover:text-[#0F4C5C]'
             }`}
           >
-            <Camera className="w-4 h-4" />
-            <span>كاميرا المكونات OCR</span>
+            {mode === 'ocr' && (
+              <motion.span
+                layoutId="scanner-mode-pill"
+                transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                className="absolute inset-0 rounded-xl bg-white shadow-sm"
+              />
+            )}
+            <Camera className="w-4 h-4 relative z-10" />
+            <span className="relative z-10">كاميرا المكونات OCR</span>
           </button>
           <button
             type="button"
@@ -396,14 +404,21 @@ export function ScannerView({
               stopCamera();
               setMode('barcode');
             }}
-            className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-bold transition-colors min-h-[40px] whitespace-nowrap shrink-0 ${
+            className={`relative inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition-colors min-h-[40px] whitespace-nowrap shrink-0 ${
               mode === 'barcode'
-                ? 'bg-white text-[#FF5E1A] shadow-sm'
+                ? 'text-[#FF5E1A]'
                 : 'text-slate-600 hover:text-[#0F4C5C]'
             }`}
           >
-            <Barcode className="w-4 h-4" />
-            <span>ماسح الباركود</span>
+            {mode === 'barcode' && (
+              <motion.span
+                layoutId="scanner-mode-pill"
+                transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                className="absolute inset-0 rounded-xl bg-white shadow-sm"
+              />
+            )}
+            <Barcode className="w-4 h-4 relative z-10" />
+            <span className="relative z-10">ماسح الباركود</span>
           </button>
         </div>
       </div>
@@ -411,24 +426,26 @@ export function ScannerView({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Input / Camera Surface */}
         <div className="lg:col-span-6 space-y-6">
-          <div className="rounded-2xl border border-orange-200/70 bg-white p-6 space-y-5 shadow-[0_8px_28px_-12px_rgba(255,94,26,0.12)]">
+          <div className="rounded-3xl border border-orange-200/80 bg-white p-6 space-y-5 hm-shadow-card">
             {cameraActive ? (
               <div className="space-y-4">
-                <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-[#0B3B49]">
+                <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-[#0B3B49]">
                   <video
                     ref={videoRef}
                     playsInline
                     muted
                     className="h-full w-full object-cover"
                   />
-                  <div className="pointer-events-none absolute inset-6 border-2 border-[#FF8A00]/90 rounded-xl" />
+                  <div className="pointer-events-none absolute inset-6 border-2 border-[#FF8A00]/90 rounded-xl overflow-hidden">
+                    <div className="hm-scan-line h-1 w-full bg-gradient-to-r from-transparent via-[#FF8A00] to-transparent shadow-[0_0_16px_rgba(255,138,0,0.9)]" />
+                  </div>
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   {mode === 'ocr' && (
                     <button
                       type="button"
                       onClick={capturePhotoFromCamera}
-                      className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-5 py-2.5 text-sm font-bold text-white shadow-sm shadow-orange-500/25 hover:from-[#E64D0D] hover:to-[#F57C00] min-h-[44px]"
+                      className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-[#FF5E1A] via-[#FF7715] to-[#FF9800] px-5 py-2.5 text-sm font-bold text-white shadow-[0_10px_22px_-8px_rgba(255,94,26,0.48)] hover:-translate-y-0.5 active:scale-[0.97] transition-all min-h-[44px]"
                     >
                       <ScanLine className="w-4 h-4" />
                       <span>التقاط الصورة وتحليل المكونات</span>
@@ -440,7 +457,7 @@ export function ScannerView({
                       playHapticFeedback('tap');
                       stopCamera();
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-orange-200 px-4 py-2.5 text-sm font-semibold text-[#0F4C5C] hover:bg-[#FFF5EA] min-h-[44px]"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-orange-200 px-4 py-2.5 text-sm font-semibold text-[#0F4C5C] hover:bg-[#FFF5EA] active:scale-[0.97] min-h-[44px]"
                   >
                     <X className="w-4 h-4" />
                     <span>إغلاق الكاميرا</span>
@@ -450,28 +467,35 @@ export function ScannerView({
             ) : (
               <div className="space-y-4">
                 {previewImage && mode === 'ocr' ? (
-                  <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl border border-orange-200/70 bg-[#FFF9F2]">
+                  <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-orange-200/70 bg-gradient-to-br from-[#FFF9F2] to-[#F0FDFA]">
                     <img
                       src={previewImage}
                       alt="صورة ملصق المكونات"
                       className="h-full w-full object-contain"
                     />
+                    {loading && (
+                      <div className="pointer-events-none absolute inset-4 rounded-xl overflow-hidden border border-[#FF8A00]/60">
+                        <div className="hm-scan-line h-1 w-full bg-gradient-to-r from-transparent via-[#FF8A00] to-transparent shadow-[0_0_16px_rgba(255,138,0,0.9)]" />
+                      </div>
+                    )}
                     <button
                       type="button"
                       onClick={() => setPreviewImage(null)}
                       aria-label="حذف الصورة"
-                      className="absolute top-3 left-3 flex h-9 w-9 items-center justify-center rounded-lg bg-[#0F4C5C]/90 text-white hover:bg-[#0F4C5C]"
+                      className="absolute top-3 left-3 flex h-9 w-9 items-center justify-center rounded-xl bg-[#0F4C5C]/90 text-white hover:bg-[#0F4C5C] active:scale-[0.95]"
                     >
                       <X className="w-4 h-4" />
                     </button>
                   </div>
                 ) : (
-                  <div className="rounded-xl border border-dashed border-orange-300 bg-gradient-to-br from-[#FFF3E3] via-[#FFF9F0] to-[#ECFDF5] p-8 text-center space-y-3">
-                    {mode === 'ocr' ? (
-                      <Camera className="w-9 h-9 text-[#FF5E1A] mx-auto" />
-                    ) : (
-                      <Barcode className="w-9 h-9 text-[#FF5E1A] mx-auto" />
-                    )}
+                  <div className="rounded-2xl border border-dashed border-orange-300 bg-gradient-to-br from-[#FFEED8] via-[#FFF9F0] to-[#DCFCE7] p-8 text-center space-y-3">
+                    <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-white/90 hm-shadow-card hm-float-slow">
+                      {mode === 'ocr' ? (
+                        <Camera className="w-8 h-8 text-[#FF5E1A]" />
+                      ) : (
+                        <Barcode className="w-8 h-8 text-[#FF5E1A]" />
+                      )}
+                    </div>
                     <h2 className="font-display text-lg font-extrabold text-[#0F4C5C]">
                       {mode === 'ocr'
                         ? 'صوّر أو ارفع صورة مكونات المنتج'
@@ -495,14 +519,14 @@ export function ScannerView({
                   <button
                     type="button"
                     onClick={startCamera}
-                    className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-5 py-2.5 text-sm font-bold text-white shadow-sm shadow-orange-500/25 hover:from-[#E64D0D] hover:to-[#F57C00] transition-all min-h-[44px]"
+                    className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-[#FF5E1A] via-[#FF7715] to-[#FF9800] px-5 py-2.5 text-sm font-bold text-white shadow-[0_10px_22px_-8px_rgba(255,94,26,0.48)] hover:-translate-y-0.5 active:scale-[0.97] transition-all min-h-[44px]"
                   >
                     <Camera className="w-4 h-4" />
                     <span>{mode === 'ocr' ? 'فتح كاميرا المكونات' : 'فتح كاميرا الباركود'}</span>
                   </button>
 
                   {mode === 'ocr' && (
-                    <label className="inline-flex items-center gap-2 rounded-xl border border-teal-200 bg-[#F0FDFA] px-5 py-2.5 text-sm font-bold text-[#0F4C5C] hover:border-[#FF5E1A] cursor-pointer transition-colors min-h-[44px]">
+                    <label className="inline-flex items-center gap-2 rounded-xl border border-teal-200 bg-gradient-to-l from-[#F0FDFA] to-white px-5 py-2.5 text-sm font-bold text-[#0F4C5C] hover:border-[#FF5E1A] active:scale-[0.97] cursor-pointer transition-all min-h-[44px]">
                       <Upload className="w-4 h-4 text-[#FF5E1A]" />
                       <span>رفع صورة من الجهاز</span>
                       <input
@@ -631,62 +655,92 @@ export function ScannerView({
 
         {/* Output: Benefits + Orange/Red Alerts */}
         <div className="lg:col-span-6">
-          <div className="rounded-2xl border border-orange-200/70 bg-white p-6 space-y-6 shadow-[0_8px_28px_-12px_rgba(15,76,92,0.12)]">
-            {loading ? (
-              <div className="py-16 flex flex-col items-center justify-center text-center space-y-3">
-                <Loader2 className="w-8 h-8 text-[#FF5E1A] animate-spin" />
-                <p className="font-display text-base font-bold text-[#0F4C5C]">
-                  جارٍ فحص المكونات ومطابقة الحساسية بالذكاء الاصطناعي...
-                </p>
-                <p className="text-xs text-slate-500">
-                  مطابقة تلقائية مع ملف {activeProfile.name}
-                </p>
-              </div>
-            ) : error ? (
-              <div className="rounded-xl border border-red-200 bg-red-50 p-5 space-y-2">
-                <div className="flex items-center gap-2 text-sm font-bold text-red-800">
-                  <ShieldAlert className="w-5 h-5" />
-                  <span>تعذر إتمام الفحص</span>
-                </div>
-                <p className="text-sm text-red-700">{error}</p>
-              </div>
-            ) : !result ? (
-              <div className="py-14 text-center space-y-2">
-                <ScanLine className="w-9 h-9 text-[#FF8A00] mx-auto" />
-                <h3 className="font-display text-lg font-extrabold text-[#0F4C5C]">
-                  جاهز للفحص الفوري
-                </h3>
-                <p className="text-sm text-slate-500 max-w-sm mx-auto">
-                  امسح باركود أي منتج أو صوّر قائمة المكونات للحصول على الفوائد الصحية وتنبيهات الخطر البرتقالية والحمراء.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-6">
-                {result.alertLevel === 'red' ? (
-                  <div className="rounded-2xl border border-red-300 bg-red-50 p-5 space-y-2">
-                    <div className="flex items-center gap-2 text-sm font-bold text-red-800">
-                      <ShieldAlert className="w-5 h-5 shrink-0" />
-                      <span>تنبيه أحمر حرج — يحتوي على مسبب حساسية مؤكد</span>
-                    </div>
-                    <p className="text-sm font-medium text-red-900">{result.alertHeadline}</p>
+          <div className="rounded-3xl border border-orange-200/80 bg-white p-6 space-y-6 hm-shadow-card">
+            <AnimatePresence mode="wait">
+              {loading ? (
+                <motion.div
+                  key="scan-loading"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="py-16 flex flex-col items-center justify-center text-center space-y-3"
+                >
+                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#FFF0DC] to-[#DCFCE7]">
+                    <Loader2 className="w-7 h-7 text-[#FF5E1A] animate-spin" />
                   </div>
-                ) : result.alertLevel === 'orange' ? (
-                  <div className="rounded-2xl border border-orange-300 bg-orange-50 p-5 space-y-2">
-                    <div className="flex items-center gap-2 text-sm font-bold text-[#FF5E1A]">
-                      <AlertTriangle className="w-5 h-5 shrink-0" />
-                      <span>تنبيه برتقالي — احتمال آثار أو تلوث متبادل</span>
-                    </div>
-                    <p className="text-sm font-medium text-orange-950">{result.alertHeadline}</p>
+                  <p className="font-display text-base font-extrabold text-[#0F4C5C]">
+                    جارٍ فحص المكونات ومطابقة الحساسية بالذكاء الاصطناعي...
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    مطابقة تلقائية مع ملف {activeProfile.name}
+                  </p>
+                </motion.div>
+              ) : error ? (
+                <motion.div
+                  key="scan-error"
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  className="rounded-2xl border border-red-200 bg-gradient-to-l from-red-50 to-white p-5 space-y-2"
+                >
+                  <div className="flex items-center gap-2 text-sm font-bold text-red-800">
+                    <ShieldAlert className="w-5 h-5" />
+                    <span>تعذر إتمام الفحص</span>
                   </div>
-                ) : (
-                  <div className="rounded-2xl border border-emerald-300 bg-emerald-50 p-5 space-y-2">
-                    <div className="flex items-center gap-2 text-sm font-bold text-emerald-800">
-                      <ShieldCheck className="w-5 h-5 shrink-0" />
-                      <span>آمن ومطابق — خالٍ من الحساسيات المحددة في ملفك</span>
-                    </div>
-                    <p className="text-sm font-medium text-emerald-950">{result.alertHeadline}</p>
+                  <p className="text-sm text-red-700">{error}</p>
+                </motion.div>
+              ) : !result ? (
+                <motion.div
+                  key="scan-idle"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="py-14 text-center space-y-3"
+                >
+                  <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#FFF2E3] to-[#ECFDF5] hm-float-slow">
+                    <ScanLine className="w-7 h-7 text-[#FF8A00]" />
                   </div>
-                )}
+                  <h3 className="font-display text-lg font-extrabold text-[#0F4C5C]">
+                    جاهز للفحص الفوري
+                  </h3>
+                  <p className="text-sm text-slate-500 max-w-sm mx-auto">
+                    امسح باركود أي منتج أو صوّر قائمة المكونات للحصول على الفوائد الصحية وتنبيهات الخطر البرتقالية والحمراء.
+                  </p>
+                </motion.div>
+              ) : (
+                <motion.div
+                  key={`${result.productName}-${result.alertLevel}`}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+                  className="space-y-6"
+                >
+                  {result.alertLevel === 'red' ? (
+                    <div className="rounded-2xl border border-red-300 bg-gradient-to-l from-red-50 to-rose-50/70 p-5 space-y-2 shadow-xs">
+                      <div className="flex items-center gap-2 text-sm font-bold text-red-800">
+                        <ShieldAlert className="w-5 h-5 shrink-0" />
+                        <span>تنبيه أحمر حرج — يحتوي على مسبب حساسية مؤكد</span>
+                      </div>
+                      <p className="text-sm font-medium text-red-900">{result.alertHeadline}</p>
+                    </div>
+                  ) : result.alertLevel === 'orange' ? (
+                    <div className="rounded-2xl border border-orange-300 bg-gradient-to-l from-orange-50 to-amber-50/70 p-5 space-y-2 shadow-xs">
+                      <div className="flex items-center gap-2 text-sm font-bold text-[#FF5E1A]">
+                        <AlertTriangle className="w-5 h-5 shrink-0" />
+                        <span>تنبيه برتقالي — احتمال آثار أو تلوث متبادل</span>
+                      </div>
+                      <p className="text-sm font-medium text-orange-950">{result.alertHeadline}</p>
+                    </div>
+                  ) : (
+                    <div className="rounded-2xl border border-emerald-300 bg-gradient-to-l from-emerald-50 to-teal-50/70 p-5 space-y-2 shadow-xs">
+                      <div className="flex items-center gap-2 text-sm font-bold text-emerald-800">
+                        <ShieldCheck className="w-5 h-5 shrink-0" />
+                        <span>آمن ومطابق — خالٍ من الحساسيات المحددة في ملفك</span>
+                      </div>
+                      <p className="text-sm font-medium text-emerald-950">{result.alertHeadline}</p>
+                    </div>
+                  )}
 
                 <div>
                   <p className="text-xs font-bold text-[#FF5E1A]">{result.brand}</p>
@@ -773,14 +827,15 @@ export function ScannerView({
                         playHapticFeedback('success');
                         onAddToCart(matchedCatalogProduct);
                       }}
-                      className="rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-4 py-2 text-xs font-bold text-white shadow-sm shadow-orange-500/20 hover:from-[#E64D0D] hover:to-[#F57C00] min-h-[40px] whitespace-nowrap shrink-0"
+                      className="rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-4 py-2 text-xs font-bold text-white shadow-[0_8px_18px_-6px_rgba(255,94,26,0.42)] hover:from-[#E64D0D] hover:to-[#F57C00] active:scale-[0.97] transition-all min-h-[40px] whitespace-nowrap shrink-0"
                     >
                       اطلب من الفرع الآن
                     </button>
                   </div>
                 )}
-              </div>
-            )}
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
         </div>
       </div>

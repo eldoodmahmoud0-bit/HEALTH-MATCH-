@@ -36,6 +36,8 @@ export interface PartnerAd {
   headline: string;
   offerText: string;
   promoCode: string;
+  discountPercent?: number;
+  voiceScript?: string;
   brandId: string;
   targetAllergies: AllergyKey[];
   image: string;
@@ -49,6 +51,8 @@ export interface SeasonalBannerSlide {
   headline: string;
   subtext: string;
   promoCode: string;
+  discountPercent?: number;
+  voiceScript?: string;
   ctaLabel: string;
   brandId: string;
   targetTab: AppTab;
@@ -57,6 +61,18 @@ export interface SeasonalBannerSlide {
   alt: string;
   active?: boolean;
   createdAt?: string;
+}
+
+export interface PushOfferNotification {
+  id: string;
+  promotionId: string;
+  title: string;
+  body: string;
+  discountPercent: number;
+  promoCode: string;
+  brandId: string;
+  image?: string;
+  createdAt: string;
 }
 
 

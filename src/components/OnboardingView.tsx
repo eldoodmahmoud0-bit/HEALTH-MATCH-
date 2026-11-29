@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { motion } from 'motion/react';
 import { ArrowLeft, CheckCircle2, ShieldCheck, Sparkles } from 'lucide-react';
 import { ALLERGY_CATEGORIES } from '../data/catalog';
 import type { AllergyKey, FamilyProfile, GenderOption } from '../types/healthMatch';
@@ -69,7 +70,12 @@ export function OnboardingView({ initialProfile, onComplete, onSkip }: Onboardin
       <main className="flex-1 mx-auto w-full max-w-5xl px-4 sm:px-6 py-8 md:py-12">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Editorial Intro Column */}
-          <div className="lg:col-span-5 space-y-6">
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+            className="lg:col-span-5 space-y-6"
+          >
             <div className="space-y-3">
               <p className="text-xs font-extrabold text-[#FF5E1A]">
                 الخطوة الأولى · ملفك الطبي والشخصي
@@ -82,14 +88,14 @@ export function OnboardingView({ initialProfile, onComplete, onSkip }: Onboardin
               </p>
             </div>
 
-            <div className="rounded-2xl overflow-hidden border border-orange-200/80 bg-white shadow-[0_10px_28px_-14px_rgba(255,94,26,0.22)]">
+            <div className="rounded-3xl overflow-hidden border border-orange-200/80 bg-white hm-shadow-card">
               <img
                 src="/src/assets/images/banner_safe_pantry_1795973251599.jpg"
                 alt="منتجات غذائية خالية من مسببات الحساسية"
                 referrerPolicy="no-referrer"
                 className="w-full aspect-[16/10] object-cover"
               />
-              <div className="p-4 space-y-1.5 bg-gradient-to-l from-[#FFF2DF] to-[#ECFDF5]">
+              <div className="p-4 space-y-1.5 bg-gradient-to-l from-[#FFEDD6] via-[#FFF9F0] to-[#DCFCE7]">
                 <div className="flex items-center gap-2 text-xs font-extrabold text-[#FF5E1A]">
                   <ShieldCheck className="w-4 h-4" />
                   <span>فروعنا في الإسكندرية والساحل الشمالي · الخط الساخن 15260</span>
@@ -99,12 +105,15 @@ export function OnboardingView({ initialProfile, onComplete, onSkip }: Onboardin
                 </p>
               </div>
             </div>
-          </div>
+          </motion.div>
 
           {/* Registration & Allergy Selection Form */}
-          <form
+          <motion.form
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.32, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
             onSubmit={handleSubmit}
-            className="lg:col-span-7 rounded-3xl border border-orange-200/80 bg-white p-6 md:p-8 shadow-[0_14px_36px_-16px_rgba(255,94,26,0.2)] space-y-7"
+            className="lg:col-span-7 rounded-3xl border border-orange-200/80 bg-white p-6 md:p-8 hm-shadow-card space-y-7"
           >
             <div className="space-y-4">
               <h2 className="font-display text-xl font-extrabold text-[#0F4C5C]">
@@ -184,11 +193,15 @@ export function OnboardingView({ initialProfile, onComplete, onSkip }: Onboardin
                       key={cat.id}
                       type="button"
                       onClick={() => toggleAllergy(cat.id)}
-                      style={{ backgroundColor: active ? cat.accentTint : '#ffffff' }}
-                      className={`text-right rounded-2xl border p-4 transition-all flex items-start justify-between gap-3 min-h-[76px] ${
+                      style={{
+                        backgroundImage: active
+                          ? `linear-gradient(135deg, ${cat.accentTint} 0%, #FFFFFF 100%)`
+                          : undefined,
+                      }}
+                      className={`text-right rounded-2xl border p-4 transition-all duration-200 flex items-start justify-between gap-3 min-h-[76px] active:scale-[0.98] ${
                         active
-                          ? 'border-[#FF5E1A] ring-2 ring-[#FF5E1A]/25'
-                          : 'border-orange-100 hover:border-orange-300'
+                          ? 'border-[#FF5E1A] ring-2 ring-[#FF5E1A]/25 hm-shadow-card'
+                          : 'border-orange-100 bg-white hover:border-orange-300 hover:-translate-y-0.5'
                       }`}
                     >
                       <div className="space-y-1">
@@ -222,13 +235,13 @@ export function OnboardingView({ initialProfile, onComplete, onSkip }: Onboardin
 
               <button
                 type="submit"
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-7 py-3.5 text-sm font-bold text-white shadow-md shadow-orange-500/25 hover:from-[#E64D0D] hover:to-[#F57C00] transition-all min-h-[48px] whitespace-nowrap"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#FF5E1A] via-[#FF7715] to-[#FF9800] px-7 py-3.5 text-sm font-bold text-white shadow-[0_10px_24px_-8px_rgba(255,94,26,0.5)] hover:-translate-y-0.5 active:scale-[0.97] transition-all min-h-[48px] whitespace-nowrap"
               >
                 <span>حفظ الملف والانتقال للرئيسية</span>
                 <ArrowLeft className="w-4 h-4" />
               </button>
             </div>
-          </form>
+          </motion.form>
         </div>
       </main>
     </div>
