@@ -4,16 +4,22 @@
   --font-display: "Cairo", system-ui, sans-serif;
   --font-sans: "IBM Plex Sans Arabic", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
-  --color-royal-orange: #e04f00;
-  --color-royal-orange-hover: #c44400;
-  --color-royal-orange-soft: #fff6f1;
+  --color-royal-orange: #ff5e1a;
+  --color-royal-orange-hover: #e64d0d;
+  --color-royal-orange-soft: #fff5ea;
+  --color-citrus-gold: #ff8a00;
+  --color-med-teal: #0f4c5c;
+  --color-fresh-mint: #059669;
 }
 
 @layer base {
   html {
     font-family: var(--font-sans);
-    background-color: #ffffff;
-    color: #141413;
+    background-color: #fffcf7;
+    background-image:
+      radial-gradient(ellipse 85% 420px at 50% 0%, #ffeed9 0%, #fff7eb 55%, #fffcf7 100%);
+    background-repeat: no-repeat;
+    color: #17252a;
     -webkit-font-smoothing: antialiased;
     scroll-behavior: smooth;
   }
@@ -23,7 +29,12 @@
   }
 
   button, a, select, input, textarea {
-    outline-color: #e04f00;
+    outline-color: #ff5e1a;
+  }
+
+  ::selection {
+    background-color: #ffedd5;
+    color: #9a3412;
   }
 }
 

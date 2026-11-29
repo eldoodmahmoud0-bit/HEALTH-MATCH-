@@ -137,7 +137,7 @@ export const ALLERGY_CATEGORIES: AllergyCategory[] = [
     description: 'بدائل نباتية من الشوفان وجوز الهند خالية تماماً من سكر الحليب والكازين.',
     image: '/src/assets/images/category_dairy_gluten_free_1795973252665.jpg',
     avoidKeywords: ['حليب', 'لاكتوز', 'مصل اللبن', 'كازين', 'زبدة', 'قشدة', 'جبن'],
-    accentTint: '#FFF3EB',
+    accentTint: '#E0F2FE',
   },
   {
     id: 'gluten',
@@ -146,7 +146,7 @@ export const ALLERGY_CATEGORIES: AllergyCategory[] = [
     description: 'مخبوزات معتمدة لمرضى السيلياك وحبوب كينوا وشوفان نقي خالٍ من القمح.',
     image: '/src/assets/images/banner_safe_pantry_1795973251599.jpg',
     avoidKeywords: ['قمح', 'شعير', 'جلوتين', 'مالت', 'سميد', 'شوفان غير معتمد'],
-    accentTint: '#FFF7F2',
+    accentTint: '#FEF3C7',
   },
   {
     id: 'nuts',
@@ -155,7 +155,7 @@ export const ALLERGY_CATEGORIES: AllergyCategory[] = [
     description: 'منتجات مصنعة في خطوط خالية من الفول السوداني واللوز والبندق والكاجو.',
     image: '/src/assets/images/category_nut_egg_free_1795973251972.jpg',
     avoidKeywords: ['لوز', 'فول سوداني', 'كاجو', 'جوز', 'بندق', 'فستق'],
-    accentTint: '#F8F6F4',
+    accentTint: '#FFEDD5',
   },
   {
     id: 'seafood',
@@ -164,7 +164,7 @@ export const ALLERGY_CATEGORIES: AllergyCategory[] = [
     description: 'مكملات أوميجا-3 من الطحالب النباتية ومنتجات مطبخ خالية من الأسماك والقشريات.',
     image: '/src/assets/images/recipe_mediterranean_bowl_1795973254567.jpg',
     avoidKeywords: ['سمك', 'جمبري', 'كابوريا', 'محار', 'زيت سمك', 'أنشوجة'],
-    accentTint: '#F4F7F8',
+    accentTint: '#CFFAFE',
   },
   {
     id: 'soy',
@@ -173,7 +173,7 @@ export const ALLERGY_CATEGORIES: AllergyCategory[] = [
     description: 'شوكولاتة وصوصات ومواد غذائية خالية من فول الصويا وليسيثين الصويا.',
     image: '/src/assets/images/eg_egyptian_pantry_bowl_1795975765920.jpg',
     avoidKeywords: ['صويا', 'ليسيثين الصويا', 'توفو', 'إدامامي', 'تماري'],
-    accentTint: '#F6F8F4',
+    accentTint: '#D1FAE5',
   },
   {
     id: 'eggs',
@@ -182,7 +182,7 @@ export const ALLERGY_CATEGORIES: AllergyCategory[] = [
     description: 'مخبوزات ومقرمشات وبدائل طهي نباتية بدون بيض أو ألبومين.',
     image: '/src/assets/images/eg_gluten_free_bakery_1795975766040.jpg',
     avoidKeywords: ['بيض', 'ألبومين', 'مايونيز', 'ميرينج'],
-    accentTint: '#FFF9F2',
+    accentTint: '#FEF9C3',
   },
   {
     id: 'skin_allergies',
@@ -191,7 +191,7 @@ export const ALLERGY_CATEGORIES: AllergyCategory[] = [
     description: 'مستحضرات طبية خالية من العطور والسلفات والبارابين معتمدة من أطباء الجلدية.',
     image: '/src/assets/images/eg_derma_skincare_1795975767343.jpg',
     avoidKeywords: ['عطور', 'بارابين', 'سلفات', 'لانولين', 'زيوت عطرية'],
-    accentTint: '#F7F7F7',
+    accentTint: '#FFE4E6',
   },
 ];
 

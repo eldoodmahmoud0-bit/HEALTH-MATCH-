@@ -41,13 +41,13 @@ export function OnboardingView({ initialProfile, onComplete, onSkip }: Onboardin
   };
 
   return (
-    <div className="min-h-screen bg-white text-neutral-900 flex flex-col">
+    <div className="min-h-screen text-[#17252A] flex flex-col">
       {/* Clean Top Bar */}
-      <header className="border-b border-neutral-200 bg-white">
+      <header className="border-b border-orange-200/70 bg-white/90 backdrop-blur-md">
         <div className="mx-auto max-w-5xl px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
             <HealthMatchLogo className="w-10 h-10" />
-            <span className="font-display text-lg font-bold tracking-tight text-neutral-900">
+            <span className="font-display text-lg font-extrabold tracking-tight text-[#0F4C5C]">
               HEALTH MATCH
             </span>
           </div>
@@ -58,7 +58,7 @@ export function OnboardingView({ initialProfile, onComplete, onSkip }: Onboardin
                 playHapticFeedback('tap');
                 onSkip();
               }}
-              className="text-xs sm:text-sm font-semibold text-neutral-500 hover:text-[#E04F00] min-h-[40px] px-2"
+              className="text-xs sm:text-sm font-bold text-[#0F4C5C] hover:text-[#FF5E1A] min-h-[40px] px-2"
             >
               تخطي والبدء كضيف
             </button>
@@ -71,30 +71,30 @@ export function OnboardingView({ initialProfile, onComplete, onSkip }: Onboardin
           {/* Editorial Intro Column */}
           <div className="lg:col-span-5 space-y-6">
             <div className="space-y-3">
-              <p className="text-xs font-bold text-[#E04F00]">
+              <p className="text-xs font-extrabold text-[#FF5E1A]">
                 الخطوة الأولى · ملفك الطبي والشخصي
               </p>
-              <h1 className="font-display text-3xl md:text-4xl font-extrabold text-neutral-900 leading-tight text-balance">
+              <h1 className="font-display text-3xl md:text-4xl font-extrabold text-[#0F4C5C] leading-tight text-balance">
                 سجّل بياناتك وحدد نوع الحساسية لحماية فورية.
               </h1>
-              <p className="text-sm text-neutral-600 leading-relaxed">
+              <p className="text-sm text-slate-600 leading-relaxed">
                 بناءً على اختياراتك، سيقوم HEALTH MATCH تلقائياً بفحص كل منتج، تفعيل تنبيهات الخطر البرتقالية والحمراء في الماسح الضوئي، وترشيح وصفات وعروض آمنة لك ولعائلتك.
               </p>
             </div>
 
-            <div className="rounded-2xl overflow-hidden border border-neutral-200 bg-neutral-50">
+            <div className="rounded-2xl overflow-hidden border border-orange-200/80 bg-white shadow-[0_10px_28px_-14px_rgba(255,94,26,0.22)]">
               <img
                 src="/src/assets/images/banner_safe_pantry_1795973251599.jpg"
                 alt="منتجات غذائية خالية من مسببات الحساسية"
                 referrerPolicy="no-referrer"
                 className="w-full aspect-[16/10] object-cover"
               />
-              <div className="p-4 space-y-1.5 bg-[#FFF7F2]">
-                <div className="flex items-center gap-2 text-xs font-bold text-[#E04F00]">
+              <div className="p-4 space-y-1.5 bg-gradient-to-l from-[#FFF2DF] to-[#ECFDF5]">
+                <div className="flex items-center gap-2 text-xs font-extrabold text-[#FF5E1A]">
                   <ShieldCheck className="w-4 h-4" />
                   <span>فروعنا في الإسكندرية والساحل الشمالي · الخط الساخن 15260</span>
                 </div>
-                <p className="text-xs text-neutral-600">
+                <p className="text-xs text-slate-700">
                   فلمنج · طوسون · العجمي · أبو يوسف · الإبراهيمية · ستانلي · أمواج
                 </p>
               </div>
@@ -104,16 +104,16 @@ export function OnboardingView({ initialProfile, onComplete, onSkip }: Onboardin
           {/* Registration & Allergy Selection Form */}
           <form
             onSubmit={handleSubmit}
-            className="lg:col-span-7 rounded-3xl border border-neutral-200 bg-white p-6 md:p-8 shadow-xs space-y-7"
+            className="lg:col-span-7 rounded-3xl border border-orange-200/80 bg-white p-6 md:p-8 shadow-[0_14px_36px_-16px_rgba(255,94,26,0.2)] space-y-7"
           >
             <div className="space-y-4">
-              <h2 className="font-display text-xl font-bold text-neutral-900">
+              <h2 className="font-display text-xl font-extrabold text-[#0F4C5C]">
                 1. بيانات العميل الأساسية
               </h2>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="sm:col-span-3 md:col-span-1">
-                  <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                     الاسم الكامل
                   </label>
                   <input
@@ -122,12 +122,12 @@ export function OnboardingView({ initialProfile, onComplete, onSkip }: Onboardin
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="مثال: سارة محمود"
-                    className="w-full rounded-xl border border-neutral-300 bg-white px-4 py-3 text-sm text-neutral-900 focus:border-[#E04F00] focus:outline-none min-h-[46px]"
+                    className="w-full rounded-xl border border-orange-200 bg-white px-4 py-3 text-sm text-slate-900 focus:border-[#FF5E1A] focus:outline-none min-h-[46px]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                     العمر
                   </label>
                   <input
@@ -138,18 +138,18 @@ export function OnboardingView({ initialProfile, onComplete, onSkip }: Onboardin
                     value={age}
                     onChange={(e) => setAge(e.target.value)}
                     placeholder="28"
-                    className="w-full rounded-xl border border-neutral-300 bg-white px-4 py-3 text-sm text-neutral-900 tabular-nums focus:border-[#E04F00] focus:outline-none min-h-[46px]"
+                    className="w-full rounded-xl border border-orange-200 bg-white px-4 py-3 text-sm text-slate-900 tabular-nums focus:border-[#FF5E1A] focus:outline-none min-h-[46px]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                     النوع
                   </label>
                   <select
                     value={gender}
                     onChange={(e) => setGender(e.target.value as GenderOption)}
-                    className="w-full rounded-xl border border-neutral-300 bg-white px-4 py-3 text-sm text-neutral-900 focus:border-[#E04F00] focus:outline-none min-h-[46px]"
+                    className="w-full rounded-xl border border-orange-200 bg-white px-4 py-3 text-sm text-slate-900 focus:border-[#FF5E1A] focus:outline-none min-h-[46px]"
                   >
                     {GENDERS.map((g) => (
                       <option key={g} value={g}>
@@ -161,17 +161,17 @@ export function OnboardingView({ initialProfile, onComplete, onSkip }: Onboardin
               </div>
             </div>
 
-            <div className="border-t border-neutral-200 pt-6 space-y-4">
+            <div className="border-t border-orange-100 pt-6 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 className="font-display text-xl font-bold text-neutral-900">
+                  <h2 className="font-display text-xl font-extrabold text-[#0F4C5C]">
                     2. اختر أنواع الحساسية لديك
                   </h2>
-                  <p className="text-xs text-neutral-500 mt-0.5">
+                  <p className="text-xs text-slate-500 mt-0.5">
                     يمكنك اختيار أكثر من حساسية وتعديلها أو إضافة أفراد العائلة لاحقاً.
                   </p>
                 </div>
-                <span className="text-xs font-semibold text-[#E04F00] tabular-nums">
+                <span className="text-xs font-extrabold text-[#FF5E1A] tabular-nums">
                   المختار: {selectedAllergies.length} من 7
                 </span>
               </div>
@@ -184,25 +184,26 @@ export function OnboardingView({ initialProfile, onComplete, onSkip }: Onboardin
                       key={cat.id}
                       type="button"
                       onClick={() => toggleAllergy(cat.id)}
+                      style={{ backgroundColor: active ? cat.accentTint : '#ffffff' }}
                       className={`text-right rounded-2xl border p-4 transition-all flex items-start justify-between gap-3 min-h-[76px] ${
                         active
-                          ? 'border-[#E04F00] bg-[#FFF7F2] ring-2 ring-[#E04F00]/20'
-                          : 'border-neutral-200 bg-white hover:border-neutral-300'
+                          ? 'border-[#FF5E1A] ring-2 ring-[#FF5E1A]/25'
+                          : 'border-orange-100 hover:border-orange-300'
                       }`}
                     >
                       <div className="space-y-1">
-                        <div className="font-display text-sm font-bold text-neutral-900">
+                        <div className="font-display text-sm font-extrabold text-[#0F4C5C]">
                           {cat.label}
                         </div>
-                        <p className="text-xs text-neutral-600 leading-relaxed line-clamp-2">
+                        <p className="text-xs text-slate-600 leading-relaxed line-clamp-2">
                           {cat.description}
                         </p>
                       </div>
                       <div
                         className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${
                           active
-                            ? 'bg-[#E04F00] text-white'
-                            : 'border border-neutral-300 bg-white text-transparent'
+                            ? 'bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] text-white'
+                            : 'border border-orange-200 bg-white text-transparent'
                         }`}
                       >
                         <CheckCircle2 className="w-4 h-4" />
@@ -214,14 +215,14 @@ export function OnboardingView({ initialProfile, onComplete, onSkip }: Onboardin
             </div>
 
             <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-4">
-              <div className="flex items-center gap-2 text-xs text-neutral-500">
-                <Sparkles className="w-4 h-4 text-[#E04F00]" />
+              <div className="flex items-center gap-2 text-xs font-semibold text-emerald-700">
+                <Sparkles className="w-4 h-4 text-[#FF5E1A]" />
                 <span>تحصل على 160 نقطة صحة ترحيبية فور التسجيل</span>
               </div>
 
               <button
                 type="submit"
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[#E04F00] px-7 py-3.5 text-sm font-bold text-white hover:bg-[#C44400] transition-colors min-h-[48px] whitespace-nowrap"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-7 py-3.5 text-sm font-bold text-white shadow-md shadow-orange-500/25 hover:from-[#E64D0D] hover:to-[#F57C00] transition-all min-h-[48px] whitespace-nowrap"
               >
                 <span>حفظ الملف والانتقال للرئيسية</span>
                 <ArrowLeft className="w-4 h-4" />

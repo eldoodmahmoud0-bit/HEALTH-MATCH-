@@ -83,7 +83,7 @@ export function EmergencyAllergyCard({
                 playHapticFeedback('tap');
                 onScanEmergencyCode(ean13);
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#E04F00] bg-[#FFF7F2] px-3.5 py-2 text-xs font-semibold text-[#E04F00] hover:bg-[#E04F00] hover:text-white transition-colors min-h-[40px]"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#FF5E1A] bg-[#FFF5EA] px-3.5 py-2 text-xs font-bold text-[#FF5E1A] hover:bg-[#FF5E1A] hover:text-white transition-colors min-h-[40px]"
             >
               <ScanLine className="w-3.5 h-3.5" />
               <span>قراءة في الماسح</span>
@@ -96,7 +96,7 @@ export function EmergencyAllergyCard({
               playHapticFeedback('tap');
               window.print();
             }}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-300 px-3.5 py-2 text-xs font-semibold text-neutral-800 hover:bg-neutral-50 min-h-[40px]"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-orange-200 px-3.5 py-2 text-xs font-bold text-[#0F4C5C] hover:bg-[#FFF5EA] min-h-[40px]"
           >
             <Printer className="w-3.5 h-3.5" />
             <span>طباعة البطاقة</span>
@@ -107,17 +107,17 @@ export function EmergencyAllergyCard({
       {/* Member Info & Protocol */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
         <div className="space-y-1">
-          <p className="text-xs text-neutral-500">المريض / العضو</p>
-          <p className="font-display text-base font-bold text-neutral-900">
+          <p className="text-xs text-slate-500">المريض / العضو</p>
+          <p className="font-display text-base font-extrabold text-[#0F4C5C]">
             {profile.name} · {profile.age} سنة · {profile.gender}
           </p>
-          <p className="text-xs font-mono text-neutral-500" dir="ltr">
+          <p className="text-xs font-mono text-slate-500" dir="ltr">
             ID: {medicalId}
           </p>
         </div>
         <div className="space-y-1">
-          <p className="text-xs text-neutral-500">بروتوكول الطوارئ</p>
-          <p className="text-xs text-neutral-700 leading-relaxed">
+          <p className="text-xs text-slate-500">بروتوكول الطوارئ</p>
+          <p className="text-xs text-slate-700 leading-relaxed">
             يتطلب تجنباً تاماً لمسببات الحساسية المذكورة. حتى الآثار الضئيلة أو استخدام نفس أدوات الطهي قد يسبب رد فعل تحسسي.
           </p>
         </div>
@@ -147,23 +147,23 @@ export function EmergencyAllergyCard({
       </div>
 
       {/* Scannable Medical Emergency Barcode */}
-      <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div className="rounded-xl border border-orange-200/80 bg-[#FFF9F2] p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
         <div className="space-y-1 text-center sm:text-right">
-          <p className="text-xs font-bold text-neutral-900">
+          <p className="text-xs font-extrabold text-[#0F4C5C]">
             الباركود الطبي السريع للطوارئ (EAN-13)
           </p>
-          <p className="text-xs text-neutral-600 leading-relaxed max-w-xs">
+          <p className="text-xs text-slate-600 leading-relaxed max-w-xs">
             امسح هذا الباركود عند الطوارئ أو في الصيدلية والمطاعم لعرض ملف الحساسية فوراً.
           </p>
           <button
             type="button"
             onClick={handleCopyBarcode}
-            className="inline-flex items-center gap-1.5 text-xs font-mono font-bold text-[#E04F00] hover:underline pt-1"
+            className="inline-flex items-center gap-1.5 text-xs font-mono font-bold text-[#FF5E1A] hover:underline pt-1"
           >
             {copied ? (
               <>
-                <Check className="w-3.5 h-3.5 text-emerald-700" />
-                <span className="text-emerald-700">تم نسخ رقم الباركود</span>
+                <Check className="w-3.5 h-3.5 text-[#059669]" />
+                <span className="text-[#059669]">تم نسخ رقم الباركود</span>
               </>
             ) : (
               <>
@@ -177,7 +177,7 @@ export function EmergencyAllergyCard({
         {/* High-contrast white sticker for real barcode scanners */}
         <div
           dir="ltr"
-          className="rounded-xl border border-neutral-300 bg-white px-4 py-3 flex flex-col items-center shrink-0"
+          className="rounded-xl border border-orange-200 bg-white px-4 py-3 flex flex-col items-center shrink-0"
         >
           <svg
             viewBox={`0 0 ${modules.length + 14} 52`}
@@ -212,13 +212,13 @@ export function EmergencyAllergyCard({
 
       {/* Emergency Phones */}
       <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-        <div className="flex flex-wrap items-center gap-4 text-xs font-mono text-neutral-700">
-          <a href="tel:123" className="font-semibold text-red-700 hover:underline">
+        <div className="flex flex-wrap items-center gap-4 text-xs font-mono text-slate-700">
+          <a href="tel:123" className="font-bold text-red-700 hover:underline">
             الإسعاف المصري: 123
           </a>
           <a
             href="tel:15260"
-            className="inline-flex items-center gap-1 font-semibold text-[#E04F00] hover:underline"
+            className="inline-flex items-center gap-1 font-bold text-[#FF5E1A] hover:underline"
           >
             <Phone className="w-3.5 h-3.5" />
             <span>الخط الساخن HEALTH MATCH: 15260</span>

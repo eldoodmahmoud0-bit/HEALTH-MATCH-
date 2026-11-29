@@ -147,30 +147,30 @@ export function WellnessHubView({
 
   return (
     <div className="space-y-8 pb-16">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-neutral-200 pb-6">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-orange-200/70 pb-6">
         <div>
-          <h1 className="font-display text-2xl md:text-3xl font-bold text-neutral-900">
+          <h1 className="font-display text-2xl md:text-3xl font-extrabold text-[#0F4C5C]">
             ركن الصحة · الوصفات الآمنة والمساعد الذكي والمجتمع
           </h1>
-          <p className="text-sm text-neutral-600 mt-1">
-            مخصص لملف <span className="font-bold text-neutral-900">{activeProfile.name}</span>
+          <p className="text-sm text-slate-600 mt-1">
+            مخصص لملف <span className="font-bold text-[#0F4C5C]">{activeProfile.name}</span>
             {activeProfile.allergies.length > 0
               ? ` · يتجنب: ${activeProfile.allergies.map(formatAllergyLabel).join('، ')}`
               : ''}
           </p>
         </div>
 
-        <div className="inline-flex items-center gap-1 rounded-xl bg-neutral-100 p-1 self-start">
+        <div className="inline-flex items-center gap-1 rounded-xl bg-[#FFF4E6] border border-orange-200/70 p-1 self-start">
           <button
             type="button"
             onClick={() => {
               playHapticFeedback('tap');
               setSection('recipes');
             }}
-            className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors min-h-[40px] whitespace-nowrap ${
+            className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-bold transition-colors min-h-[40px] whitespace-nowrap shrink-0 ${
               section === 'recipes'
-                ? 'bg-white text-[#E04F00] shadow-sm'
-                : 'text-neutral-600 hover:text-neutral-900'
+                ? 'bg-white text-[#FF5E1A] shadow-sm'
+                : 'text-slate-600 hover:text-[#0F4C5C]'
             }`}
           >
             <ChefHat className="w-4 h-4" />
@@ -182,10 +182,10 @@ export function WellnessHubView({
               playHapticFeedback('tap');
               setSection('assistant');
             }}
-            className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors min-h-[40px] whitespace-nowrap ${
+            className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-bold transition-colors min-h-[40px] whitespace-nowrap shrink-0 ${
               section === 'assistant'
-                ? 'bg-white text-[#E04F00] shadow-sm'
-                : 'text-neutral-600 hover:text-neutral-900'
+                ? 'bg-white text-[#FF5E1A] shadow-sm'
+                : 'text-slate-600 hover:text-[#0F4C5C]'
             }`}
           >
             <Bot className="w-4 h-4" />
@@ -197,10 +197,10 @@ export function WellnessHubView({
               playHapticFeedback('tap');
               setSection('reviews');
             }}
-            className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors min-h-[40px] whitespace-nowrap ${
+            className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-bold transition-colors min-h-[40px] whitespace-nowrap shrink-0 ${
               section === 'reviews'
-                ? 'bg-white text-[#E04F00] shadow-sm'
-                : 'text-neutral-600 hover:text-neutral-900'
+                ? 'bg-white text-[#FF5E1A] shadow-sm'
+                : 'text-slate-600 hover:text-[#0F4C5C]'
             }`}
           >
             <MessageSquare className="w-4 h-4" />
@@ -219,10 +219,10 @@ export function WellnessHubView({
             return (
               <article
                 key={recipe.id}
-                className="rounded-2xl border border-neutral-200 bg-white overflow-hidden flex flex-col justify-between"
+                className="rounded-2xl border border-orange-200/70 bg-white overflow-hidden flex flex-col justify-between shadow-[0_6px_22px_-12px_rgba(255,94,26,0.16)]"
               >
                 <div>
-                  <div className="aspect-[4/3] w-full bg-neutral-100 overflow-hidden">
+                  <div className="aspect-[4/3] w-full bg-[#FFF4E6] overflow-hidden">
                     {recipe.image && (
                       <img
                         src={recipe.image}
@@ -233,37 +233,37 @@ export function WellnessHubView({
                     )}
                   </div>
                   <div className="p-5 space-y-3">
-                    <div className="flex items-center justify-between text-xs text-neutral-500 tabular-nums">
+                    <div className="flex items-center justify-between text-xs text-slate-500 tabular-nums">
                       <span className="inline-flex items-center gap-1">
-                        <Clock className="w-3.5 h-3.5" />
+                        <Clock className="w-3.5 h-3.5 text-[#FF5E1A]" />
                         {recipe.prepMinutes} دقيقة · {recipe.servings} حصص
                       </span>
                       <span
                         className={`font-bold ${
-                          safeForUser ? 'text-emerald-700' : 'text-amber-700'
+                          safeForUser ? 'text-[#059669]' : 'text-amber-700'
                         }`}
                       >
                         {safeForUser ? 'آمنة 100% لملفك' : 'راجع المكونات'}
                       </span>
                     </div>
 
-                    <h2 className="font-display text-lg font-bold text-neutral-900 leading-snug">
+                    <h2 className="font-display text-lg font-extrabold text-[#0F4C5C] leading-snug">
                       {recipe.title}
                     </h2>
-                    <p className="text-xs text-neutral-600 leading-relaxed">{recipe.summary}</p>
+                    <p className="text-xs text-slate-600 leading-relaxed">{recipe.summary}</p>
 
-                    <div className="space-y-1.5 pt-2 border-t border-neutral-100">
-                      <p className="text-xs font-bold text-neutral-800">المكونات</p>
-                      <ul className="space-y-1 text-xs text-neutral-600 list-disc pr-4">
+                    <div className="space-y-1.5 pt-2 border-t border-orange-100">
+                      <p className="text-xs font-bold text-[#0F4C5C]">المكونات</p>
+                      <ul className="space-y-1 text-xs text-slate-600 list-disc pr-4">
                         {recipe.ingredients.map((ing, i) => (
                           <li key={i}>{ing}</li>
                         ))}
                       </ul>
                     </div>
 
-                    <div className="space-y-1.5 pt-2 border-t border-neutral-100">
-                      <p className="text-xs font-bold text-neutral-800">طريقة التحضير</p>
-                      <ol className="space-y-1 text-xs text-neutral-600 list-decimal pr-4">
+                    <div className="space-y-1.5 pt-2 border-t border-orange-100">
+                      <p className="text-xs font-bold text-[#0F4C5C]">طريقة التحضير</p>
+                      <ol className="space-y-1 text-xs text-slate-600 list-decimal pr-4">
                         {recipe.steps.map((step, i) => (
                           <li key={i}>{step}</li>
                         ))}
@@ -273,14 +273,14 @@ export function WellnessHubView({
                 </div>
 
                 {linkedProducts.length > 0 && (
-                  <div className="px-5 pb-5 pt-3 border-t border-neutral-100 space-y-3">
+                  <div className="px-5 pb-5 pt-3 border-t border-orange-100 space-y-3 bg-[#FFFCF7]">
                     <div className="flex items-center gap-3">
                       <ProductStudioImage product={linkedProducts[0]} variant="thumb" />
                       <div className="min-w-0 flex-1">
-                        <p className="text-xs font-bold text-neutral-900 truncate">
+                        <p className="text-xs font-bold text-[#0F4C5C] truncate">
                           {linkedProducts[0].name}
                         </p>
-                        <p className="text-[11px] text-neutral-500 tabular-nums">
+                        <p className="text-[11px] text-slate-500 tabular-nums">
                           {linkedProducts[0].brandName} · {linkedProducts[0].priceEgp} ج.م
                         </p>
                       </div>
@@ -291,7 +291,7 @@ export function WellnessHubView({
                         playHapticFeedback('success');
                         linkedProducts.forEach((p) => onAddToCart(p));
                       }}
-                      className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#E04F00] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#C44400] transition-colors min-h-[42px]"
+                      className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-4 py-2.5 text-xs font-bold text-white shadow-sm shadow-orange-500/20 hover:from-[#E64D0D] hover:to-[#F57C00] transition-all min-h-[42px]"
                     >
                       <Plus className="w-4 h-4" />
                       <span>
@@ -309,12 +309,12 @@ export function WellnessHubView({
       {/* AI Health Assistant */}
       {section === 'assistant' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div className="lg:col-span-4 rounded-2xl border border-neutral-200 bg-[#FFF7F2] p-5 space-y-4">
-            <div className="flex items-center gap-2 text-sm font-bold text-[#E04F00]">
+          <div className="lg:col-span-4 rounded-2xl border border-orange-200/80 bg-gradient-to-br from-[#FFF3E3] via-[#FFF9F0] to-[#ECFDF5] p-5 space-y-4">
+            <div className="flex items-center gap-2 text-sm font-extrabold text-[#FF5E1A]">
               <Bot className="w-5 h-5" />
               <span>سياق الملف الشخصي</span>
             </div>
-            <p className="text-xs text-neutral-700 leading-relaxed">
+            <p className="text-xs text-slate-700 leading-relaxed">
               تعتمد الإجابات تلقائياً على بيانات <strong>{activeProfile.name}</strong> ({activeProfile.age}{' '}
               سنة، {activeProfile.gender}) والحساسيات المختارة:{' '}
               {activeProfile.allergies.length > 0
@@ -323,13 +323,13 @@ export function WellnessHubView({
               .
             </p>
             <div className="space-y-2 pt-2 border-t border-orange-200/70">
-              <p className="text-xs font-bold text-neutral-800">أسئلة مقترحة</p>
+              <p className="text-xs font-bold text-[#0F4C5C]">أسئلة مقترحة</p>
               {SUGGESTED_PROMPTS.map((q) => (
                 <button
                   key={q}
                   type="button"
                   onClick={() => void sendMessage(q)}
-                  className="w-full text-right rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-xs font-medium text-neutral-800 hover:border-[#E04F00] transition-colors"
+                  className="w-full text-right rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-xs font-medium text-[#17252A] hover:border-[#FF5E1A] hover:bg-[#FFF8F0] transition-colors"
                 >
                   {q}
                 </button>
@@ -337,7 +337,7 @@ export function WellnessHubView({
             </div>
           </div>
 
-          <div className="lg:col-span-8 rounded-2xl border border-neutral-200 bg-white flex flex-col h-[520px]">
+          <div className="lg:col-span-8 rounded-2xl border border-orange-200/70 bg-white flex flex-col h-[520px] shadow-[0_8px_28px_-12px_rgba(15,76,92,0.12)]">
             <div className="flex-1 overflow-y-auto p-5 space-y-4">
               {messages.map((msg, i) => (
                 <div
@@ -347,8 +347,8 @@ export function WellnessHubView({
                   <div
                     className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed whitespace-pre-line ${
                       msg.role === 'user'
-                        ? 'bg-[#E04F00] text-white'
-                        : 'bg-neutral-100 text-neutral-900'
+                        ? 'bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] text-white shadow-sm'
+                        : 'bg-[#F0FDFA] border border-teal-100 text-[#0F4C5C]'
                     }`}
                   >
                     {msg.text}
@@ -357,8 +357,8 @@ export function WellnessHubView({
               ))}
               {chatLoading && (
                 <div className="flex justify-end">
-                  <div className="inline-flex items-center gap-2 rounded-2xl bg-neutral-100 px-4 py-3 text-xs text-neutral-600">
-                    <Loader2 className="w-4 h-4 animate-spin text-[#E04F00]" />
+                  <div className="inline-flex items-center gap-2 rounded-2xl bg-[#FFF5EA] px-4 py-3 text-xs text-[#0F4C5C]">
+                    <Loader2 className="w-4 h-4 animate-spin text-[#FF5E1A]" />
                     <span>جارٍ مراجعة دليل الحساسية والتغذية...</span>
                   </div>
                 </div>
@@ -375,19 +375,19 @@ export function WellnessHubView({
                 e.preventDefault();
                 void sendMessage();
               }}
-              className="border-t border-neutral-200 p-4 flex items-center gap-2"
+              className="border-t border-orange-100 p-4 flex items-center gap-2"
             >
               <input
                 type="text"
                 value={chatInput}
                 onChange={(e) => setChatInput(e.target.value)}
                 placeholder="اسأل عن المكونات، البدائل الآمنة، أو توفر المنتجات..."
-                className="flex-1 rounded-xl border border-neutral-300 px-4 py-2.5 text-sm focus:border-[#E04F00] focus:outline-none min-h-[44px]"
+                className="flex-1 rounded-xl border border-orange-200 px-4 py-2.5 text-sm focus:border-[#FF5E1A] focus:outline-none min-h-[44px]"
               />
               <button
                 type="submit"
                 disabled={chatLoading || !chatInput.trim()}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#E04F00] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#C44400] disabled:opacity-50 min-h-[44px]"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-5 py-2.5 text-sm font-bold text-white shadow-sm shadow-orange-500/20 hover:from-[#E64D0D] hover:to-[#F57C00] disabled:opacity-50 min-h-[44px]"
               >
                 <Send className="w-4 h-4" />
                 <span>إرسال</span>
@@ -408,10 +408,10 @@ export function WellnessHubView({
                   playHapticFeedback('tap');
                   setReviewFilterAllergy('all');
                 }}
-                className={`rounded-xl px-3.5 py-2 text-xs font-semibold min-h-[38px] ${
+                className={`rounded-xl px-3.5 py-2 text-xs font-bold min-h-[38px] transition-all ${
                   reviewFilterAllergy === 'all'
-                    ? 'bg-[#E04F00] text-white'
-                    : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200'
+                    ? 'bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] text-white shadow-sm'
+                    : 'bg-[#FFF4E6] text-[#0F4C5C] hover:bg-orange-100'
                 }`}
               >
                 جميع التقييمات
@@ -424,10 +424,10 @@ export function WellnessHubView({
                     playHapticFeedback('tap');
                     setReviewFilterAllergy(cat.id);
                   }}
-                  className={`rounded-xl px-3.5 py-2 text-xs font-semibold min-h-[38px] ${
+                  className={`rounded-xl px-3.5 py-2 text-xs font-bold min-h-[38px] transition-all ${
                     reviewFilterAllergy === cat.id
-                      ? 'bg-[#E04F00] text-white'
-                      : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200'
+                      ? 'bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] text-white shadow-sm'
+                      : 'bg-[#FFF4E6] text-[#0F4C5C] hover:bg-orange-100'
                   }`}
                 >
                   {cat.shortLabel}
@@ -439,32 +439,32 @@ export function WellnessHubView({
               {filteredReviews.map((rev) => (
                 <article
                   key={rev.id}
-                  className="rounded-2xl border border-neutral-200 bg-white p-5 space-y-2.5"
+                  className="rounded-2xl border border-orange-200/70 bg-white p-5 space-y-2.5 shadow-xs"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <div className="flex items-center gap-2">
-                        <h3 className="font-display text-sm font-bold text-neutral-900">
+                        <h3 className="font-display text-sm font-extrabold text-[#0F4C5C]">
                           {rev.authorName}
                         </h3>
                         {rev.verifiedPurchase && (
-                          <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700">
+                          <span className="inline-flex items-center gap-1 text-xs font-bold text-[#059669]">
                             <ShieldCheck className="w-3.5 h-3.5" />
                             شراء موثق
                           </span>
                         )}
                       </div>
-                      <p className="text-xs text-neutral-500 mt-0.5">
+                      <p className="text-xs text-slate-500 mt-0.5">
                         {rev.brandName} · {rev.productName} · {rev.dateLabel}
                       </p>
                     </div>
-                    <div className="flex items-center gap-1 text-[#E04F00] text-xs font-bold tabular-nums">
+                    <div className="flex items-center gap-1 text-[#FF8A00] text-xs font-bold tabular-nums">
                       <Star className="w-3.5 h-3.5 fill-current" />
                       <span>{rev.rating}.0</span>
                     </div>
                   </div>
-                  <p className="text-sm text-neutral-700 leading-relaxed">{rev.comment}</p>
-                  <p className="text-xs text-neutral-500">
+                  <p className="text-sm text-slate-700 leading-relaxed">{rev.comment}</p>
+                  <p className="text-xs text-slate-500">
                     الحساسية: {rev.allergies.map(formatAllergyLabel).join(' · ')}
                   </p>
                 </article>
@@ -474,33 +474,33 @@ export function WellnessHubView({
 
           <form
             onSubmit={handleReviewSubmit}
-            className="lg:col-span-5 rounded-2xl border border-neutral-200 bg-[#FFF7F2] p-6 space-y-4"
+            className="lg:col-span-5 rounded-2xl border border-orange-200/80 bg-gradient-to-br from-[#FFF3E3] via-[#FFF9F0] to-[#ECFDF5] p-6 space-y-4"
           >
-            <h3 className="font-display text-lg font-bold text-neutral-900">
+            <h3 className="font-display text-lg font-extrabold text-[#0F4C5C]">
               شارك تجربتك مع المنتج
             </h3>
-            <p className="text-xs text-neutral-600">
+            <p className="text-xs text-slate-600">
               ساعد عائلات الإسكندرية والساحل في اختيار المنتجات الآمنة واحصل على +25 نقطة صحة.
             </p>
 
             <div>
-              <label className="block text-xs font-semibold text-neutral-700 mb-1">اسمك</label>
+              <label className="block text-xs font-bold text-[#0F4C5C] mb-1">اسمك</label>
               <input
                 type="text"
                 value={reviewAuthor}
                 onChange={(e) => setReviewAuthor(e.target.value)}
                 required
-                className="w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm min-h-[42px]"
+                className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm min-h-[42px] focus:border-[#FF5E1A] focus:outline-none"
               />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-neutral-700 mb-1">الشركة</label>
+                <label className="block text-xs font-bold text-[#0F4C5C] mb-1">الشركة</label>
                 <select
                   value={reviewBrand}
                   onChange={(e) => setReviewBrand(e.target.value)}
-                  className="w-full rounded-xl border border-neutral-300 bg-white px-3 py-2.5 text-sm min-h-[42px]"
+                  className="w-full rounded-xl border border-orange-200 bg-white px-3 py-2.5 text-sm min-h-[42px] focus:border-[#FF5E1A] focus:outline-none"
                 >
                   {BRANDS_DIRECTORY.map((b) => (
                     <option key={b.id} value={b.name}>
@@ -510,11 +510,11 @@ export function WellnessHubView({
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-neutral-700 mb-1">التقييم</label>
+                <label className="block text-xs font-bold text-[#0F4C5C] mb-1">التقييم</label>
                 <select
                   value={reviewRating}
                   onChange={(e) => setReviewRating(Number(e.target.value))}
-                  className="w-full rounded-xl border border-neutral-300 bg-white px-3 py-2.5 text-sm min-h-[42px]"
+                  className="w-full rounded-xl border border-orange-200 bg-white px-3 py-2.5 text-sm min-h-[42px] focus:border-[#FF5E1A] focus:outline-none"
                 >
                   {[5, 4, 3, 2, 1].map((n) => (
                     <option key={n} value={n}>
@@ -526,11 +526,11 @@ export function WellnessHubView({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-neutral-700 mb-1">المنتج</label>
+              <label className="block text-xs font-bold text-[#0F4C5C] mb-1">المنتج</label>
               <select
                 value={reviewProduct}
                 onChange={(e) => setReviewProduct(e.target.value)}
-                className="w-full rounded-xl border border-neutral-300 bg-white px-3 py-2.5 text-sm min-h-[42px]"
+                className="w-full rounded-xl border border-orange-200 bg-white px-3 py-2.5 text-sm min-h-[42px] focus:border-[#FF5E1A] focus:outline-none"
               >
                 {PRODUCTS_CATALOG.slice(0, 7).map((p) => (
                   <option key={p.id} value={p.name}>
@@ -541,7 +541,7 @@ export function WellnessHubView({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-neutral-700 mb-1">
+              <label className="block text-xs font-bold text-[#0F4C5C] mb-1">
                 رأيك وتجربتك
               </label>
               <textarea
@@ -550,13 +550,13 @@ export function WellnessHubView({
                 value={reviewComment}
                 onChange={(e) => setReviewComment(e.target.value)}
                 placeholder="اكتب تجربتك مع المكونات أو التوصيل من الفرع..."
-                className="w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm"
+                className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm focus:border-[#FF5E1A] focus:outline-none"
               />
             </div>
 
             <button
               type="submit"
-              className="w-full rounded-xl bg-[#E04F00] px-5 py-3 text-sm font-bold text-white hover:bg-[#C44400] transition-colors min-h-[44px]"
+              className="w-full rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-5 py-3 text-sm font-bold text-white shadow-sm shadow-orange-500/20 hover:from-[#E64D0D] hover:to-[#F57C00] transition-all min-h-[44px]"
             >
               نشر التقييم (+25 نقطة صحة)
             </button>

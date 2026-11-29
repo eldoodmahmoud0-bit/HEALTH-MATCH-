@@ -461,7 +461,7 @@ function LiveMapCanvas({
 
     const poly = new google.maps.Polyline({
       path: traveledPath,
-      strokeColor: '#E04F00',
+      strokeColor: '#FF5E1A',
       strokeWeight: 6,
       strokeOpacity: 1,
       zIndex: 20,
@@ -495,12 +495,12 @@ function LiveMapCanvas({
     loadingStatus === APILoadingStatus.AUTH_FAILURE
   ) {
     return (
-      <div className="rounded-2xl border border-neutral-200 bg-neutral-50 p-8 text-center space-y-2">
-        <MapPin className="w-7 h-7 text-[#E04F00] mx-auto" />
-        <p className="font-display text-sm font-bold text-neutral-900">
+      <div className="rounded-2xl border border-orange-200/70 bg-[#FFF9F2] p-8 text-center space-y-2">
+        <MapPin className="w-7 h-7 text-[#FF5E1A] mx-auto" />
+        <p className="font-display text-sm font-extrabold text-[#0F4C5C]">
           تعذر تحميل خريطة التتبع الحية حالياً
         </p>
-        <p className="text-xs text-neutral-600">
+        <p className="text-xs text-slate-600">
           يمكنك متابعة مراحل الطلب أدناه أو الاتصال بالخط الساخن 15260 لمعرفة موقع المندوب.
         </p>
       </div>
@@ -510,9 +510,9 @@ function LiveMapCanvas({
   return (
     <div className="space-y-4">
       {/* Live Map Controls & Telemetry Header */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 rounded-2xl border border-neutral-200 bg-[#FFF7F2] p-4">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 rounded-2xl border border-orange-200/70 bg-gradient-to-l from-[#FFF3E3] via-[#FFF9F0] to-[#ECFDF5] p-4">
         <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-[#E04F00]">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold text-[#FF5E1A]">
             <Navigation className="w-4 h-4" />
             <span>
               {activeOrder
@@ -521,15 +521,15 @@ function LiveMapCanvas({
             </span>
           </div>
           {routeStats ? (
-            <p className="text-xs sm:text-sm text-neutral-700 tabular-nums">
+            <p className="text-xs sm:text-sm text-[#0F4C5C] tabular-nums">
               المسافة الكلية: <strong>{totalKm.toFixed(1)} كم</strong> · المتبقي:{' '}
-              <strong className="text-[#E04F00]">{remainingKm.toFixed(1)} كم</strong> · الوقت المتبقي للوصول:{' '}
+              <strong className="text-[#FF5E1A]">{remainingKm.toFixed(1)} كم</strong> · الوقت المتبقي للوصول:{' '}
               <strong>
                 {remainingMins === 0 ? 'وصل المندوب للموقع' : `${remainingMins} دقيقة`}
               </strong>
             </p>
           ) : (
-            <p className="text-xs text-neutral-600">
+            <p className="text-xs text-slate-600">
               جارٍ حساب مسار القيادة الفعلي عبر خرائط جوجل...
             </p>
           )}
@@ -540,12 +540,12 @@ function LiveMapCanvas({
             type="button"
             onClick={handleUseCurrentGps}
             disabled={geoLoading}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-300 bg-white px-3.5 py-2 text-xs font-bold text-neutral-800 hover:border-[#E04F00] hover:text-[#E04F00] transition-colors min-h-[38px] whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 bg-white px-3.5 py-2 text-xs font-bold text-[#0F4C5C] hover:border-[#FF5E1A] hover:text-[#FF5E1A] transition-colors min-h-[38px] whitespace-nowrap"
           >
             {geoLoading ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin text-[#E04F00]" />
+              <Loader2 className="w-3.5 h-3.5 animate-spin text-[#FF5E1A]" />
             ) : (
-              <Crosshair className="w-3.5 h-3.5 text-[#E04F00]" />
+              <Crosshair className="w-3.5 h-3.5 text-[#FF5E1A]" />
             )}
             <span>
               {locationSource === 'gps' ? 'تحديث موقعي (GPS)' : 'تحديد موقعي الحالي (GPS)'}
@@ -560,7 +560,7 @@ function LiveMapCanvas({
                 setLocationSource('area');
                 void resolveCustomerAreaViaPlaces();
               }}
-              className="rounded-xl border border-neutral-300 bg-white px-3 py-2 text-xs font-semibold text-neutral-700 hover:border-[#E04F00] min-h-[38px] whitespace-nowrap"
+              className="rounded-xl border border-orange-200 bg-white px-3 py-2 text-xs font-bold text-[#0F4C5C] hover:border-[#FF5E1A] min-h-[38px] whitespace-nowrap"
             >
               استخدام عنوان المنطقة
             </button>
@@ -578,7 +578,7 @@ function LiveMapCanvas({
               }
             }}
             disabled={Boolean(activeOrder && activeOrder.stageIndex >= 3)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#E04F00] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#C44400] disabled:bg-neutral-300 transition-colors min-h-[38px] whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-3.5 py-2 text-xs font-bold text-white shadow-sm hover:from-[#E64D0D] hover:to-[#F57C00] disabled:from-slate-300 disabled:to-slate-300 transition-all min-h-[38px] whitespace-nowrap"
           >
             {liveTrackingActive ? (
               <>
@@ -602,7 +602,7 @@ function LiveMapCanvas({
                 setLiveTrackingActive(true);
               }}
               aria-label="إعادة عرض مسار المندوب"
-              className="inline-flex items-center justify-center rounded-xl border border-neutral-300 bg-white h-[38px] w-[38px] text-neutral-700 hover:border-[#E04F00]"
+              className="inline-flex items-center justify-center rounded-xl border border-orange-200 bg-white h-[38px] w-[38px] text-[#0F4C5C] hover:border-[#FF5E1A]"
             >
               <RotateCcw className="w-3.5 h-3.5" />
             </button>
@@ -611,7 +611,7 @@ function LiveMapCanvas({
       </div>
 
       {locationStatusMsg && (
-        <p className="rounded-xl border border-orange-200 bg-white px-4 py-2.5 text-xs text-neutral-700">
+        <p className="rounded-xl border border-orange-200 bg-white px-4 py-2.5 text-xs text-[#0F4C5C]">
           {locationStatusMsg}
         </p>
       )}
@@ -623,11 +623,11 @@ function LiveMapCanvas({
       )}
 
       {/* Map Container with explicit non-zero height (CF2) */}
-      <div className="relative h-[380px] md:h-[440px] w-full overflow-hidden rounded-2xl border border-neutral-200">
+      <div className="relative h-[380px] md:h-[440px] w-full overflow-hidden rounded-2xl border border-orange-200/70">
         {!isLoaded && (
-          <div className="absolute inset-0 z-10 flex items-center justify-center bg-neutral-50">
-            <div className="flex items-center gap-2 text-sm font-medium text-neutral-600">
-              <Loader2 className="w-4 h-4 animate-spin text-[#E04F00]" />
+          <div className="absolute inset-0 z-10 flex items-center justify-center bg-[#FFF9F2]">
+            <div className="flex items-center gap-2 text-sm font-semibold text-[#0F4C5C]">
+              <Loader2 className="w-4 h-4 animate-spin text-[#FF5E1A]" />
               <span>جارٍ تحميل خريطة التتبع الحية للدليفري...</span>
             </div>
           </div>
@@ -655,7 +655,7 @@ function LiveMapCanvas({
               }}
             >
               <Pin
-                background="#141413"
+                background="#0F4C5C"
                 borderColor="#FFFFFF"
                 glyphColor="#FFFFFF"
                 scale={1.05}
@@ -676,7 +676,7 @@ function LiveMapCanvas({
               }}
             >
               <Pin
-                background="#0F766E"
+                background="#059669"
                 borderColor="#FFFFFF"
                 glyphColor="#FFFFFF"
                 scale={1.05}
@@ -698,9 +698,9 @@ function LiveMapCanvas({
             >
               <div className="relative flex items-center justify-center">
                 {liveTrackingActive && currentStageIdx < 3 && (
-                  <span className="absolute inline-flex h-11 w-11 rounded-full bg-[#E04F00]/30 animate-ping" />
+                  <span className="absolute inline-flex h-11 w-11 rounded-full bg-[#FF5E1A]/35 animate-ping" />
                 )}
-                <div className="relative flex h-10 w-10 items-center justify-center rounded-full bg-[#E04F00] text-white border-2 border-white shadow-lg">
+                <div className="relative flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-[#FF5E1A] to-[#FF8A00] text-white border-2 border-white shadow-lg">
                   <Truck className="w-5 h-5" />
                 </div>
               </div>
@@ -709,20 +709,20 @@ function LiveMapCanvas({
 
           {openInfo === 'branch' && branchMarker && (
             <InfoWindow anchor={branchMarker} onCloseClick={() => setOpenInfo(null)}>
-              <div className="p-1 max-w-[220px] space-y-1 text-neutral-900" dir="rtl">
-                <p className="font-display text-xs font-bold">
+              <div className="p-1 max-w-[220px] space-y-1 text-[#17252A]" dir="rtl">
+                <p className="font-display text-xs font-extrabold text-[#0F4C5C]">
                   نقطة الانطلاق · فرع {branchSeed.name}
                 </p>
-                <p className="text-[11px] text-neutral-600">{branchAddress}</p>
+                <p className="text-[11px] text-slate-600">{branchAddress}</p>
               </div>
             </InfoWindow>
           )}
 
           {openInfo === 'customer' && customerMarker && (
             <InfoWindow anchor={customerMarker} onCloseClick={() => setOpenInfo(null)}>
-              <div className="p-1 max-w-[220px] space-y-1 text-neutral-900" dir="rtl">
-                <p className="font-display text-xs font-bold">موقع الاستلام</p>
-                <p className="text-[11px] text-neutral-600">
+              <div className="p-1 max-w-[220px] space-y-1 text-[#17252A]" dir="rtl">
+                <p className="font-display text-xs font-extrabold text-[#059669]">موقع الاستلام</p>
+                <p className="text-[11px] text-slate-600">
                   {locationSource === 'gps'
                     ? 'موقعك الحالي عبر GPS'
                     : `${customerArea}${customerAddress ? ` · ${customerAddress}` : ''}`}
@@ -733,14 +733,14 @@ function LiveMapCanvas({
 
           {openInfo === 'courier' && courierMarker && (
             <InfoWindow anchor={courierMarker} onCloseClick={() => setOpenInfo(null)}>
-              <div className="p-1 max-w-[220px] space-y-1 text-neutral-900" dir="rtl">
-                <p className="font-display text-xs font-bold text-[#E04F00]">
+              <div className="p-1 max-w-[220px] space-y-1 text-[#17252A]" dir="rtl">
+                <p className="font-display text-xs font-extrabold text-[#FF5E1A]">
                   مندوب توصيل HEALTH MATCH · 15260
                 </p>
-                <p className="text-[11px] font-semibold text-neutral-800">
+                <p className="text-[11px] font-bold text-[#0F4C5C]">
                   الحالة: {STAGE_LABELS[currentStageIdx]}
                 </p>
-                <p className="text-[11px] text-neutral-600 tabular-nums">
+                <p className="text-[11px] text-slate-600 tabular-nums">
                   المتبقي: {remainingKm.toFixed(1)} كم ({remainingMins} دقيقة)
                 </p>
               </div>
@@ -750,25 +750,25 @@ function LiveMapCanvas({
       </div>
 
       {/* Compact Legend */}
-      <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-neutral-600 px-1">
+      <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600 px-1">
         <div className="flex flex-wrap items-center gap-4">
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-neutral-900 inline-block" />
+            <span className="h-2.5 w-2.5 rounded-full bg-[#0F4C5C] inline-block" />
             <span>فرع {branchSeed.name}</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#E04F00] inline-block" />
+            <span className="h-2.5 w-2.5 rounded-full bg-[#FF5E1A] inline-block" />
             <span>مندوب الدليفري المباشر</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-teal-700 inline-block" />
+            <span className="h-2.5 w-2.5 rounded-full bg-[#059669] inline-block" />
             <span>
               موقع العميل ({locationSource === 'gps' ? 'GPS' : customerArea})
             </span>
           </span>
         </div>
 
-        <span className="tabular-nums font-semibold text-neutral-800">
+        <span className="tabular-nums font-bold text-[#0F4C5C]">
           تقدم الرحلة: {Math.round(progress * 100)}%
         </span>
       </div>

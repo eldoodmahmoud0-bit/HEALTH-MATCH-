@@ -199,17 +199,17 @@ export function HomeView({
       {/* Section 2: Active Allergy Profile Strip */}
       <section
         aria-label="ملف الحساسية النشط"
-        className="rounded-2xl border border-neutral-200 bg-[#FFF7F2] p-5 md:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4"
+        className="rounded-3xl border border-orange-200/80 bg-gradient-to-l from-[#FFF2DF] via-[#FFF9F0] to-[#E6FBF3] p-5 md:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-[0_10px_28px_-14px_rgba(255,94,26,0.22)]"
       >
         <div className="space-y-1">
-          <div className="flex items-center gap-2 text-xs font-bold text-[#E04F00]">
+          <div className="flex items-center gap-2 text-xs font-extrabold text-[#FF5E1A]">
             <UserCheck className="w-4 h-4" />
             <span>ملف الحساسية النشط</span>
           </div>
-          <h2 className="font-display text-lg md:text-xl font-bold text-neutral-900">
+          <h2 className="font-display text-lg md:text-xl font-extrabold text-[#0F4C5C]">
             {activeProfile.name} · {activeProfile.age} سنة · {activeProfile.gender}
           </h2>
-          <p className="text-xs sm:text-sm text-neutral-600">
+          <p className="text-xs sm:text-sm text-slate-700">
             {activeProfile.allergies.length > 0
               ? `يتم الفحص والتنبيه لـ: ${activeProfile.allergies.map(formatAllergyLabel).join(' · ')}`
               : 'لم يتم تحديد حساسيات — يمكنك التخصيص من صفحة الملف الشخصي.'}
@@ -223,7 +223,7 @@ export function HomeView({
               playHapticFeedback('tap');
               onNavigate('delivery');
             }}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#E04F00] px-4 py-2.5 text-xs sm:text-sm font-bold text-white hover:bg-[#C44400] transition-colors min-h-[44px] whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-4 py-2.5 text-xs sm:text-sm font-bold text-white shadow-sm shadow-orange-500/25 hover:from-[#E64D0D] hover:to-[#F57C00] transition-all min-h-[44px] whitespace-nowrap shrink-0"
           >
             <Truck className="w-4 h-4 shrink-0" />
             <span>خانة الدليفري 15260</span>
@@ -235,7 +235,7 @@ export function HomeView({
               playHapticFeedback('tap');
               setEmergencyModalOpen(true);
             }}
-            className="inline-flex items-center gap-2 rounded-xl border border-red-600 bg-white px-4 py-2.5 text-xs sm:text-sm font-bold text-red-700 hover:bg-red-50 transition-colors min-h-[44px] whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2 rounded-xl border border-rose-500 bg-white px-4 py-2.5 text-xs sm:text-sm font-bold text-rose-600 hover:bg-rose-50 transition-colors min-h-[44px] whitespace-nowrap shrink-0"
           >
             <Barcode className="w-4 h-4 shrink-0" />
             <span>كرت الطوارئ بالباركود</span>
@@ -247,7 +247,7 @@ export function HomeView({
               playHapticFeedback('tap');
               onNavigate('profile');
             }}
-            className="rounded-xl bg-neutral-900 px-5 py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-neutral-800 transition-colors min-h-[44px] whitespace-nowrap shrink-0"
+            className="rounded-xl bg-[#0F4C5C] px-5 py-2.5 text-xs sm:text-sm font-bold text-white hover:bg-[#0B3B49] transition-colors min-h-[44px] whitespace-nowrap shrink-0"
           >
             تعديل الحساسية · ملفات العائلة
           </button>
@@ -287,10 +287,10 @@ export function HomeView({
           {PARTNER_AD_CAMPAIGNS.map((ad) => (
             <article
               key={ad.id}
-              className="rounded-2xl border border-neutral-200 bg-white overflow-hidden flex flex-col justify-between transition-shadow hover:shadow-sm"
+              className="rounded-2xl border border-orange-200/60 bg-white overflow-hidden flex flex-col justify-between shadow-[0_6px_22px_-10px_rgba(255,94,26,0.14)] transition-all duration-200 hover:-translate-y-1 hover:border-orange-300 hover:shadow-[0_14px_30px_-12px_rgba(255,94,26,0.22)]"
             >
               <div>
-                <div className="aspect-[4/3] w-full overflow-hidden bg-neutral-100">
+                <div className="aspect-[4/3] w-full overflow-hidden bg-[#FFF6EB]">
                   <img
                     src={ad.image}
                     alt={ad.companyName}
@@ -300,24 +300,24 @@ export function HomeView({
                 </div>
                 <div className="p-4 space-y-2">
                   <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="font-bold text-[#E04F00]">{ad.companyName}</span>
-                    <span className="text-neutral-400">{ad.sponsorTag}</span>
+                    <span className="font-extrabold text-[#FF5E1A]">{ad.companyName}</span>
+                    <span className="text-slate-400">{ad.sponsorTag}</span>
                   </div>
-                  <h3 className="font-display text-base font-bold text-neutral-900 leading-snug">
+                  <h3 className="font-display text-base font-bold text-[#0F4C5C] leading-snug">
                     {ad.headline}
                   </h3>
-                  <p className="text-xs text-neutral-600 leading-relaxed">{ad.offerText}</p>
-                  <p className="text-xs font-mono font-semibold text-neutral-800 pt-1">
+                  <p className="text-xs text-slate-600 leading-relaxed">{ad.offerText}</p>
+                  <p className="text-xs font-mono font-bold text-emerald-700 pt-1">
                     كود العرض: {ad.promoCode}
                   </p>
                 </div>
               </div>
 
-              <div className="px-4 pb-4 pt-2 border-t border-neutral-100">
+              <div className="px-4 pb-4 pt-2 border-t border-orange-100">
                 <button
                   type="button"
                   onClick={() => handleBrandAdClick(ad.brandId)}
-                  className="w-full rounded-xl bg-[#FFF7F2] border border-[#E04F00]/30 py-2.5 text-xs font-bold text-[#E04F00] hover:bg-[#E04F00] hover:text-white transition-colors min-h-[40px]"
+                  className="w-full rounded-xl bg-gradient-to-l from-[#FFF3E6] to-[#FFF9EE] border border-orange-300/60 py-2.5 text-xs font-bold text-[#FF5E1A] hover:from-[#FF5E1A] hover:to-[#FF8A00] hover:text-white hover:border-transparent transition-all min-h-[40px]"
                 >
                   {ad.ctaText}
                 </button>
@@ -331,10 +331,10 @@ export function HomeView({
       <section aria-label="أقسام الحساسية بالصور" className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
-            <h2 className="font-display text-2xl md:text-3xl font-bold text-neutral-900">
+            <h2 className="font-display text-2xl md:text-3xl font-extrabold text-[#0F4C5C]">
               تصفح حسب نوع الحساسية
             </h2>
-            <p className="text-sm text-neutral-600 mt-1">
+            <p className="text-sm text-slate-600 mt-1">
               اضغط على أي قسم لعرض المنتجات الغذائية والعناية الشخصية الخالية من مسببه.
             </p>
           </div>
@@ -346,7 +346,7 @@ export function HomeView({
                 playHapticFeedback('tap');
                 setSelectedCategory('all');
               }}
-              className="text-sm font-semibold text-[#E04F00] hover:underline whitespace-nowrap self-start sm:self-auto min-h-[44px] flex items-center"
+              className="text-sm font-bold text-[#FF5E1A] hover:underline whitespace-nowrap self-start sm:self-auto min-h-[44px] flex items-center"
             >
               عرض جميع الأقسام
             </button>
@@ -367,19 +367,20 @@ export function HomeView({
                   setSelectedCategory((prev) => (prev === cat.id ? 'all' : cat.id));
                   setVisibleCount(PAGE_SIZE);
                 }}
-                className={`group text-right rounded-2xl overflow-hidden border transition-all duration-200 bg-white flex flex-col ${
+                style={{ backgroundColor: cat.accentTint }}
+                className={`group text-right rounded-2xl overflow-hidden border transition-all duration-200 flex flex-col shadow-[0_6px_20px_-10px_rgba(15,76,92,0.14)] ${
                   isSelected
-                    ? 'border-[#E04F00] ring-2 ring-[#E04F00]/20'
-                    : 'border-neutral-200 hover:border-neutral-300 hover:-translate-y-0.5'
+                    ? 'border-[#FF5E1A] ring-2 ring-[#FF5E1A]/30 -translate-y-1'
+                    : 'border-white/90 hover:border-[#FF5E1A]/50 hover:-translate-y-1'
                 }`}
               >
-                <div className="aspect-[4/3] w-full overflow-hidden bg-neutral-100">
+                <div className="aspect-[4/3] w-full overflow-hidden bg-white/60">
                   {cat.image ? (
                     <img
                       src={cat.image}
                       alt={cat.label}
                       referrerPolicy="no-referrer"
-                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
                     />
                   ) : (
                     <CategoryArtwork categoryId={cat.id} />
@@ -388,19 +389,19 @@ export function HomeView({
                 <div className="p-4 flex-1 flex flex-col justify-between space-y-2">
                   <div>
                     <div className="flex items-center justify-between gap-2">
-                      <h3 className="font-display text-base font-bold text-neutral-900">
+                      <h3 className="font-display text-base font-extrabold text-[#0F4C5C]">
                         {cat.label}
                       </h3>
                       {isUserAllergy && (
-                        <span className="text-xs font-bold text-[#E04F00]">
+                        <span className="text-xs font-extrabold text-[#FF5E1A]">
                           يطابق ملفك
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-neutral-600 mt-1 line-clamp-2 leading-relaxed">
+                    <p className="text-xs text-slate-700 mt-1 line-clamp-2 leading-relaxed">
                       {cat.description}
                     </p>
-                    <p className="text-xs font-bold text-[#E04F00] mt-2 tabular-nums">
+                    <p className="text-xs font-extrabold text-[#059669] mt-2 tabular-nums">
                       {catCount} صنف مصري ومعتمد
                     </p>
                   </div>
@@ -417,12 +418,12 @@ export function HomeView({
         aria-label="دليل الشركات والمنتجات الآمنة"
         className="space-y-8"
       >
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-neutral-200 pb-6">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-orange-200/70 pb-6">
           <div>
-            <h2 className="font-display text-2xl md:text-3xl font-bold text-neutral-900">
+            <h2 className="font-display text-2xl md:text-3xl font-extrabold text-[#0F4C5C]">
               دليل الشركات والعلامات التجارية
             </h2>
-            <p className="text-sm text-neutral-600 mt-1">
+            <p className="text-sm text-slate-600 mt-1">
               شركات غذائية وطبية حقيقية متوفرة في فروع الإسكندرية والساحل الشمالي.
             </p>
           </div>
@@ -443,10 +444,10 @@ export function HomeView({
                 setVisibleCount(PAGE_SIZE);
               }}
               aria-pressed={egyptianOnly}
-              className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold transition-colors min-h-[44px] whitespace-nowrap ${
+              className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold transition-all min-h-[44px] whitespace-nowrap ${
                 egyptianOnly
-                  ? 'bg-[#E04F00] text-white'
-                  : 'border border-neutral-300 bg-white text-neutral-800 hover:border-[#E04F00]'
+                  ? 'bg-gradient-to-l from-[#059669] to-[#10B981] text-white shadow-sm shadow-emerald-500/25'
+                  : 'border border-emerald-300 bg-[#ECFDF5] text-emerald-800 hover:border-emerald-500'
               }`}
             >
               <MapPin className="w-4 h-4 shrink-0" />
@@ -462,10 +463,10 @@ export function HomeView({
                   setVisibleCount(PAGE_SIZE);
                 }}
                 aria-pressed={safeMatchOnly}
-                className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold transition-colors min-h-[44px] whitespace-nowrap ${
+                className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold transition-all min-h-[44px] whitespace-nowrap ${
                   safeMatchOnly
-                    ? 'bg-[#E04F00] text-white'
-                    : 'border border-neutral-300 bg-white text-neutral-800 hover:border-[#E04F00]'
+                    ? 'bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] text-white shadow-sm shadow-orange-500/25'
+                    : 'border border-orange-200 bg-[#FFF5EA] text-[#FF5E1A] hover:border-[#FF5E1A]'
                 }`}
               >
                 <ShieldCheck className="w-4 h-4 shrink-0" />
@@ -478,7 +479,7 @@ export function HomeView({
             )}
 
             <div className="relative w-full md:w-72">
-              <Search className="w-4 h-4 text-neutral-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-orange-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="search"
                 value={searchQuery}
@@ -487,7 +488,7 @@ export function HomeView({
                   setVisibleCount(PAGE_SIZE);
                 }}
                 placeholder="ابحث باسم الشركة، المنتج، أو الباركود..."
-                className="w-full rounded-xl border border-neutral-300 bg-white pr-10 pl-4 py-2.5 text-sm text-neutral-900 focus:border-[#E04F00] focus:outline-none min-h-[44px]"
+                className="w-full rounded-xl border border-orange-200 bg-white pr-10 pl-4 py-2.5 text-sm text-slate-900 focus:border-[#FF5E1A] focus:outline-none min-h-[44px]"
               />
             </div>
           </div>
@@ -505,29 +506,29 @@ export function HomeView({
                   setBrandFilter((prev) => (prev === brand.id ? 'all' : brand.id));
                   setVisibleCount(PAGE_SIZE);
                 }}
-                className={`text-right rounded-2xl border p-5 transition-colors ${
+                className={`text-right rounded-2xl border p-5 transition-all ${
                   active
-                    ? 'border-[#E04F00] bg-[#FFF7F2]'
-                    : 'border-neutral-200 bg-white hover:border-neutral-300'
+                    ? 'border-[#FF5E1A] bg-gradient-to-l from-[#FFF2DF] to-[#FFFDF9] shadow-sm'
+                    : 'border-orange-100 bg-white hover:border-orange-300 hover:-translate-y-0.5'
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <h3 className="font-display text-base font-bold text-neutral-900">
+                    <h3 className="font-display text-base font-extrabold text-[#0F4C5C]">
                       {brand.name}
                     </h3>
-                    <p className="text-xs text-neutral-500 mt-0.5 tabular-nums">
+                    <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
                       {brand.origin} · تقييم {brand.rating.toFixed(1)} ({brand.reviewCount} تقييم)
                     </p>
                   </div>
-                  <span className="text-xs font-bold text-[#E04F00] whitespace-nowrap">
+                  <span className="text-xs font-extrabold text-[#FF5E1A] whitespace-nowrap">
                     {active ? 'مُصفّى' : 'تصفية'}
                   </span>
                 </div>
-                <p className="text-xs text-neutral-600 mt-3 leading-relaxed">
+                <p className="text-xs text-slate-600 mt-3 leading-relaxed">
                   {brand.specialty}
                 </p>
-                <p className="text-xs text-neutral-500 mt-3">
+                <p className="text-xs text-emerald-700 font-semibold mt-3">
                   خالي من: {brand.certifications.map(formatAllergyLabel).join(' · ')}
                 </p>
               </button>
@@ -595,7 +596,7 @@ export function HomeView({
                 return (
                   <article
                     key={product.id}
-                    className="rounded-2xl border border-neutral-200 bg-white overflow-hidden flex flex-col justify-between transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-sm"
+                    className="rounded-2xl border border-orange-100 bg-white overflow-hidden flex flex-col justify-between shadow-[0_6px_22px_-12px_rgba(255,94,26,0.16)] transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-1 hover:border-orange-300 hover:shadow-[0_14px_30px_-10px_rgba(255,94,26,0.22)]"
                   >
                     <div>
                       <ProductStudioImage
@@ -610,16 +611,16 @@ export function HomeView({
                       />
 
                       <div className="p-5 space-y-2.5">
-                        <div className="text-xs text-neutral-500">
+                        <div className="text-xs text-slate-500">
                           {product.brandName}
                           {product.isEgyptian ? ' · صنع في مصر' : ''} · {product.unit}
                         </div>
-                        <h4 className="font-display text-lg font-bold text-neutral-900 leading-snug">
+                        <h4 className="font-display text-lg font-extrabold text-[#0F4C5C] leading-snug">
                           {product.name}
                         </h4>
 
                         {safety.status === 'red' ? (
-                          <div className="flex items-center gap-1.5 text-xs font-bold text-red-700">
+                          <div className="flex items-center gap-1.5 text-xs font-bold text-rose-700">
                             <ShieldAlert className="w-4 h-4 shrink-0" />
                             <span>
                               تنبيه أحمر — يحتوي على {safety.hits.map(formatAllergyLabel).join('، ')}
@@ -639,14 +640,14 @@ export function HomeView({
                           </div>
                         )}
 
-                        <p className="text-xs text-neutral-600 leading-relaxed">
+                        <p className="text-xs text-slate-600 leading-relaxed">
                           {product.benefits[0]}
                         </p>
                       </div>
                     </div>
 
-                    <div className="px-5 pb-5 pt-2 flex items-center justify-between gap-3 border-t border-neutral-100">
-                      <span className="font-display text-base font-bold text-neutral-900 tabular-nums">
+                    <div className="px-5 pb-5 pt-3 flex items-center justify-between gap-3 border-t border-orange-100/80 bg-[#FFFDF9]">
+                      <span className="font-display text-base font-extrabold text-[#0F4C5C] tabular-nums">
                         {product.priceEgp} ج.م
                       </span>
 
@@ -657,7 +658,7 @@ export function HomeView({
                             playHapticFeedback('tap');
                             onQuickScanProduct(product);
                           }}
-                          className="rounded-xl border border-neutral-300 px-3 py-2 text-xs font-semibold text-neutral-700 hover:border-neutral-400 transition-colors min-h-[40px]"
+                          className="rounded-xl border border-teal-200 bg-[#F0FDFA] px-3 py-2 text-xs font-bold text-[#0F4C5C] hover:border-teal-400 transition-colors min-h-[40px]"
                         >
                           فحص المكونات
                         </button>
@@ -667,7 +668,7 @@ export function HomeView({
                             playHapticFeedback(safety.status === 'red' ? 'alert' : 'success');
                             onAddToCart(product);
                           }}
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-[#E04F00] px-4 py-2 text-xs font-bold text-white hover:bg-[#C44400] transition-colors min-h-[40px] whitespace-nowrap"
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-4 py-2 text-xs font-bold text-white shadow-xs hover:from-[#E64D0D] hover:to-[#F57C00] transition-all min-h-[40px] whitespace-nowrap"
                         >
                           <Plus className="w-3.5 h-3.5" />
                           <span>أضف للسلة</span>
@@ -687,7 +688,7 @@ export function HomeView({
                       playHapticFeedback('tap');
                       setVisibleCount((prev) => prev + PAGE_SIZE);
                     }}
-                    className="rounded-xl border border-[#E04F00] bg-white px-6 py-3 text-sm font-bold text-[#E04F00] hover:bg-[#E04F00] hover:text-white transition-colors min-h-[44px]"
+                    className="rounded-xl border border-[#FF5E1A] bg-white px-6 py-3 text-sm font-bold text-[#FF5E1A] hover:bg-gradient-to-l hover:from-[#FF5E1A] hover:to-[#FF8A00] hover:text-white transition-all min-h-[44px]"
                   >
                     عرض المزيد من الأصناف المصرية ({filteredProducts.length - displayedProducts.length} متبقي)
                   </button>
@@ -699,15 +700,15 @@ export function HomeView({
       </section>
 
       {/* Section 6: Direct Hotline 15260 Strip */}
-      <section className="rounded-2xl border border-neutral-200 bg-neutral-900 text-white p-6 md:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+      <section className="rounded-3xl bg-gradient-to-l from-[#0F4C5C] via-[#136F7A] to-[#E65100] text-white p-6 md:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-[0_18px_40px_-14px_rgba(15,76,92,0.35)]">
         <div className="space-y-1.5">
-          <p className="text-xs font-bold text-orange-400">
+          <p className="text-xs font-extrabold text-amber-300">
             خدمة التوصيل السريع · الإسكندرية والساحل الشمالي
           </p>
-          <h3 className="font-display text-xl md:text-2xl font-bold">
+          <h3 className="font-display text-xl md:text-2xl font-extrabold">
             اطلب منتجاتك الآمنة مباشرة من أقرب فرع عبر الخط الساخن 15260
           </h3>
-          <p className="text-sm text-neutral-300">
+          <p className="text-sm text-teal-50/95">
             توصيل فوري من فروع: فلمنج، طوسون، العجمي، أبو يوسف، الإبراهيمية، ستانلي، وأمواج.
           </p>
         </div>
@@ -719,7 +720,7 @@ export function HomeView({
               playHapticFeedback('tap');
               onNavigate('delivery');
             }}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#E04F00] px-5 py-3 text-sm font-bold text-white hover:bg-[#C44400] transition-colors min-h-[44px] whitespace-nowrap"
+            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-5 py-3 text-sm font-bold text-white shadow-md hover:from-[#E64D0D] hover:to-[#F57C00] transition-all min-h-[44px] whitespace-nowrap"
           >
             <Truck className="w-4 h-4" />
             <span>طلب دليفري أونلاين</span>
@@ -727,7 +728,7 @@ export function HomeView({
           <a
             href="tel:15260"
             onClick={() => playHapticFeedback('tap')}
-            className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-5 py-3 text-sm font-bold text-white hover:bg-white/20 transition-colors min-h-[44px] font-mono tabular-nums"
+            className="inline-flex items-center gap-2 rounded-xl bg-white/15 backdrop-blur-sm border border-white/25 px-5 py-3 text-sm font-bold text-white hover:bg-white/25 transition-colors min-h-[44px] font-mono tabular-nums"
           >
             <Phone className="w-4 h-4" />
             <span>اتصل 15260</span>
@@ -738,7 +739,7 @@ export function HomeView({
               playHapticFeedback('tap');
               onNavigate('branches');
             }}
-            className="rounded-xl bg-white/10 px-5 py-3 text-sm font-semibold text-white hover:bg-white/20 transition-colors min-h-[44px]"
+            className="rounded-xl bg-white/15 backdrop-blur-sm border border-white/25 px-5 py-3 text-sm font-semibold text-white hover:bg-white/25 transition-colors min-h-[44px]"
           >
             استعراض الفروع السبعة
           </button>

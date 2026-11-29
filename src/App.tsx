@@ -343,7 +343,7 @@ export default function App() {
   ];
 
   return (
-    <div className="min-h-screen bg-white text-neutral-900 flex flex-col">
+    <div className="min-h-screen text-[#17252A] flex flex-col">
       {quotaExceeded && (
         <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2.5 text-xs md:text-sm text-center sticky top-0 z-50 shadow-sm">
           <span>
@@ -362,7 +362,7 @@ export default function App() {
       )}
 
       {/* Strict 3-Zone Top Bar Contract */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-neutral-200">
+      <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-orange-200/70 shadow-[0_4px_20px_-8px_rgba(255,94,26,0.14)]">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 h-14 md:h-16 flex items-center justify-between gap-8">
           {/* Zone 1: Single-line Brand Wordmark */}
           <button
@@ -374,7 +374,7 @@ export default function App() {
             className="flex items-center gap-2.5 whitespace-nowrap shrink-0 text-right"
           >
             <HealthMatchLogo className="w-10 h-10" />
-            <span className="font-display text-lg font-bold tracking-tight text-neutral-900">
+            <span className="font-display text-lg font-extrabold tracking-tight text-[#0F4C5C]">
               HEALTH MATCH
             </span>
           </button>
@@ -391,10 +391,10 @@ export default function App() {
                     playHapticFeedback('tap');
                     setActiveTab(item.id);
                   }}
-                  className={`py-1.5 text-sm font-semibold whitespace-nowrap shrink-0 border-b-2 transition-colors ${
+                  className={`py-1.5 text-sm font-bold whitespace-nowrap shrink-0 border-b-2 transition-colors ${
                     isActive
-                      ? 'border-[#E04F00] text-[#E04F00]'
-                      : 'border-transparent text-neutral-600 hover:text-neutral-900'
+                      ? 'border-[#FF5E1A] text-[#FF5E1A]'
+                      : 'border-transparent text-slate-600 hover:text-[#0F4C5C]'
                   }`}
                 >
                   {item.label}
@@ -411,7 +411,7 @@ export default function App() {
                 playHapticFeedback('tap');
                 setActiveTab('delivery');
               }}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#E04F00] px-4 py-2 text-xs md:text-sm font-semibold text-white hover:bg-[#C44400] transition-colors whitespace-nowrap shrink-0 min-h-[40px]"
+              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-4 py-2 text-xs md:text-sm font-bold text-white shadow-sm shadow-orange-500/25 hover:from-[#E64D0D] hover:to-[#F57C00] transition-all whitespace-nowrap shrink-0 min-h-[40px]"
             >
               <Truck className="w-4 h-4" />
               <span className="tabular-nums">
@@ -520,11 +520,11 @@ export default function App() {
         )}
       </main>
 
-      {/* Quiet Footer */}
-      <footer className="hidden md:block border-t border-neutral-200 bg-neutral-50">
-        <div className="mx-auto max-w-7xl px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-neutral-500">
+      {/* Quiet Joyful Footer */}
+      <footer className="hidden md:block border-t border-orange-200/70 bg-gradient-to-l from-[#FFF4E6] via-[#FFFCF7] to-[#ECFDF5]">
+        <div className="mx-auto max-w-7xl px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-slate-600">
           <div>
-            <span className="font-display font-bold text-neutral-800">HEALTH MATCH</span> · فروع
+            <span className="font-display font-extrabold text-[#0F4C5C]">HEALTH MATCH</span> · فروع
             الإسكندرية والساحل الشمالي: فلمنج، طوسون، العجمي، أبو يوسف، الإبراهيمية، ستانلي، وأمواج.
           </div>
           <div className="flex items-center gap-4">
@@ -534,11 +534,11 @@ export default function App() {
                 playHapticFeedback('tap');
                 setActiveTab('admin');
               }}
-              className="font-semibold text-neutral-700 hover:text-[#E04F00] hover:underline"
+              className="font-semibold text-[#0F4C5C] hover:text-[#FF5E1A] hover:underline"
             >
               لوحة تحكم الإدارة
             </button>
-            <a href="tel:15260" className="font-mono font-semibold text-[#E04F00] hover:underline">
+            <a href="tel:15260" className="font-mono font-bold text-[#FF5E1A] hover:underline">
               الخط الساخن للتوصيل 15260
             </a>
             <span>© 2026 HEALTH MATCH</span>
@@ -549,7 +549,7 @@ export default function App() {
       {/* Mobile Bottom Thumb Navigation (<= 64px height) */}
       <nav
         aria-label="التنقل السفلي للجوال"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-16 bg-white/95 backdrop-blur-md border-t border-neutral-200 grid grid-cols-5 items-center"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-16 bg-white/95 backdrop-blur-md border-t border-orange-200/70 grid grid-cols-5 items-center shadow-[0_-4px_16px_-6px_rgba(255,94,26,0.12)]"
       >
         {[
           { id: 'home' as const, label: 'الرئيسية', Icon: Home },
@@ -568,11 +568,11 @@ export default function App() {
                 setActiveTab(id);
               }}
               className={`flex flex-col items-center justify-center min-h-[48px] transition-colors ${
-                active ? 'text-[#E04F00]' : 'text-neutral-500'
+                active ? 'text-[#FF5E1A]' : 'text-slate-500'
               }`}
             >
               <Icon className="w-5 h-5" />
-              <span className="text-[10px] font-semibold mt-0.5">{label}</span>
+              <span className="text-[10px] font-bold mt-0.5">{label}</span>
             </button>
           );
         })}
@@ -596,7 +596,7 @@ export default function App() {
       {toastMsg && (
         <div
           role="status"
-          className="fixed bottom-20 md:bottom-6 left-4 md:left-6 z-50 rounded-xl bg-neutral-900 px-4 py-3 text-xs font-semibold text-white shadow-lg"
+          className="fixed bottom-20 md:bottom-6 left-4 md:left-6 z-50 rounded-xl bg-[#0F4C5C] border border-teal-400/30 px-4 py-3 text-xs font-bold text-white shadow-xl"
         >
           {toastMsg}
         </div>

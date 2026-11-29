@@ -178,16 +178,16 @@ export function DeliveryView({
   return (
     <div className="space-y-10 pb-16">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-neutral-200 pb-6">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-orange-200/70 pb-6">
         <div>
-          <div className="flex items-center gap-2 text-xs font-bold text-[#E04F00]">
+          <div className="flex items-center gap-2 text-xs font-extrabold text-[#FF5E1A]">
             <Truck className="w-4 h-4" />
             <span>خدمة التوصيل المباشر من الفروع السبعة</span>
           </div>
-          <h1 className="font-display text-2xl md:text-3xl font-bold text-neutral-900 mt-1">
+          <h1 className="font-display text-2xl md:text-3xl font-extrabold text-[#0F4C5C] mt-1">
             خانة الدليفري والتوصيل السريع · 15260
           </h1>
-          <p className="text-sm text-neutral-600 mt-1">
+          <p className="text-sm text-slate-600 mt-1">
             أدخل عنوان التوصيل، اختر أقرب فرع في الإسكندرية أو الساحل الشمالي، وتابع حالة طلبك الآمن لحظة بلحظة.
           </p>
         </div>
@@ -196,7 +196,7 @@ export function DeliveryView({
           <a
             href="tel:15260"
             onClick={() => playHapticFeedback('tap')}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#E04F00] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#C44400] transition-colors min-h-[44px] font-mono tabular-nums whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-5 py-2.5 text-sm font-bold text-white shadow-sm shadow-orange-500/25 hover:from-[#E64D0D] hover:to-[#F57C00] transition-all min-h-[44px] font-mono tabular-nums whitespace-nowrap shrink-0"
           >
             <Phone className="w-4 h-4" />
             <span>الخط الساخن 15260</span>
@@ -207,7 +207,7 @@ export function DeliveryView({
               playHapticFeedback('tap');
               onNavigate('branches');
             }}
-            className="rounded-xl border border-neutral-300 bg-white px-4 py-2.5 text-xs sm:text-sm font-semibold text-neutral-800 hover:border-[#E04F00] transition-colors min-h-[44px] whitespace-nowrap shrink-0"
+            className="rounded-xl border border-teal-200 bg-[#F0FDFA] px-4 py-2.5 text-xs sm:text-sm font-bold text-[#0F4C5C] hover:border-teal-400 transition-colors min-h-[44px] whitespace-nowrap shrink-0"
           >
             خريطة الفروع السبعة
           </button>
@@ -247,29 +247,29 @@ export function DeliveryView({
         <form
           id="delivery-page-form"
           onSubmit={handleSubmit}
-          className="lg:col-span-7 rounded-2xl border border-neutral-200 bg-white p-6 space-y-6"
+          className="lg:col-span-7 rounded-2xl border border-orange-200/70 bg-white p-6 space-y-6 shadow-[0_8px_28px_-12px_rgba(255,94,26,0.14)]"
         >
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-neutral-100 pb-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-orange-100 pb-4">
             <div>
-              <h2 className="font-display text-lg font-bold text-neutral-900">
+              <h2 className="font-display text-lg font-extrabold text-[#0F4C5C]">
                 بيانات وعنوان الدليفري
               </h2>
-              <p className="text-xs text-neutral-500 mt-0.5">
+              <p className="text-xs text-slate-500 mt-0.5">
                 يتم تغليف المنتجات المفحوصة ضد التلوث المتبادل لملف {activeProfile.name}
               </p>
             </div>
 
-            <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-neutral-100 p-1 shrink-0">
+            <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-[#FFF4E6] border border-orange-200/70 p-1 shrink-0">
               <button
                 type="button"
                 onClick={() => {
                   playHapticFeedback('tap');
                   setFulfillmentType('delivery');
                 }}
-                className={`rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors min-h-[38px] whitespace-nowrap ${
+                className={`rounded-lg px-3.5 py-2 text-xs font-bold transition-colors min-h-[38px] whitespace-nowrap ${
                   fulfillmentType === 'delivery'
-                    ? 'bg-white text-[#E04F00] shadow-xs'
-                    : 'text-neutral-600'
+                    ? 'bg-white text-[#FF5E1A] shadow-xs'
+                    : 'text-slate-600'
                 }`}
               >
                 دليفري لباب البيت
@@ -280,10 +280,10 @@ export function DeliveryView({
                   playHapticFeedback('tap');
                   setFulfillmentType('pickup');
                 }}
-                className={`rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors min-h-[38px] whitespace-nowrap ${
+                className={`rounded-lg px-3.5 py-2 text-xs font-bold transition-colors min-h-[38px] whitespace-nowrap ${
                   fulfillmentType === 'pickup'
-                    ? 'bg-white text-[#E04F00] shadow-xs'
-                    : 'text-neutral-600'
+                    ? 'bg-white text-[#FF5E1A] shadow-xs'
+                    : 'text-slate-600'
                 }`}
               >
                 استلام من الفرع (مجاناً)
@@ -294,8 +294,8 @@ export function DeliveryView({
           {/* Branch & Area */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="flex items-center gap-1.5 text-xs font-semibold text-neutral-700 mb-1.5">
-                <MapPin className="w-3.5 h-3.5 text-[#E04F00]" />
+              <label className="flex items-center gap-1.5 text-xs font-bold text-[#0F4C5C] mb-1.5">
+                <MapPin className="w-3.5 h-3.5 text-[#FF5E1A]" />
                 <span>فرع التجهيز والدليفري</span>
               </label>
               <select
@@ -304,7 +304,7 @@ export function DeliveryView({
                   playHapticFeedback('tap');
                   onChangeBranch(e.target.value);
                 }}
-                className="w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm font-medium text-neutral-900 min-h-[44px] focus:border-[#E04F00] focus:outline-none"
+                className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm font-medium text-[#0F4C5C] min-h-[44px] focus:border-[#FF5E1A] focus:outline-none"
               >
                 {BRANCH_SEEDS.map((b) => (
                   <option key={b.id} value={b.name}>
@@ -315,14 +315,14 @@ export function DeliveryView({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
+              <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
                 المنطقة / الحي
               </label>
               <select
                 value={area}
                 onChange={(e) => setArea(e.target.value)}
                 disabled={fulfillmentType === 'pickup'}
-                className="w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm font-medium text-neutral-900 min-h-[44px] disabled:bg-neutral-50 disabled:text-neutral-400 focus:border-[#E04F00] focus:outline-none"
+                className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm font-medium text-[#0F4C5C] min-h-[44px] disabled:bg-orange-50/40 disabled:text-slate-400 focus:border-[#FF5E1A] focus:outline-none"
               >
                 {ALEX_COAST_AREAS.map((a) => (
                   <option key={a} value={a}>
@@ -336,7 +336,7 @@ export function DeliveryView({
           {/* Customer Contact */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
+              <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
                 الاسم الكامل للمستلم
               </label>
               <input
@@ -345,12 +345,12 @@ export function DeliveryView({
                 value={customerName}
                 onChange={(e) => setCustomerName(e.target.value)}
                 placeholder="مثال: مريم عادل"
-                className="w-full rounded-xl border border-neutral-300 px-3.5 py-2.5 text-sm min-h-[44px] focus:border-[#E04F00] focus:outline-none"
+                className="w-full rounded-xl border border-orange-200 px-3.5 py-2.5 text-sm min-h-[44px] focus:border-[#FF5E1A] focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
+              <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
                 رقم الموبايل للتواصل عند الوصول
               </label>
               <input
@@ -360,7 +360,7 @@ export function DeliveryView({
                 onChange={(e) => setCustomerPhone(e.target.value)}
                 placeholder="01000000000"
                 dir="ltr"
-                className="w-full rounded-xl border border-neutral-300 px-3.5 py-2.5 text-sm font-mono tabular-nums text-right min-h-[44px] focus:border-[#E04F00] focus:outline-none"
+                className="w-full rounded-xl border border-orange-200 px-3.5 py-2.5 text-sm font-mono tabular-nums text-right min-h-[44px] focus:border-[#FF5E1A] focus:outline-none"
               />
             </div>
           </div>
@@ -369,7 +369,7 @@ export function DeliveryView({
           {fulfillmentType === 'delivery' && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
+                <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
                   العنوان بالتفصيل (الشارع، رقم العمارة، الدور، الشقة)
                 </label>
                 <input
@@ -378,12 +378,12 @@ export function DeliveryView({
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
                   placeholder={`مثال: شارع مصطفى كامل، عمارة 14، الدور 3`}
-                  className="w-full rounded-xl border border-neutral-300 px-3.5 py-2.5 text-sm min-h-[44px] focus:border-[#E04F00] focus:outline-none"
+                  className="w-full rounded-xl border border-orange-200 px-3.5 py-2.5 text-sm min-h-[44px] focus:border-[#FF5E1A] focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
+                <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
                   علامة مميزة (اختياري)
                 </label>
                 <input
@@ -391,7 +391,7 @@ export function DeliveryView({
                   value={landmark}
                   onChange={(e) => setLandmark(e.target.value)}
                   placeholder="مثال: بجوار صيدلية أو محطة الترام"
-                  className="w-full rounded-xl border border-neutral-300 px-3.5 py-2.5 text-sm min-h-[44px] focus:border-[#E04F00] focus:outline-none"
+                  className="w-full rounded-xl border border-orange-200 px-3.5 py-2.5 text-sm min-h-[44px] focus:border-[#FF5E1A] focus:outline-none"
                 />
               </div>
             </div>
@@ -400,7 +400,7 @@ export function DeliveryView({
           {/* Timing & Payment */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <p className="text-xs font-semibold text-neutral-700">توقيت التوصيل</p>
+              <p className="text-xs font-bold text-[#0F4C5C]">توقيت التوصيل</p>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
@@ -408,10 +408,10 @@ export function DeliveryView({
                     playHapticFeedback('tap');
                     setDeliverySlot('instant');
                   }}
-                  className={`rounded-xl border py-2.5 px-3 text-xs font-semibold min-h-[42px] ${
+                  className={`rounded-xl border py-2.5 px-3 text-xs font-bold min-h-[42px] ${
                     deliverySlot === 'instant'
-                      ? 'border-[#E04F00] bg-[#FFF7F2] text-[#E04F00]'
-                      : 'border-neutral-300 text-neutral-700'
+                      ? 'border-[#FF5E1A] bg-[#FFF5EA] text-[#FF5E1A]'
+                      : 'border-orange-200 text-[#0F4C5C]'
                   }`}
                 >
                   توصيل فوري الآن
@@ -422,10 +422,10 @@ export function DeliveryView({
                     playHapticFeedback('tap');
                     setDeliverySlot('scheduled');
                   }}
-                  className={`rounded-xl border py-2.5 px-3 text-xs font-semibold min-h-[42px] ${
+                  className={`rounded-xl border py-2.5 px-3 text-xs font-bold min-h-[42px] ${
                     deliverySlot === 'scheduled'
-                      ? 'border-[#E04F00] bg-[#FFF7F2] text-[#E04F00]'
-                      : 'border-neutral-300 text-neutral-700'
+                      ? 'border-[#FF5E1A] bg-[#FFF5EA] text-[#FF5E1A]'
+                      : 'border-orange-200 text-[#0F4C5C]'
                   }`}
                 >
                   موعد مسائي مجدول
@@ -434,7 +434,7 @@ export function DeliveryView({
             </div>
 
             <div className="space-y-1.5">
-              <p className="text-xs font-semibold text-neutral-700">طريقة الدفع</p>
+              <p className="text-xs font-bold text-[#0F4C5C]">طريقة الدفع</p>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
@@ -442,10 +442,10 @@ export function DeliveryView({
                     playHapticFeedback('tap');
                     setPaymentMethod('cod');
                   }}
-                  className={`rounded-xl border py-2.5 px-3 text-xs font-semibold min-h-[42px] ${
+                  className={`rounded-xl border py-2.5 px-3 text-xs font-bold min-h-[42px] ${
                     paymentMethod === 'cod'
-                      ? 'border-[#E04F00] bg-[#FFF7F2] text-[#E04F00]'
-                      : 'border-neutral-300 text-neutral-700'
+                      ? 'border-[#FF5E1A] bg-[#FFF5EA] text-[#FF5E1A]'
+                      : 'border-orange-200 text-[#0F4C5C]'
                   }`}
                 >
                   كاش عند الاستلام
@@ -456,10 +456,10 @@ export function DeliveryView({
                     playHapticFeedback('tap');
                     setPaymentMethod('card');
                   }}
-                  className={`rounded-xl border py-2.5 px-3 text-xs font-semibold min-h-[42px] ${
+                  className={`rounded-xl border py-2.5 px-3 text-xs font-bold min-h-[42px] ${
                     paymentMethod === 'card'
-                      ? 'border-[#E04F00] bg-[#FFF7F2] text-[#E04F00]'
-                      : 'border-neutral-300 text-neutral-700'
+                      ? 'border-[#FF5E1A] bg-[#FFF5EA] text-[#FF5E1A]'
+                      : 'border-orange-200 text-[#0F4C5C]'
                   }`}
                 >
                   بالبطاقة عند الاستلام
@@ -469,7 +469,7 @@ export function DeliveryView({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
+            <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
               ملاحظات للمندوب أو تعليمات الحساسية (اختياري)
             </label>
             <input
@@ -477,35 +477,35 @@ export function DeliveryView({
               value={courierNotes}
               onChange={(e) => setCourierNotes(e.target.value)}
               placeholder="مثال: يرجى تغليف المنتجات الخالية من الجلوتين في كيس منفصل والاتصال قبل الوصول"
-              className="w-full rounded-xl border border-neutral-300 px-3.5 py-2.5 text-sm min-h-[44px] focus:border-[#E04F00] focus:outline-none"
+              className="w-full rounded-xl border border-orange-200 px-3.5 py-2.5 text-sm min-h-[44px] focus:border-[#FF5E1A] focus:outline-none"
             />
           </div>
         </form>
 
         {/* Left Column: Cart & Summary */}
         <div className="lg:col-span-5 space-y-6">
-          <div className="rounded-2xl border border-neutral-200 bg-white p-6 space-y-5">
-            <div className="flex items-center justify-between gap-2 border-b border-neutral-100 pb-3.5">
+          <div className="rounded-2xl border border-orange-200/70 bg-white p-6 space-y-5 shadow-[0_8px_28px_-12px_rgba(15,76,92,0.12)]">
+            <div className="flex items-center justify-between gap-2 border-b border-orange-100 pb-3.5">
               <div className="flex items-center gap-2">
-                <ShoppingBag className="w-5 h-5 text-[#E04F00]" />
-                <h2 className="font-display text-lg font-bold text-neutral-900">
+                <ShoppingBag className="w-5 h-5 text-[#FF5E1A]" />
+                <h2 className="font-display text-lg font-extrabold text-[#0F4C5C]">
                   سلة الدليفري ({items.reduce((s, i) => s + i.quantity, 0)})
                 </h2>
               </div>
-              <span className="text-xs text-neutral-500 tabular-nums">
+              <span className="text-xs font-bold text-[#FF5E1A] tabular-nums">
                 {branchInfo.deliveryEta}
               </span>
             </div>
 
             {fulfillmentType === 'delivery' && subtotal > 0 && (
-              <div className="rounded-xl bg-[#FFF7F2] border border-orange-200/80 px-3.5 py-2.5 text-xs text-neutral-800">
+              <div className="rounded-xl bg-gradient-to-l from-[#FFF3E3] via-[#FFF9F0] to-[#ECFDF5] border border-orange-200/80 px-3.5 py-2.5 text-xs text-[#0F4C5C]">
                 {remainingForFree === 0 ? (
-                  <span className="font-bold text-emerald-700">
+                  <span className="font-bold text-[#059669]">
                     تم تفعيل التوصيل المجاني لطلبك (أكثر من 500 ج.م).
                   </span>
                 ) : (
                   <span className="tabular-nums">
-                    أضف منتجات بقيمة <strong className="text-[#E04F00]">{remainingForFree} ج.م</strong> للحصول على توصيل مجاني بدلاً من 45 ج.م.
+                    أضف منتجات بقيمة <strong className="text-[#FF5E1A]">{remainingForFree} ج.م</strong> للحصول على توصيل مجاني بدلاً من 45 ج.م.
                   </span>
                 )}
               </div>
@@ -513,32 +513,32 @@ export function DeliveryView({
 
             {items.length === 0 ? (
               <div className="space-y-4">
-                <div className="rounded-xl border border-dashed border-neutral-300 p-6 text-center space-y-2">
-                  <ShoppingBag className="w-7 h-7 text-neutral-300 mx-auto" />
-                  <p className="text-sm font-semibold text-neutral-800">
+                <div className="rounded-xl border border-dashed border-orange-300 bg-[#FFF9F2] p-6 text-center space-y-2">
+                  <ShoppingBag className="w-7 h-7 text-[#FF8A00] mx-auto" />
+                  <p className="text-sm font-bold text-[#0F4C5C]">
                     سلة الدليفري فارغة حالياً
                   </p>
-                  <p className="text-xs text-neutral-500">
+                  <p className="text-xs text-slate-500">
                     أضف منتجات آمنة لملف {activeProfile.name} بسرعة من القائمة أدناه أو تصفح المتجر.
                   </p>
                 </div>
 
                 <div className="space-y-2.5">
-                  <p className="text-xs font-bold text-neutral-800">
+                  <p className="text-xs font-bold text-[#0F4C5C]">
                     إضافة سريعة (منتجات مصرية مطابقة لملفك)
                   </p>
                   {quickSafeSuggestions.map((prod) => (
                     <div
                       key={prod.id}
-                      className="flex items-center justify-between gap-3 rounded-xl border border-neutral-200 p-2.5"
+                      className="flex items-center justify-between gap-3 rounded-xl border border-orange-200/70 p-2.5"
                     >
                       <div className="flex items-center gap-2.5 min-w-0 flex-1">
                         <ProductStudioImage product={prod} variant="thumb" />
                         <div className="min-w-0">
-                          <p className="text-xs font-bold text-neutral-900 truncate">
+                          <p className="text-xs font-bold text-[#0F4C5C] truncate">
                             {prod.name}
                           </p>
-                          <p className="text-[11px] text-neutral-500 tabular-nums">
+                          <p className="text-[11px] text-slate-500 tabular-nums">
                             {prod.priceEgp} ج.م · {prod.unit}
                           </p>
                         </div>
@@ -549,7 +549,7 @@ export function DeliveryView({
                           playHapticFeedback('success');
                           onAddToCart(prod);
                         }}
-                        className="rounded-lg bg-[#E04F00] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#C44400] whitespace-nowrap shrink-0 min-h-[34px]"
+                        className="rounded-lg bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-3 py-1.5 text-xs font-bold text-white hover:from-[#E64D0D] hover:to-[#F57C00] whitespace-nowrap shrink-0 min-h-[34px]"
                       >
                         + أضف
                       </button>
@@ -561,7 +561,7 @@ export function DeliveryView({
                       playHapticFeedback('tap');
                       onNavigate('home');
                     }}
-                    className="w-full rounded-xl border border-neutral-300 py-2.5 text-xs font-semibold text-neutral-700 hover:border-[#E04F00]"
+                    className="w-full rounded-xl border border-teal-200 bg-[#F0FDFA] py-2.5 text-xs font-bold text-[#0F4C5C] hover:border-[#FF5E1A]"
                   >
                     استعراض كافة المنتجات المصرية
                   </button>
@@ -629,8 +629,7 @@ export function DeliveryView({
                   ))}
                 </div>
 
-                {/* Totals */}
-                <div className="border-t border-neutral-200 pt-4 space-y-2 text-xs text-neutral-600 tabular-nums">
+                <div className="border-t border-orange-100 pt-4 space-y-2 text-xs text-slate-600 tabular-nums">
                   <div className="flex justify-between">
                     <span>المجموع الفرعي</span>
                     <span>{subtotal} ج.م</span>
@@ -642,12 +641,12 @@ export function DeliveryView({
                     <span>{deliveryFee === 0 ? 'مجاني' : `${deliveryFee} ج.م`}</span>
                   </div>
                   {discount > 0 && (
-                    <div className="flex justify-between text-[#E04F00] font-semibold">
+                    <div className="flex justify-between text-[#FF5E1A] font-bold">
                       <span>خصم النقاط ({activeReward?.title})</span>
                       <span>-{discount} ج.م</span>
                     </div>
                   )}
-                  <div className="flex justify-between text-base font-bold text-neutral-900 pt-2 border-t border-neutral-200">
+                  <div className="flex justify-between text-base font-extrabold text-[#0F4C5C] pt-2 border-t border-orange-100">
                     <span>الإجمالي المطلوب</span>
                     <span>{total} ج.م</span>
                   </div>
@@ -656,7 +655,7 @@ export function DeliveryView({
                 <button
                   type="submit"
                   form="delivery-page-form"
-                  className="w-full rounded-xl bg-[#E04F00] py-3.5 text-sm font-bold text-white hover:bg-[#C44400] transition-colors min-h-[46px]"
+                  className="w-full rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] py-3.5 text-sm font-bold text-white shadow-sm shadow-orange-500/25 hover:from-[#E64D0D] hover:to-[#F57C00] transition-all min-h-[46px]"
                 >
                   تأكيد طلب الدليفري · {total} ج.م
                 </button>
@@ -670,18 +669,18 @@ export function DeliveryView({
       <section aria-label="تتبع طلبات الدليفري المباشرة والخريطة الحية" className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <PackageCheck className="w-5 h-5 text-[#E04F00]" />
-            <h2 className="font-display text-xl font-bold text-neutral-900">
+            <PackageCheck className="w-5 h-5 text-[#FF5E1A]" />
+            <h2 className="font-display text-xl font-extrabold text-[#0F4C5C]">
               خريطة التتبع الحية ومراحل توصيل المندوب
             </h2>
           </div>
-          <span className="text-xs text-neutral-500 tabular-nums">
+          <span className="text-xs font-semibold text-slate-500 tabular-nums">
             {orders.length} {orders.length === 1 ? 'طلب' : 'طلبات'} مسجلة
           </span>
         </div>
 
         {/* Live Google Map Courier Tracker */}
-        <div className="rounded-2xl border border-neutral-200 bg-white p-4 sm:p-5 space-y-4">
+        <div className="rounded-2xl border border-orange-200/70 bg-white p-4 sm:p-5 space-y-4 shadow-[0_8px_28px_-12px_rgba(15,76,92,0.12)]">
           <LiveDeliveryMap
             mapsApiKey={mapsApiKey}
             branchSeed={trackedBranchSeed}
@@ -699,12 +698,12 @@ export function DeliveryView({
         </div>
 
         {orders.length === 0 ? (
-          <div className="rounded-2xl border border-neutral-200 bg-neutral-50 p-8 text-center space-y-2">
-            <Clock className="w-7 h-7 text-neutral-400 mx-auto" />
-            <p className="text-sm font-semibold text-neutral-800">
+          <div className="rounded-2xl border border-orange-200/70 bg-[#FFF9F2] p-8 text-center space-y-2">
+            <Clock className="w-7 h-7 text-[#FF8A00] mx-auto" />
+            <p className="text-sm font-bold text-[#0F4C5C]">
               لا توجد طلبات دليفري قيد التنفيذ حالياً
             </p>
-            <p className="text-xs text-neutral-500">
+            <p className="text-xs text-slate-500">
               عند تأكيد طلبك أعلاه، سيبدأ المندوب بالتحرك على الخريطة الحية من الفرع إلى موقعك مع تحديث المراحل تلقائياً.
             </p>
           </div>
@@ -717,13 +716,13 @@ export function DeliveryView({
                 <article
                   key={order.id}
                   className={`rounded-2xl border bg-white p-5 sm:p-6 space-y-5 transition-colors ${
-                    isTracked ? 'border-[#E04F00] ring-1 ring-[#E04F00]/20' : 'border-neutral-200'
+                    isTracked ? 'border-[#FF5E1A] ring-1 ring-[#FF5E1A]/20' : 'border-orange-200/70'
                   }`}
                 >
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-neutral-100 pb-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-orange-100 pb-4">
                     <div>
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-neutral-500 tabular-nums">
-                        <span className="font-mono font-bold text-[#E04F00]">#{order.id}</span>
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 tabular-nums">
+                        <span className="font-mono font-bold text-[#FF5E1A]">#{order.id}</span>
                         <span>·</span>
                         <span>{order.createdAt}</span>
                         <span>·</span>
@@ -731,16 +730,16 @@ export function DeliveryView({
                         <span>·</span>
                         <span>{order.eta}</span>
                       </div>
-                      <h3 className="font-display text-base font-bold text-neutral-900 mt-1">
+                      <h3 className="font-display text-base font-extrabold text-[#0F4C5C] mt-1">
                         {order.customerName} — {order.area} ({order.address})
                       </h3>
-                      <p className="text-xs text-neutral-600 mt-0.5">
+                      <p className="text-xs text-slate-600 mt-0.5">
                         {order.itemsSummary.join(' · ')}
                       </p>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                      <span className="font-display text-base font-bold text-neutral-900 tabular-nums">
+                      <span className="font-display text-base font-extrabold text-[#0F4C5C] tabular-nums">
                         {order.totalEgp} ج.م
                       </span>
                       {orders.length > 1 && (
@@ -750,10 +749,10 @@ export function DeliveryView({
                             playHapticFeedback('tap');
                             setTrackedOrderId(order.id);
                           }}
-                          className={`rounded-xl border px-3 py-2 text-xs font-semibold min-h-[38px] whitespace-nowrap ${
+                          className={`rounded-xl border px-3 py-2 text-xs font-bold min-h-[38px] whitespace-nowrap ${
                             isTracked
-                              ? 'border-[#E04F00] bg-[#E04F00] text-white'
-                              : 'border-neutral-300 bg-white text-neutral-700 hover:border-[#E04F00]'
+                              ? 'border-[#FF5E1A] bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] text-white'
+                              : 'border-orange-200 bg-white text-[#0F4C5C] hover:border-[#FF5E1A]'
                           }`}
                         >
                           {isTracked ? 'يتم تتبعه على الخريطة' : 'عرض على الخريطة'}
@@ -766,7 +765,7 @@ export function DeliveryView({
                             playHapticFeedback('tap');
                             onAdvanceOrderStage(order.id);
                           }}
-                          className="rounded-xl border border-[#E04F00] bg-[#FFF7F2] px-3.5 py-2 text-xs font-bold text-[#E04F00] hover:bg-[#E04F00] hover:text-white transition-colors min-h-[38px] whitespace-nowrap"
+                          className="rounded-xl border border-[#FF5E1A] bg-[#FFF5EA] px-3.5 py-2 text-xs font-bold text-[#FF5E1A] hover:bg-[#FF5E1A] hover:text-white transition-colors min-h-[38px] whitespace-nowrap"
                         >
                           تحديث مرحلة التوصيل
                         </button>
@@ -784,20 +783,20 @@ export function DeliveryView({
                           key={label}
                           className={`rounded-xl border p-3 transition-colors ${
                             current
-                              ? 'border-[#E04F00] bg-[#FFF7F2]'
+                              ? 'border-[#FF5E1A] bg-[#FFF5EA]'
                               : done
                                 ? 'border-emerald-200 bg-emerald-50/70'
-                                : 'border-neutral-200 bg-neutral-50'
+                                : 'border-orange-100 bg-[#FFFCF7]'
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2 text-xs font-bold">
                             <span
                               className={
                                 current
-                                  ? 'text-[#E04F00]'
+                                  ? 'text-[#FF5E1A]'
                                   : done
-                                    ? 'text-emerald-800'
-                                    : 'text-neutral-400'
+                                    ? 'text-[#059669]'
+                                    : 'text-slate-400'
                               }
                             >
                               {sIdx + 1}. {label}
@@ -805,7 +804,7 @@ export function DeliveryView({
                             {done && (
                               <CheckCircle2
                                 className={`w-4 h-4 shrink-0 ${
-                                  current ? 'text-[#E04F00]' : 'text-emerald-700'
+                                  current ? 'text-[#FF5E1A]' : 'text-[#059669]'
                                 }`}
                               />
                             )}

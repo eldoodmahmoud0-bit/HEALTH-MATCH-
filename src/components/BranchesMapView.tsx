@@ -93,7 +93,7 @@ function BranchMarker({ branch, isSelected, zIndex, onSelect }: BranchMarkerProp
       }}
     >
       <Pin
-        background={isSelected ? '#141413' : '#E04F00'}
+        background={isSelected ? '#0F4C5C' : '#FF5E1A'}
         borderColor="#FFFFFF"
         glyphColor="#FFFFFF"
         scale={isSelected ? 1.2 : 1.0}
@@ -246,9 +246,9 @@ function MapWorkspace({
         const lines = primary.createPolylines();
         lines.forEach((line) => {
           line.setOptions({
-            strokeColor: '#E04F00',
+            strokeColor: '#FF5E1A',
             strokeWeight: 5,
-            strokeOpacity: 0.9,
+            strokeOpacity: 0.92,
           });
           line.setMap(map);
         });
@@ -290,12 +290,12 @@ function MapWorkspace({
     loadingStatus === APILoadingStatus.AUTH_FAILURE
   ) {
     return (
-      <div className="h-[460px] md:h-[560px] w-full rounded-2xl border border-neutral-200 bg-neutral-50 flex flex-col items-center justify-center p-6 text-center space-y-2">
-        <MapPin className="w-8 h-8 text-[#E04F00]" />
-        <p className="font-display text-base font-bold text-neutral-900">
+      <div className="h-[460px] md:h-[560px] w-full rounded-2xl border border-orange-200/70 bg-[#FFF9F2] flex flex-col items-center justify-center p-6 text-center space-y-2">
+        <MapPin className="w-8 h-8 text-[#FF5E1A]" />
+        <p className="font-display text-base font-extrabold text-[#0F4C5C]">
           تعذر تهيئة خرائط جوجل حالياً
         </p>
-        <p className="text-xs text-neutral-600 max-w-md">
+        <p className="text-xs text-slate-600 max-w-md">
           يمكنك اختيار أي فرع من القائمة الجانبية للطلب المباشر أو الاتصال على 15260.
         </p>
       </div>
@@ -303,11 +303,11 @@ function MapWorkspace({
   }
 
   return (
-    <div className="relative h-[460px] md:h-[560px] w-full overflow-hidden rounded-2xl border border-neutral-200">
+    <div className="relative h-[460px] md:h-[560px] w-full overflow-hidden rounded-2xl border border-orange-200/70 shadow-[0_8px_28px_-12px_rgba(15,76,92,0.14)]">
       {!isLoaded && (
-        <div className="absolute inset-0 z-10 flex items-center justify-center bg-neutral-50">
-          <div className="flex items-center gap-2 text-sm font-medium text-neutral-600">
-            <Loader2 className="w-4 h-4 animate-spin text-[#E04F00]" />
+        <div className="absolute inset-0 z-10 flex items-center justify-center bg-[#FFF9F2]">
+          <div className="flex items-center gap-2 text-sm font-semibold text-[#0F4C5C]">
+            <Loader2 className="w-4 h-4 animate-spin text-[#FF5E1A]" />
             <span>جارٍ تحميل خريطة الإسكندرية والساحل الشمالي...</span>
           </div>
         </div>
@@ -344,12 +344,12 @@ function MapWorkspace({
 
         {infoOpen && activeMarker && selectedBranch && (
           <InfoWindow anchor={activeMarker} onCloseClick={() => setInfoOpen(false)}>
-            <div className="p-1 max-w-[230px] space-y-2 text-neutral-900" dir="rtl">
-              <div className="font-display text-sm font-bold">
+            <div className="p-1 max-w-[230px] space-y-2 text-[#17252A]" dir="rtl">
+              <div className="font-display text-sm font-extrabold text-[#0F4C5C]">
                 HEALTH MATCH · فرع {selectedBranch.name}
               </div>
-              <p className="text-xs text-neutral-600">{selectedBranch.formattedAddress}</p>
-              <p className="text-xs text-neutral-500">
+              <p className="text-xs text-slate-600">{selectedBranch.formattedAddress}</p>
+              <p className="text-xs text-slate-500">
                 زمن التوصيل عبر 15260: {selectedBranch.deliveryEta}
               </p>
               <button
@@ -358,7 +358,7 @@ function MapWorkspace({
                   playHapticFeedback('success');
                   onSelectBranchForOrder(selectedBranch.name);
                 }}
-                className="w-full rounded-lg bg-[#E04F00] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#C44400]"
+                className="w-full rounded-lg bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-3 py-1.5 text-xs font-bold text-white hover:from-[#E64D0D] hover:to-[#F57C00]"
               >
                 اطلب من فرع {selectedBranch.name}
               </button>
@@ -515,12 +515,12 @@ export function BranchesMapView({
 
   return (
     <div className="space-y-8 pb-16">
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-neutral-200 pb-6">
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-orange-200/70 pb-6">
         <div>
-          <h1 className="font-display text-2xl md:text-3xl font-bold text-neutral-900">
+          <h1 className="font-display text-2xl md:text-3xl font-extrabold text-[#0F4C5C]">
             فروع الإسكندرية والساحل الشمالي
           </h1>
-          <p className="text-sm text-neutral-600 mt-1">
+          <p className="text-sm text-slate-600 mt-1">
             7 فروع معتمدة لمنتجات الحساسية مع خريطة جوجل التفاعلية، المسارات المباشرة، وخدمة التوصيل 15260.
           </p>
         </div>
@@ -529,20 +529,20 @@ export function BranchesMapView({
           <button
             type="button"
             onClick={toggleGeofencing}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors min-h-[44px] ${
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-colors min-h-[44px] ${
               geoEnabled
-                ? 'bg-neutral-900 text-white'
-                : 'border border-neutral-300 bg-white text-neutral-800 hover:border-[#E04F00]'
+                ? 'bg-[#0F4C5C] text-white'
+                : 'border border-teal-200 bg-[#F0FDFA] text-[#0F4C5C] hover:border-[#FF5E1A]'
             }`}
           >
-            {geoEnabled ? <Bell className="w-4 h-4 text-orange-400" /> : <BellOff className="w-4 h-4" />}
+            {geoEnabled ? <Bell className="w-4 h-4 text-amber-300" /> : <BellOff className="w-4 h-4" />}
             <span>{geoEnabled ? 'تنبيهات القرب مفعّلة' : 'تفعيل تنبيهات النطاق الجغرافي'}</span>
           </button>
 
           <button
             type="button"
             onClick={simulateProximityNearSelected}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#E04F00]/30 bg-[#FFF7F2] px-4 py-2.5 text-sm font-bold text-[#E04F00] hover:bg-orange-100/60 transition-colors min-h-[44px]"
+            className="inline-flex items-center gap-2 rounded-xl border border-[#FF5E1A]/40 bg-[#FFF5EA] px-4 py-2.5 text-sm font-bold text-[#FF5E1A] hover:bg-orange-100/70 transition-colors min-h-[44px]"
           >
             <Compass className="w-4 h-4" />
             <span>تجربة تنبيه القرب</span>
@@ -553,15 +553,15 @@ export function BranchesMapView({
       {nearbyBranchAlert && (
         <div
           role="status"
-          className="rounded-2xl border border-[#E04F00]/40 bg-[#FFF7F2] p-4 md:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+          className="rounded-2xl border border-[#FF5E1A]/40 bg-gradient-to-l from-[#FFF3E3] via-[#FFF9F0] to-[#ECFDF5] p-4 md:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
         >
           <div className="flex items-start gap-3">
-            <Bell className="w-5 h-5 text-[#E04F00] shrink-0 mt-0.5" />
+            <Bell className="w-5 h-5 text-[#FF5E1A] shrink-0 mt-0.5" />
             <div>
-              <p className="font-display text-sm font-bold text-neutral-900">
+              <p className="font-display text-sm font-extrabold text-[#0F4C5C]">
                 تنبيه النطاق الجغرافي: أنت على بُعد {nearbyBranchAlert.distanceKm} كم من فرع {nearbyBranchAlert.branchName}
               </p>
-              <p className="text-xs text-neutral-600 mt-0.5">
+              <p className="text-xs text-slate-600 mt-0.5">
                 مخبوزات شار الخالية من الجلوتين ومنتجات ألبرو جاهزة للاستلام الفوري أو التوصيل عبر 15260.
               </p>
             </div>
@@ -572,7 +572,7 @@ export function BranchesMapView({
               playHapticFeedback('success');
               onSelectBranchForOrder(nearbyBranchAlert.branchName);
             }}
-            className="rounded-xl bg-[#E04F00] px-4 py-2 text-xs font-bold text-white hover:bg-[#C44400] whitespace-nowrap min-h-[40px]"
+            className="rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-4 py-2 text-xs font-bold text-white shadow-sm hover:from-[#E64D0D] hover:to-[#F57C00] whitespace-nowrap min-h-[40px]"
           >
             اطلب للاستلام السريع
           </button>
@@ -596,10 +596,10 @@ export function BranchesMapView({
             return (
               <div
                 key={branch.id}
-                className={`rounded-2xl border p-4 transition-colors ${
+                className={`rounded-2xl border p-4 transition-all ${
                   isSelected
-                    ? 'border-[#E04F00] bg-[#FFF7F2]'
-                    : 'border-neutral-200 bg-white hover:border-neutral-300'
+                    ? 'border-[#FF5E1A] bg-gradient-to-l from-[#FFF3E3] via-[#FFF9F0] to-[#ECFDF5] shadow-sm'
+                    : 'border-orange-200/70 bg-white hover:border-[#FF8A00]'
                 }`}
               >
                 <button
@@ -613,17 +613,17 @@ export function BranchesMapView({
                   className="w-full text-right space-y-1.5"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <h2 className="font-display text-base font-bold text-neutral-900">
+                    <h2 className="font-display text-base font-extrabold text-[#0F4C5C]">
                       فرع {branch.name}
                     </h2>
-                    <span className="text-xs font-medium text-neutral-500 tabular-nums">
+                    <span className="text-xs font-semibold text-[#FF5E1A] tabular-nums">
                       {branch.region} · {branch.deliveryEta}
                     </span>
                   </div>
-                  <p className="text-xs text-neutral-600">
+                  <p className="text-xs text-slate-600">
                     {branch.loading ? 'جارٍ تحديد العنوان من خرائط جوجل...' : branch.formattedAddress}
                   </p>
-                  <p className="text-xs text-neutral-500">
+                  <p className="text-xs text-slate-500">
                     {branch.services.join(' · ')}
                     {distanceKm ? ` · يبعد ${distanceKm} كم` : ''}
                   </p>
@@ -637,7 +637,7 @@ export function BranchesMapView({
                         playHapticFeedback('success');
                         onSelectBranchForOrder(branch.name);
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#E04F00] px-4 py-2 text-xs font-bold text-white hover:bg-[#C44400] min-h-[40px]"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-4 py-2 text-xs font-bold text-white shadow-sm shadow-orange-500/20 hover:from-[#E64D0D] hover:to-[#F57C00] min-h-[40px]"
                     >
                       <ShoppingBag className="w-3.5 h-3.5" />
                       <span>طلب مباشر من الفرع</span>
@@ -655,18 +655,18 @@ export function BranchesMapView({
                         }
                         setRouteTargetId(branch.id);
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-300 bg-white px-3.5 py-2 text-xs font-semibold text-neutral-800 hover:border-[#E04F00] min-h-[40px]"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 bg-[#F0FDFA] px-3.5 py-2 text-xs font-bold text-[#0F4C5C] hover:border-[#FF5E1A] min-h-[40px]"
                     >
-                      <Navigation className="w-3.5 h-3.5 text-[#E04F00]" />
+                      <Navigation className="w-3.5 h-3.5 text-[#FF5E1A]" />
                       <span>رسم المسار</span>
                     </button>
 
                     <a
                       href="tel:15260"
                       onClick={() => playHapticFeedback('tap')}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-300 bg-white px-3.5 py-2 text-xs font-mono font-bold text-neutral-800 hover:border-[#E04F00] min-h-[40px]"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-orange-200 bg-white px-3.5 py-2 text-xs font-mono font-bold text-[#0F4C5C] hover:border-[#FF5E1A] min-h-[40px]"
                     >
-                      <Phone className="w-3.5 h-3.5 text-[#E04F00]" />
+                      <Phone className="w-3.5 h-3.5 text-[#FF5E1A]" />
                       <span>15260</span>
                     </a>
                   </div>
@@ -696,23 +696,23 @@ export function BranchesMapView({
               />
             </APIProvider>
           ) : (
-            <div className="h-[460px] md:h-[560px] w-full rounded-2xl border border-neutral-200 bg-neutral-50 flex flex-col items-center justify-center p-8 text-center space-y-3">
-              <MapPin className="w-8 h-8 text-[#E04F00]" />
-              <h3 className="font-display text-lg font-bold text-neutral-900">
+            <div className="h-[460px] md:h-[560px] w-full rounded-2xl border border-orange-200/70 bg-[#FFF9F2] flex flex-col items-center justify-center p-8 text-center space-y-3">
+              <MapPin className="w-8 h-8 text-[#FF5E1A]" />
+              <h3 className="font-display text-lg font-extrabold text-[#0F4C5C]">
                 مفتاح خرائط جوجل قيد الإعداد
               </h3>
-              <p className="text-sm text-neutral-600 max-w-md">
+              <p className="text-sm text-slate-600 max-w-md">
                 يمكنك اختيار فرع {selectedBranch.name} أو أي من الفروع السبعة للطلب المباشر الآن.
               </p>
             </div>
           )}
 
           {routeSummary && (
-            <div className="rounded-xl border border-neutral-200 bg-[#FFF7F2] px-4 py-3 flex items-center justify-between text-sm">
-              <span className="font-medium text-neutral-900">
+            <div className="rounded-xl border border-orange-200 bg-[#FFF5EA] px-4 py-3 flex items-center justify-between text-sm">
+              <span className="font-semibold text-[#0F4C5C]">
                 المسار إلى فرع {selectedBranch.name}:{' '}
-                <strong className="tabular-nums">{routeSummary.distanceKm} كم</strong> ·{' '}
-                <strong className="tabular-nums">{routeSummary.durationMin} دقيقة</strong>
+                <strong className="tabular-nums text-[#FF5E1A]">{routeSummary.distanceKm} كم</strong> ·{' '}
+                <strong className="tabular-nums text-[#FF5E1A]">{routeSummary.durationMin} دقيقة</strong>
               </span>
               <button
                 type="button"
@@ -720,7 +720,7 @@ export function BranchesMapView({
                   setRouteTargetId(null);
                   setRouteSummary(null);
                 }}
-                className="text-xs font-bold text-[#E04F00] hover:underline"
+                className="text-xs font-bold text-[#FF5E1A] hover:underline"
               >
                 مسح المسار
               </button>

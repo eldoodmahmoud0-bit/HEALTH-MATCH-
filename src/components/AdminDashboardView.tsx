@@ -298,16 +298,16 @@ export function AdminDashboardView({
     const isClaimSetup = !status?.configured;
     return (
       <div className="mx-auto max-w-lg py-6 space-y-6">
-        <div className="rounded-3xl border border-neutral-200 bg-white p-6 md:p-8 shadow-xs space-y-6">
+        <div className="rounded-3xl border border-orange-200/70 bg-white p-6 md:p-8 shadow-[0_8px_28px_-12px_rgba(255,94,26,0.14)] space-y-6">
           <div className="flex items-start gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FFF7F2] text-[#E04F00] shrink-0">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#FF5E1A] to-[#FF8A00] text-white shrink-0">
               {isClaimSetup ? <KeyRound className="w-6 h-6" /> : <Lock className="w-6 h-6" />}
             </div>
             <div>
-              <h1 className="font-display text-xl md:text-2xl font-bold text-neutral-900">
+              <h1 className="font-display text-xl md:text-2xl font-extrabold text-[#0F4C5C]">
                 {isClaimSetup ? 'إعداد رمز مرور الإدارة لأول مرة' : 'تسجيل دخول لوحة تحكم الإدارة'}
               </h1>
-              <p className="text-xs sm:text-sm text-neutral-600 mt-1 leading-relaxed">
+              <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
                 {isClaimSetup
                   ? 'عيّن رمز مرور خاصاً بالإدارة لحماية إضافة وتعديل العروض الترويجية للشركات.'
                   : 'أدخل رمز مرور الإدارة لإضافة عروض ترويجية جديدة وإدارة الإعلانات المعروضة في الصفحة الرئيسية.'}
@@ -317,7 +317,7 @@ export function AdminDashboardView({
 
           <form onSubmit={handleAuthSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
+              <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
                 رمز مرور الإدارة (6 أحرف على الأقل)
               </label>
               <input
@@ -327,7 +327,7 @@ export function AdminDashboardView({
                 value={passcodeInput}
                 onChange={(e) => setPasscodeInput(e.target.value)}
                 placeholder="أدخل رمز المرور..."
-                className="w-full rounded-xl border border-neutral-300 bg-white px-4 py-3 text-sm text-neutral-900 focus:border-[#E04F00] focus:outline-none min-h-[46px]"
+                className="w-full rounded-xl border border-orange-200 bg-white px-4 py-3 text-sm text-[#17252A] focus:border-[#FF5E1A] focus:outline-none min-h-[46px]"
               />
             </div>
 
@@ -340,7 +340,7 @@ export function AdminDashboardView({
             <button
               type="submit"
               disabled={authSubmitting}
-              className="w-full rounded-xl bg-[#E04F00] py-3 text-sm font-bold text-white hover:bg-[#C44400] transition-colors min-h-[46px] disabled:opacity-60"
+              className="w-full rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] py-3 text-sm font-bold text-white shadow-sm hover:from-[#E64D0D] hover:to-[#F57C00] transition-all min-h-[46px] disabled:opacity-60"
             >
               {authSubmitting
                 ? 'جاري التحقق...'
@@ -351,7 +351,7 @@ export function AdminDashboardView({
           </form>
 
           {!status?.envConfigured && (
-            <p className="text-xs text-neutral-500 border-t border-neutral-100 pt-4 leading-relaxed">
+            <p className="text-xs text-slate-500 border-t border-orange-100 pt-4 leading-relaxed">
               ملاحظة للأمان: يُنصح أيضاً بتعيين المتغير <span className="font-mono">ADMIN_PASSCODE</span> في إعدادات الأسرار قبل مشاركة التطبيق أو نشره.
             </p>
           )}
@@ -365,16 +365,16 @@ export function AdminDashboardView({
   return (
     <div className="space-y-10 pb-16">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-neutral-200 pb-6">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-orange-200/70 pb-6">
         <div className="space-y-1">
-          <div className="flex items-center gap-2 text-xs font-bold text-[#E04F00]">
+          <div className="flex items-center gap-2 text-xs font-extrabold text-[#FF5E1A]">
             <LayoutDashboard className="w-4 h-4" />
             <span>لوحة تحكم الإدارة · إدارة الإعلانات والشركات</span>
           </div>
-          <h1 className="font-display text-2xl md:text-3xl font-bold text-neutral-900">
+          <h1 className="font-display text-2xl md:text-3xl font-extrabold text-[#0F4C5C]">
             إضافة وإدارة العروض الترويجية للشركات
           </h1>
-          <p className="text-sm text-neutral-600">
+          <p className="text-sm text-slate-600">
             أي عرض يتم نشره أو تحديثه هنا يظهر بشكل ديناميكي ومباشر في شريط العروض الترويجية بالصفحة الرئيسية.
           </p>
         </div>
@@ -386,7 +386,7 @@ export function AdminDashboardView({
               playHapticFeedback('tap');
               onNavigate('home');
             }}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#E04F00] px-4 py-2.5 text-xs sm:text-sm font-bold text-white hover:bg-[#C44400] transition-colors min-h-[44px]"
+            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-4 py-2.5 text-xs sm:text-sm font-bold text-white shadow-sm hover:from-[#E64D0D] hover:to-[#F57C00] transition-all min-h-[44px]"
           >
             <span>معاينة في الصفحة الرئيسية</span>
             <ArrowLeft className="w-4 h-4" />
@@ -398,7 +398,7 @@ export function AdminDashboardView({
               playHapticFeedback('tap');
               onSetAdminToken(null);
             }}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-300 bg-white px-4 py-2.5 text-xs sm:text-sm font-semibold text-neutral-700 hover:border-red-400 hover:text-red-700 min-h-[44px]"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-orange-200 bg-white px-4 py-2.5 text-xs sm:text-sm font-bold text-[#0F4C5C] hover:border-red-400 hover:text-red-700 min-h-[44px]"
           >
             <LogOut className="w-4 h-4" />
             <span>تسجيل خروج</span>
@@ -408,21 +408,21 @@ export function AdminDashboardView({
 
       {/* Summary Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="rounded-2xl border border-neutral-200 bg-white p-5">
-          <p className="text-xs text-neutral-500">العروض النشطة في الرئيسية</p>
-          <p className="font-display text-3xl font-bold text-[#E04F00] tabular-nums mt-1">
+        <div className="rounded-2xl border border-orange-200/70 bg-gradient-to-l from-[#FFF3E3] to-white p-5">
+          <p className="text-xs font-semibold text-slate-600">العروض النشطة في الرئيسية</p>
+          <p className="font-display text-3xl font-extrabold text-[#FF5E1A] tabular-nums mt-1">
             {activeCount}
           </p>
         </div>
-        <div className="rounded-2xl border border-neutral-200 bg-white p-5">
-          <p className="text-xs text-neutral-500">إجمالي العروض المسجلة</p>
-          <p className="font-display text-3xl font-bold text-neutral-900 tabular-nums mt-1">
+        <div className="rounded-2xl border border-teal-200/70 bg-gradient-to-l from-[#ECFDF5] to-white p-5">
+          <p className="text-xs font-semibold text-slate-600">إجمالي العروض المسجلة</p>
+          <p className="font-display text-3xl font-extrabold text-[#0F4C5C] tabular-nums mt-1">
             {promotions.length}
           </p>
         </div>
-        <div className="rounded-2xl border border-neutral-200 bg-white p-5">
-          <p className="text-xs text-neutral-500">الشركات الشريكة المعتمدة</p>
-          <p className="font-display text-3xl font-bold text-neutral-900 tabular-nums mt-1">
+        <div className="rounded-2xl border border-orange-200/70 bg-white p-5">
+          <p className="text-xs font-semibold text-slate-600">الشركات الشريكة المعتمدة</p>
+          <p className="font-display text-3xl font-extrabold text-[#059669] tabular-nums mt-1">
             {BRANDS_DIRECTORY.length}
           </p>
         </div>
@@ -432,24 +432,24 @@ export function AdminDashboardView({
         {/* Form: Add Company Promotional Offer */}
         <form
           onSubmit={handleCreatePromotion}
-          className="lg:col-span-6 rounded-3xl border border-neutral-200 bg-white p-6 md:p-8 space-y-5 shadow-xs"
+          className="lg:col-span-6 rounded-3xl border border-orange-200/70 bg-white p-6 md:p-8 space-y-5 shadow-[0_8px_28px_-12px_rgba(255,94,26,0.12)]"
         >
-          <div className="flex items-center gap-2 border-b border-neutral-100 pb-4">
-            <Megaphone className="w-5 h-5 text-[#E04F00]" />
-            <h2 className="font-display text-lg font-bold text-neutral-900">
+          <div className="flex items-center gap-2 border-b border-orange-100 pb-4">
+            <Megaphone className="w-5 h-5 text-[#FF5E1A]" />
+            <h2 className="font-display text-lg font-extrabold text-[#0F4C5C]">
               إضافة عرض ترويجي جديد لشركة
             </h2>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
+              <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
                 الشركة المعلنة
               </label>
               <select
                 value={selectedBrandId}
                 onChange={(e) => setSelectedBrandId(e.target.value)}
-                className="w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm min-h-[44px]"
+                className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm min-h-[44px]"
               >
                 {BRANDS_DIRECTORY.map((brand) => (
                   <option key={brand.id} value={brand.id}>
@@ -461,7 +461,7 @@ export function AdminDashboardView({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
+              <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
                 كود الخصم الترويجي
               </label>
               <input
@@ -470,14 +470,14 @@ export function AdminDashboardView({
                 value={promoCode}
                 onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
                 placeholder="مثال: WINTER25"
-                className="w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm font-mono uppercase min-h-[44px]"
+                className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm font-mono uppercase min-h-[44px]"
               />
             </div>
           </div>
 
           {selectedBrandId === 'custom' && (
             <div>
-              <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
+              <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
                 اسم الشركة المخصص
               </label>
               <input
@@ -486,13 +486,13 @@ export function AdminDashboardView({
                 value={customCompanyName}
                 onChange={(e) => setCustomCompanyName(e.target.value)}
                 placeholder="مثال: شركة النيل للأغذية الصحية"
-                className="w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm min-h-[44px]"
+                className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm min-h-[44px]"
               />
             </div>
           )}
 
           <div>
-            <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
+            <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
               وسم الموسم / نسبة الخصم
             </label>
             <input
@@ -500,12 +500,12 @@ export function AdminDashboardView({
               value={seasonLabel}
               onChange={(e) => setSeasonLabel(e.target.value)}
               placeholder="مثال: عروض الشتاء · خصم 25%"
-              className="w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm min-h-[44px]"
+              className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm min-h-[44px]"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
+            <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
               العنوان الرئيسي للبنر
             </label>
             <input
@@ -514,12 +514,12 @@ export function AdminDashboardView({
               value={headline}
               onChange={(e) => setHeadline(e.target.value)}
               placeholder="مثال: خصم 25% على جميع منتجات بيوديرما للبشرة الحساسة"
-              className="w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm min-h-[44px]"
+              className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm min-h-[44px]"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
+            <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
               وصف العرض وتفاصيله
             </label>
             <textarea
@@ -528,13 +528,13 @@ export function AdminDashboardView({
               value={subtext}
               onChange={(e) => setSubtext(e.target.value)}
               placeholder="اكتب تفاصيل العرض والشروط وميزة التوصيل السريع من الفروع..."
-              className="w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm leading-relaxed"
+              className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm leading-relaxed"
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
+              <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
                 نص زر الإجراء
               </label>
               <input
@@ -542,18 +542,18 @@ export function AdminDashboardView({
                 value={ctaLabel}
                 onChange={(e) => setCtaLabel(e.target.value)}
                 placeholder="تسوق العرض الآن"
-                className="w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm min-h-[44px]"
+                className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm min-h-[44px]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
+              <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
                 وجهة الزر عند الضغط
               </label>
               <select
                 value={targetTab}
                 onChange={(e) => setTargetTab(e.target.value as AppTab)}
-                className="w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm min-h-[44px]"
+                className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm min-h-[44px]"
               >
                 <option value="home">تصفية منتجات الشركة بالرئيسية</option>
                 <option value="branches">خريطة الفروع السبعة</option>
@@ -566,23 +566,23 @@ export function AdminDashboardView({
           {/* Image Selection */}
           <div className="space-y-2.5">
             <div className="flex items-center justify-between">
-              <label className="text-xs font-semibold text-neutral-700">صورة البنر الإعلاني</label>
+              <label className="text-xs font-bold text-[#0F4C5C]">صورة البنر الإعلاني</label>
               <div className="flex items-center gap-2 text-xs">
                 <button
                   type="button"
                   onClick={() => setImageMode('preset')}
                   className={`font-semibold ${
-                    imageMode === 'preset' ? 'text-[#E04F00] underline' : 'text-neutral-500'
+                    imageMode === 'preset' ? 'text-[#FF5E1A] underline' : 'text-slate-500'
                   }`}
                 >
                   صور المعرض المعتمدة
                 </button>
-                <span className="text-neutral-300">|</span>
+                <span className="text-orange-200">|</span>
                 <button
                   type="button"
                   onClick={() => setImageMode('custom')}
                   className={`font-semibold ${
-                    imageMode === 'custom' ? 'text-[#E04F00] underline' : 'text-neutral-500'
+                    imageMode === 'custom' ? 'text-[#FF5E1A] underline' : 'text-slate-500'
                   }`}
                 >
                   رابط صورة HTTPS
@@ -604,8 +604,8 @@ export function AdminDashboardView({
                       }}
                       className={`rounded-xl overflow-hidden border text-right transition-all ${
                         selected
-                          ? 'border-[#E04F00] ring-2 ring-[#E04F00]/25'
-                          : 'border-neutral-200 hover:border-neutral-300'
+                          ? 'border-[#FF5E1A] ring-2 ring-[#FF5E1A]/25'
+                          : 'border-orange-200/70 hover:border-[#FF8A00]'
                       }`}
                     >
                       <img
@@ -613,7 +613,7 @@ export function AdminDashboardView({
                         alt={img.label}
                         className="w-full h-16 object-cover"
                       />
-                      <span className="block p-1.5 text-[10px] font-medium text-neutral-700 truncate">
+                      <span className="block p-1.5 text-[10px] font-medium text-[#0F4C5C] truncate">
                         {img.label}
                       </span>
                     </button>
@@ -626,14 +626,14 @@ export function AdminDashboardView({
                 value={customImageUrl}
                 onChange={(e) => setCustomImageUrl(e.target.value)}
                 placeholder="https://example.com/banner.jpg"
-                className="w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm font-mono min-h-[44px]"
+                className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm font-mono min-h-[44px]"
               />
             )}
           </div>
 
           {/* Safe Allergies Tags */}
           <div className="space-y-2">
-            <label className="block text-xs font-semibold text-neutral-700">
+            <label className="block text-xs font-bold text-[#0F4C5C]">
               آمن لملفات الحساسية التالية
             </label>
             <div className="flex flex-wrap gap-2">
@@ -644,10 +644,10 @@ export function AdminDashboardView({
                     key={cat.id}
                     type="button"
                     onClick={() => toggleAllergy(cat.id)}
-                    className={`inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-semibold min-h-[36px] ${
+                    className={`inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-bold min-h-[36px] ${
                       active
-                        ? 'bg-[#E04F00] text-white'
-                        : 'border border-neutral-300 bg-white text-neutral-700'
+                        ? 'bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] text-white'
+                        : 'border border-orange-200 bg-white text-[#0F4C5C]'
                     }`}
                   >
                     {active && <CheckCircle2 className="w-3.5 h-3.5" />}
@@ -673,7 +673,7 @@ export function AdminDashboardView({
           <button
             type="submit"
             disabled={saving}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#E04F00] py-3.5 text-sm font-bold text-white hover:bg-[#C44400] transition-colors min-h-[48px] disabled:opacity-60"
+            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] py-3.5 text-sm font-bold text-white shadow-sm hover:from-[#E64D0D] hover:to-[#F57C00] transition-all min-h-[48px] disabled:opacity-60"
           >
             <Plus className="w-4 h-4" />
             <span>{saving ? 'جاري النشر...' : 'نشر العرض في الصفحة الرئيسية'}</span>

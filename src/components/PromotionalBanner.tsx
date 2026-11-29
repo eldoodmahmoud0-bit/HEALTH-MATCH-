@@ -130,7 +130,7 @@ export function PromotionalBanner({
       aria-label="إعلانات وعروض الشركات الموسمية"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
-      className="relative overflow-hidden rounded-3xl bg-neutral-900 border border-neutral-200/20 shadow-xs"
+      className="relative overflow-hidden rounded-3xl bg-[#0F4C5C] border border-orange-200/60 shadow-[0_18px_40px_-14px_rgba(15,76,92,0.35)]"
     >
       <div className="relative min-h-[400px] md:min-h-[460px] w-full">
         <AnimatePresence mode="wait">
@@ -149,7 +149,7 @@ export function PromotionalBanner({
               className="h-full w-full object-cover"
             />
             <div
-              className="absolute inset-0 bg-gradient-to-l from-black/90 via-black/65 to-black/20"
+              className="absolute inset-0 bg-gradient-to-l from-[#0B3B49]/92 via-[#0F4C5C]/70 to-[#FF5E1A]/20"
               aria-hidden="true"
             />
           </motion.div>
@@ -158,31 +158,31 @@ export function PromotionalBanner({
         <div className="relative z-10 flex min-h-[400px] md:min-h-[460px] flex-col justify-between p-6 md:p-12 text-white">
           <div className="max-w-2xl space-y-4 pt-1">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-bold">
-              <span className="text-orange-400">{currentSlide.sponsorLabel}</span>
-              <span className="text-white/40" aria-hidden="true">
+              <span className="text-amber-300">{currentSlide.sponsorLabel}</span>
+              <span className="text-white/50" aria-hidden="true">
                 ·
               </span>
-              <span className="text-neutral-200">{currentSlide.seasonLabel}</span>
+              <span className="text-teal-100">{currentSlide.seasonLabel}</span>
               {loading && (
                 <>
-                  <span className="text-white/40" aria-hidden="true">
+                  <span className="text-white/50" aria-hidden="true">
                     ·
                   </span>
-                  <span className="text-neutral-400 font-normal">جاري تحديث العروض...</span>
+                  <span className="text-teal-200 font-normal">جاري تحديث العروض...</span>
                 </>
               )}
             </div>
 
-            <h1 className="font-display text-2xl sm:text-3xl md:text-4xl font-extrabold leading-[1.2] text-balance">
+            <h1 className="font-display text-2xl sm:text-3xl md:text-4xl font-extrabold leading-[1.2] text-balance drop-shadow-xs">
               {currentSlide.headline}
             </h1>
 
-            <p className="text-sm md:text-base text-neutral-200 max-w-xl leading-relaxed">
+            <p className="text-sm md:text-base text-teal-50/95 max-w-xl leading-relaxed">
               {currentSlide.subtext}
             </p>
 
             {isSafeForProfile && (
-              <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-300 pt-1">
+              <div className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-300 pt-1">
                 <ShieldCheck className="w-4 h-4 shrink-0" />
                 <span>خيارات هذا العرض آمنة لملف حساسية {activeProfile.name}</span>
               </div>
@@ -195,7 +195,7 @@ export function PromotionalBanner({
                 <button
                   type="button"
                   onClick={handlePrimaryAction}
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#E04F00] px-6 py-3.5 text-sm font-bold text-white shadow-sm hover:bg-[#C44400] transition-colors whitespace-nowrap shrink-0 min-h-[44px]"
+                  className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-6 py-3.5 text-sm font-bold text-white shadow-md shadow-orange-950/25 hover:from-[#E64D0D] hover:to-[#F57C00] transition-all whitespace-nowrap shrink-0 min-h-[44px]"
                 >
                   <span>{currentSlide.ctaLabel}</span>
                   <ArrowLeft className="w-4 h-4" />
@@ -204,7 +204,7 @@ export function PromotionalBanner({
                 <button
                   type="button"
                   onClick={() => handleCopyCode(currentSlide.id, currentSlide.promoCode)}
-                  className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 backdrop-blur-sm px-4 py-3 text-xs sm:text-sm font-mono font-bold text-white hover:bg-white/20 transition-colors whitespace-nowrap shrink-0 min-h-[44px]"
+                  className="inline-flex items-center gap-2 rounded-xl border border-amber-200/40 bg-white/15 backdrop-blur-md px-4 py-3 text-xs sm:text-sm font-mono font-bold text-white hover:bg-white/25 transition-colors whitespace-nowrap shrink-0 min-h-[44px]"
                 >
                   {copiedId === currentSlide.id ? (
                     <>
@@ -213,7 +213,7 @@ export function PromotionalBanner({
                     </>
                   ) : (
                     <>
-                      <Copy className="w-3.5 h-3.5 text-orange-300" />
+                      <Copy className="w-3.5 h-3.5 text-amber-300" />
                       <span>كود الخصم: {currentSlide.promoCode}</span>
                     </>
                   )}
@@ -228,7 +228,7 @@ export function PromotionalBanner({
                     setActiveIdx((prev) => (prev - 1 + slides.length) % slides.length);
                   }}
                   aria-label="الإعلان السابق"
-                  className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/15 text-white backdrop-blur-sm hover:bg-white/25 transition-colors"
+                  className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/20 text-white backdrop-blur-md hover:bg-white/30 transition-colors"
                 >
                   <ChevronRight className="w-5 h-5" />
                 </button>
@@ -239,7 +239,7 @@ export function PromotionalBanner({
                     setActiveIdx((prev) => (prev + 1) % slides.length);
                   }}
                   aria-label="الإعلان التالي"
-                  className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/15 text-white backdrop-blur-sm hover:bg-white/25 transition-colors"
+                  className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/20 text-white backdrop-blur-md hover:bg-white/30 transition-colors"
                 >
                   <ChevronLeft className="w-5 h-5" />
                 </button>
@@ -262,7 +262,7 @@ export function PromotionalBanner({
                       setActiveIdx(idx);
                     }}
                     className={`h-1.5 rounded-full transition-all duration-300 ${
-                      isSelected ? 'w-10 bg-[#E04F00]' : 'w-4 bg-white/35 hover:bg-white/60'
+                      isSelected ? 'w-10 bg-[#FF8A00]' : 'w-4 bg-white/40 hover:bg-white/70'
                     }`}
                   />
                 );
