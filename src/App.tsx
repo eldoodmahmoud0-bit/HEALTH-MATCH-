@@ -280,6 +280,17 @@ export default function App() {
     );
   };
 
+  const handleSetOrderStage = useCallback((orderId: string, stageIndex: number) => {
+    const clamped = Math.max(0, Math.min(3, stageIndex));
+    setDeliveryOrders((prev) =>
+      prev.map((order) =>
+        order.id === orderId && order.stageIndex !== clamped
+          ? { ...order, stageIndex: clamped }
+          : order
+      )
+    );
+  }, []);
+
   const handleAddReview = (review: CommunityReview) => {
     setReviews((prev) => [review, ...prev]);
     handlePointsEarned(25, `تقييم ${review.productName}`);
@@ -479,6 +490,7 @@ export default function App() {
 
         {activeTab === 'delivery' && (
           <DeliveryView
+            mapsApiKey={mapsApiKey}
             activeProfile={activeProfile}
             items={cart}
             selectedBranchName={selectedBranchName}
@@ -490,6 +502,7 @@ export default function App() {
             orders={deliveryOrders}
             onPlaceDeliveryOrder={handlePlaceDeliveryOrder}
             onAdvanceOrderStage={handleAdvanceOrderStage}
+            onSetOrderStage={handleSetOrderStage}
             onNavigate={(tab) => setActiveTab(tab)}
           />
         )}

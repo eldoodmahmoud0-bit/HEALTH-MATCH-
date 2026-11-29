@@ -21,9 +21,11 @@ import type {
   Product,
 } from '../types/healthMatch';
 import { playHapticFeedback } from '../utils/haptics';
+import { LiveDeliveryMap } from './LiveDeliveryMap';
 import { ProductStudioImage } from './ProductStudioImage';
 
 interface DeliveryViewProps {
+  mapsApiKey: string;
   activeProfile: FamilyProfile;
   items: CartItem[];
   selectedBranchName: string;
@@ -35,6 +37,7 @@ interface DeliveryViewProps {
   orders: DeliveryOrder[];
   onPlaceDeliveryOrder: (order: DeliveryOrder, pointsEarned: number) => void;
   onAdvanceOrderStage: (orderId: string) => void;
+  onSetOrderStage: (orderId: string, stageIndex: number) => void;
   onNavigate: (tab: AppTab) => void;
 }
 
@@ -57,6 +60,7 @@ const ALEX_COAST_AREAS = [
 ];
 
 export function DeliveryView({
+  mapsApiKey,
   activeProfile,
   items,
   selectedBranchName,
@@ -68,6 +72,7 @@ export function DeliveryView({
   orders,
   onPlaceDeliveryOrder,
   onAdvanceOrderStage,
+  onSetOrderStage,
   onNavigate,
 }: DeliveryViewProps) {
   const [fulfillmentType, setFulfillmentType] = useState<'delivery' | 'pickup'>('delivery');
@@ -80,9 +85,23 @@ export function DeliveryView({
   const [paymentMethod, setPaymentMethod] = useState<'cod' | 'card'>('cod');
   const [courierNotes, setCourierNotes] = useState('');
   const [justSubmittedId, setJustSubmittedId] = useState<string | null>(null);
+  const [trackedOrderId, setTrackedOrderId] = useState<string | null>(null);
+
+  const trackedOrder = useMemo(() => {
+    if (orders.length === 0) return null;
+    if (trackedOrderId) {
+      const found = orders.find((o) => o.id === trackedOrderId);
+      if (found) return found;
+    }
+    return orders[0];
+  }, [orders, trackedOrderId]);
 
   const branchInfo =
     BRANCH_SEEDS.find((b) => b.name === selectedBranchName) || BRANCH_SEEDS[0];
+
+  const trackedBranchSeed =
+    BRANCH_SEEDS.find((b) => b.name === (trackedOrder?.branchName || selectedBranchName)) ||
+    branchInfo;
 
   const subtotal = items.reduce(
     (sum, item) => sum + item.product.priceEgp * item.quantity,
@@ -153,6 +172,7 @@ export function DeliveryView({
 
     onPlaceDeliveryOrder(newOrder, earned);
     setJustSubmittedId(orderId);
+    setTrackedOrderId(orderId);
   };
 
   return (
@@ -646,18 +666,36 @@ export function DeliveryView({
         </div>
       </div>
 
-      {/* Section 2: Live Delivery Order Tracking */}
-      <section aria-label="تتبع طلبات الدليفري" className="space-y-4">
-        <div className="flex items-center justify-between gap-4">
+      {/* Section 2: Live Delivery Map & Real-Time Order Tracking */}
+      <section aria-label="تتبع طلبات الدليفري المباشرة والخريطة الحية" className="space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <PackageCheck className="w-5 h-5 text-[#E04F00]" />
             <h2 className="font-display text-xl font-bold text-neutral-900">
-              متابعة طلبات الدليفري المباشرة
+              خريطة التتبع الحية ومراحل توصيل المندوب
             </h2>
           </div>
           <span className="text-xs text-neutral-500 tabular-nums">
             {orders.length} {orders.length === 1 ? 'طلب' : 'طلبات'} مسجلة
           </span>
+        </div>
+
+        {/* Live Google Map Courier Tracker */}
+        <div className="rounded-2xl border border-neutral-200 bg-white p-4 sm:p-5 space-y-4">
+          <LiveDeliveryMap
+            mapsApiKey={mapsApiKey}
+            branchSeed={trackedBranchSeed}
+            customerArea={trackedOrder?.area || area}
+            customerAddress={
+              trackedOrder
+                ? trackedOrder.fulfillmentType === 'delivery'
+                  ? trackedOrder.address
+                  : undefined
+                : address
+            }
+            activeOrder={trackedOrder}
+            onSyncOrderStage={onSetOrderStage}
+          />
         </div>
 
         {orders.length === 0 ? (
@@ -667,17 +705,20 @@ export function DeliveryView({
               لا توجد طلبات دليفري قيد التنفيذ حالياً
             </p>
             <p className="text-xs text-neutral-500">
-              عند تأكيد طلبك من خانة الدليفري أو السلة الجانبية سيظهر شريط التتبع المباشر هنا.
+              عند تأكيد طلبك أعلاه، سيبدأ المندوب بالتحرك على الخريطة الحية من الفرع إلى موقعك مع تحديث المراحل تلقائياً.
             </p>
           </div>
         ) : (
           <div className="space-y-4">
             {orders.map((order) => {
               const isCompleted = order.stageIndex >= DELIVERY_STAGES.length - 1;
+              const isTracked = trackedOrder?.id === order.id;
               return (
                 <article
                   key={order.id}
-                  className="rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6 space-y-5"
+                  className={`rounded-2xl border bg-white p-5 sm:p-6 space-y-5 transition-colors ${
+                    isTracked ? 'border-[#E04F00] ring-1 ring-[#E04F00]/20' : 'border-neutral-200'
+                  }`}
                 >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-neutral-100 pb-4">
                     <div>
@@ -698,10 +739,26 @@ export function DeliveryView({
                       </p>
                     </div>
 
-                    <div className="flex items-center gap-3 shrink-0">
+                    <div className="flex flex-wrap items-center gap-2.5 shrink-0">
                       <span className="font-display text-base font-bold text-neutral-900 tabular-nums">
                         {order.totalEgp} ج.م
                       </span>
+                      {orders.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            playHapticFeedback('tap');
+                            setTrackedOrderId(order.id);
+                          }}
+                          className={`rounded-xl border px-3 py-2 text-xs font-semibold min-h-[38px] whitespace-nowrap ${
+                            isTracked
+                              ? 'border-[#E04F00] bg-[#E04F00] text-white'
+                              : 'border-neutral-300 bg-white text-neutral-700 hover:border-[#E04F00]'
+                          }`}
+                        >
+                          {isTracked ? 'يتم تتبعه على الخريطة' : 'عرض على الخريطة'}
+                        </button>
+                      )}
                       {!isCompleted && (
                         <button
                           type="button"
