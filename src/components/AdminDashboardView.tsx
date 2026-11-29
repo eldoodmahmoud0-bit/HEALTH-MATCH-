@@ -1,0 +1,756 @@
+import { useCallback, useEffect, useState } from 'react';
+import {
+  ArrowLeft,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  KeyRound,
+  LayoutDashboard,
+  Lock,
+  LogOut,
+  Megaphone,
+  Plus,
+  Trash2,
+} from 'lucide-react';
+import { ALLERGY_CATEGORIES, BRANDS_DIRECTORY } from '../data/catalog';
+import type {
+  AllergyKey,
+  AppTab,
+  SeasonalBannerSlide,
+} from '../types/healthMatch';
+import { playHapticFeedback } from '../utils/haptics';
+
+interface AdminDashboardViewProps {
+  adminToken: string | null;
+  onSetAdminToken: (token: string | null) => void;
+  onPromotionsUpdated: () => void;
+  onNavigate: (tab: AppTab) => void;
+}
+
+interface AdminStatusResponse {
+  configured: boolean;
+  envConfigured: boolean;
+  authenticated: boolean;
+}
+
+const CURATED_ASSET_IMAGES = [
+  {
+    label: 'مخبوزات وبدائل جلوتين وألبان',
+    url: '/src/assets/images/banner_safe_pantry_1795973251599.jpg',
+  },
+  {
+    label: 'باقة التوصيل والمنتجات العضوية',
+    url: '/src/assets/images/banner_wellness_delivery_1795973251952.jpg',
+  },
+  {
+    label: 'حليب الشوفان والبدائل النباتية',
+    url: '/src/assets/images/category_dairy_gluten_free_1795973252665.jpg',
+  },
+  {
+    label: 'زبدة البذور الخالية من المكسرات',
+    url: '/src/assets/images/category_nut_egg_free_1795973251972.jpg',
+  },
+  {
+    label: 'مستحضرات طبية للبشرة الحساسة',
+    url: '/src/assets/images/category_skin_hypoallergenic_1795973253272.jpg',
+  },
+  {
+    label: 'وجبات الكينوا الصحية',
+    url: '/src/assets/images/recipe_mediterranean_bowl_1795973254567.jpg',
+  },
+];
+
+export function AdminDashboardView({
+  adminToken,
+  onSetAdminToken,
+  onPromotionsUpdated,
+  onNavigate,
+}: AdminDashboardViewProps) {
+  const [status, setStatus] = useState<AdminStatusResponse | null>(null);
+  const [statusLoading, setStatusLoading] = useState(true);
+  const [passcodeInput, setPasscodeInput] = useState('');
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [authSubmitting, setAuthSubmitting] = useState(false);
+
+  const [promotions, setPromotions] = useState<SeasonalBannerSlide[]>([]);
+  const [loadingPromos, setLoadingPromos] = useState(false);
+
+  // Add Promotion Form State
+  const [selectedBrandId, setSelectedBrandId] = useState<string>(BRANDS_DIRECTORY[0].id);
+  const [customCompanyName, setCustomCompanyName] = useState('');
+  const [seasonLabel, setSeasonLabel] = useState('عرض موسمي حصري · خصم 20%');
+  const [headline, setHeadline] = useState('');
+  const [subtext, setSubtext] = useState('');
+  const [promoCode, setPromoCode] = useState('');
+  const [ctaLabel, setCtaLabel] = useState('تسوق العرض الآن');
+  const [targetTab, setTargetTab] = useState<AppTab>('home');
+  const [imageMode, setImageMode] = useState<'preset' | 'custom'>('preset');
+  const [selectedPresetImage, setSelectedPresetImage] = useState(CURATED_ASSET_IMAGES[0].url);
+  const [customImageUrl, setCustomImageUrl] = useState('');
+  const [safeAllergies, setSafeAllergies] = useState<AllergyKey[]>(['lactose', 'gluten']);
+  const [saving, setSaving] = useState(false);
+  const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  const fetchAdminStatus = useCallback(async (token: string | null) => {
+    setStatusLoading(true);
+    try {
+      const res = await fetch('/api/admin/status', {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      const data = (await res.json()) as AdminStatusResponse;
+      setStatus(data);
+      if (token && !data.authenticated) {
+        onSetAdminToken(null);
+      }
+    } catch {
+      setStatus({ configured: false, envConfigured: false, authenticated: false });
+    } finally {
+      setStatusLoading(false);
+    }
+  }, [onSetAdminToken]);
+
+  const fetchPromotions = useCallback(async (token: string) => {
+    setLoadingPromos(true);
+    try {
+      const res = await fetch('/api/promotions?all=1', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) throw new Error('تعذر تحميل العروض');
+      const data = (await res.json()) as { promotions?: SeasonalBannerSlide[] };
+      setPromotions(Array.isArray(data.promotions) ? data.promotions : []);
+    } catch {
+      setPromotions([]);
+    } finally {
+      setLoadingPromos(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchAdminStatus(adminToken);
+  }, [adminToken, fetchAdminStatus]);
+
+  useEffect(() => {
+    if (adminToken && status?.authenticated) {
+      fetchPromotions(adminToken);
+    }
+  }, [adminToken, status?.authenticated, fetchPromotions]);
+
+  const handleAuthSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!passcodeInput.trim()) return;
+    playHapticFeedback('tap');
+    setAuthError(null);
+    setAuthSubmitting(true);
+    const endpoint = status?.configured ? '/api/admin/login' : '/api/admin/claim';
+    try {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ passcode: passcodeInput.trim() }),
+      });
+      const data = (await res.json()) as { token?: string; error?: string };
+      if (!res.ok || !data.token) {
+        setAuthError(data.error || 'تعذر التحقق من رمز المرور.');
+        return;
+      }
+      playHapticFeedback('success');
+      onSetAdminToken(data.token);
+      setPasscodeInput('');
+      setStatus((prev) => ({
+        configured: true,
+        envConfigured: prev?.envConfigured || false,
+        authenticated: true,
+      }));
+    } catch {
+      setAuthError('حدث خطأ في الاتصال بالخادم.');
+    } finally {
+      setAuthSubmitting(false);
+    }
+  };
+
+  const toggleAllergy = (key: AllergyKey) => {
+    playHapticFeedback('tap');
+    setSafeAllergies((prev) =>
+      prev.includes(key) ? prev.filter((item) => item !== key) : [...prev, key]
+    );
+  };
+
+  const handleCreatePromotion = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!adminToken) return;
+    setFeedback(null);
+
+    const matchedBrand = BRANDS_DIRECTORY.find((b) => b.id === selectedBrandId);
+    const sponsorLabel =
+      selectedBrandId === 'custom'
+        ? customCompanyName.trim()
+        : matchedBrand
+          ? `عرض رسمي · ${matchedBrand.name}`
+          : '';
+
+    if (!sponsorLabel || !headline.trim() || !subtext.trim() || !promoCode.trim()) {
+      setFeedback({ type: 'err', text: 'يرجى استكمال اسم الشركة وعنوان العرض والوصف وكود الخصم.' });
+      return;
+    }
+
+    const image =
+      imageMode === 'custom' && customImageUrl.trim()
+        ? customImageUrl.trim()
+        : selectedPresetImage;
+
+    setSaving(true);
+    try {
+      const res = await fetch('/api/promotions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${adminToken}`,
+        },
+        body: JSON.stringify({
+          sponsorLabel,
+          seasonLabel: seasonLabel.trim() || 'عرض ترويجي حصري',
+          headline: headline.trim(),
+          subtext: subtext.trim(),
+          promoCode: promoCode.trim().toUpperCase(),
+          ctaLabel: ctaLabel.trim() || 'تسوق العرض الآن',
+          brandId: selectedBrandId === 'custom' ? 'all' : selectedBrandId,
+          targetTab,
+          safeForAllergies: safeAllergies,
+          image,
+          alt: headline.trim(),
+          active: true,
+        }),
+      });
+      const data = (await res.json()) as { promotion?: SeasonalBannerSlide; error?: string };
+      if (!res.ok || !data.promotion) {
+        if (res.status === 401) {
+          onSetAdminToken(null);
+        }
+        setFeedback({ type: 'err', text: data.error || 'تعذر حفظ العرض الترويجي.' });
+        return;
+      }
+
+      playHapticFeedback('success');
+      setPromotions((prev) => [data.promotion!, ...prev]);
+      setHeadline('');
+      setSubtext('');
+      setPromoCode('');
+      setCustomCompanyName('');
+      setFeedback({
+        type: 'ok',
+        text: 'تم نشر العرض الترويجي بنجاح وسيظهر فوراً في الصفحة الرئيسية.',
+      });
+      onPromotionsUpdated();
+    } catch {
+      setFeedback({ type: 'err', text: 'حدث خطأ أثناء الاتصال بالخادم.' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleToggleActive = async (promo: SeasonalBannerSlide) => {
+    if (!adminToken) return;
+    playHapticFeedback('tap');
+    const nextActive = promo.active === false;
+    try {
+      const res = await fetch(`/api/promotions/${promo.id}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${adminToken}`,
+        },
+        body: JSON.stringify({ active: nextActive }),
+      });
+      if (!res.ok) return;
+      const data = (await res.json()) as { promotion: SeasonalBannerSlide };
+      setPromotions((prev) => prev.map((item) => (item.id === promo.id ? data.promotion : item)));
+      onPromotionsUpdated();
+    } catch {
+      // Ignore transient network errors
+    }
+  };
+
+  const handleDeletePromotion = async (promoId: string) => {
+    if (!adminToken) return;
+    playHapticFeedback('tap');
+    try {
+      const res = await fetch(`/api/promotions/${promoId}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${adminToken}` },
+      });
+      if (!res.ok) return;
+      setPromotions((prev) => prev.filter((item) => item.id !== promoId));
+      onPromotionsUpdated();
+    } catch {
+      // Ignore transient network errors
+    }
+  };
+
+  if (statusLoading) {
+    return (
+      <div className="rounded-3xl border border-neutral-200 bg-white p-10 text-center text-sm text-neutral-600">
+        جاري التحقق من صلاحية لوحة تحكم الإدارة...
+      </div>
+    );
+  }
+
+  if (!adminToken || !status?.authenticated) {
+    const isClaimSetup = !status?.configured;
+    return (
+      <div className="mx-auto max-w-lg py-6 space-y-6">
+        <div className="rounded-3xl border border-neutral-200 bg-white p-6 md:p-8 shadow-xs space-y-6">
+          <div className="flex items-start gap-3">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FFF7F2] text-[#E04F00] shrink-0">
+              {isClaimSetup ? <KeyRound className="w-6 h-6" /> : <Lock className="w-6 h-6" />}
+            </div>
+            <div>
+              <h1 className="font-display text-xl md:text-2xl font-bold text-neutral-900">
+                {isClaimSetup ? 'إعداد رمز مرور الإدارة لأول مرة' : 'تسجيل دخول لوحة تحكم الإدارة'}
+              </h1>
+              <p className="text-xs sm:text-sm text-neutral-600 mt-1 leading-relaxed">
+                {isClaimSetup
+                  ? 'عيّن رمز مرور خاصاً بالإدارة لحماية إضافة وتعديل العروض الترويجية للشركات.'
+                  : 'أدخل رمز مرور الإدارة لإضافة عروض ترويجية جديدة وإدارة الإعلانات المعروضة في الصفحة الرئيسية.'}
+              </p>
+            </div>
+          </div>
+
+          <form onSubmit={handleAuthSubmit} className="space-y-4">
+            <div>
+              <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
+                رمز مرور الإدارة (6 أحرف على الأقل)
+              </label>
+              <input
+                type="password"
+                required
+                minLength={6}
+                value={passcodeInput}
+                onChange={(e) => setPasscodeInput(e.target.value)}
+                placeholder="أدخل رمز المرور..."
+                className="w-full rounded-xl border border-neutral-300 bg-white px-4 py-3 text-sm text-neutral-900 focus:border-[#E04F00] focus:outline-none min-h-[46px]"
+              />
+            </div>
+
+            {authError && (
+              <p className="text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-xl px-3.5 py-2.5">
+                {authError}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={authSubmitting}
+              className="w-full rounded-xl bg-[#E04F00] py-3 text-sm font-bold text-white hover:bg-[#C44400] transition-colors min-h-[46px] disabled:opacity-60"
+            >
+              {authSubmitting
+                ? 'جاري التحقق...'
+                : isClaimSetup
+                  ? 'حفظ رمز المرور والدخول للوحة الإدارة'
+                  : 'دخول للوحة التحكم'}
+            </button>
+          </form>
+
+          {!status?.envConfigured && (
+            <p className="text-xs text-neutral-500 border-t border-neutral-100 pt-4 leading-relaxed">
+              ملاحظة للأمان: يُنصح أيضاً بتعيين المتغير <span className="font-mono">ADMIN_PASSCODE</span> في إعدادات الأسرار قبل مشاركة التطبيق أو نشره.
+            </p>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  const activeCount = promotions.filter((p) => p.active !== false).length;
+
+  return (
+    <div className="space-y-10 pb-16">
+      {/* Header */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-neutral-200 pb-6">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2 text-xs font-bold text-[#E04F00]">
+            <LayoutDashboard className="w-4 h-4" />
+            <span>لوحة تحكم الإدارة · إدارة الإعلانات والشركات</span>
+          </div>
+          <h1 className="font-display text-2xl md:text-3xl font-bold text-neutral-900">
+            إضافة وإدارة العروض الترويجية للشركات
+          </h1>
+          <p className="text-sm text-neutral-600">
+            أي عرض يتم نشره أو تحديثه هنا يظهر بشكل ديناميكي ومباشر في شريط العروض الترويجية بالصفحة الرئيسية.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              playHapticFeedback('tap');
+              onNavigate('home');
+            }}
+            className="inline-flex items-center gap-2 rounded-xl bg-[#E04F00] px-4 py-2.5 text-xs sm:text-sm font-bold text-white hover:bg-[#C44400] transition-colors min-h-[44px]"
+          >
+            <span>معاينة في الصفحة الرئيسية</span>
+            <ArrowLeft className="w-4 h-4" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              playHapticFeedback('tap');
+              onSetAdminToken(null);
+            }}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-300 bg-white px-4 py-2.5 text-xs sm:text-sm font-semibold text-neutral-700 hover:border-red-400 hover:text-red-700 min-h-[44px]"
+          >
+            <LogOut className="w-4 h-4" />
+            <span>تسجيل خروج</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Summary Stats */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="rounded-2xl border border-neutral-200 bg-white p-5">
+          <p className="text-xs text-neutral-500">العروض النشطة في الرئيسية</p>
+          <p className="font-display text-3xl font-bold text-[#E04F00] tabular-nums mt-1">
+            {activeCount}
+          </p>
+        </div>
+        <div className="rounded-2xl border border-neutral-200 bg-white p-5">
+          <p className="text-xs text-neutral-500">إجمالي العروض المسجلة</p>
+          <p className="font-display text-3xl font-bold text-neutral-900 tabular-nums mt-1">
+            {promotions.length}
+          </p>
+        </div>
+        <div className="rounded-2xl border border-neutral-200 bg-white p-5">
+          <p className="text-xs text-neutral-500">الشركات الشريكة المعتمدة</p>
+          <p className="font-display text-3xl font-bold text-neutral-900 tabular-nums mt-1">
+            {BRANDS_DIRECTORY.length}
+          </p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        {/* Form: Add Company Promotional Offer */}
+        <form
+          onSubmit={handleCreatePromotion}
+          className="lg:col-span-6 rounded-3xl border border-neutral-200 bg-white p-6 md:p-8 space-y-5 shadow-xs"
+        >
+          <div className="flex items-center gap-2 border-b border-neutral-100 pb-4">
+            <Megaphone className="w-5 h-5 text-[#E04F00]" />
+            <h2 className="font-display text-lg font-bold text-neutral-900">
+              إضافة عرض ترويجي جديد لشركة
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
+                الشركة المعلنة
+              </label>
+              <select
+                value={selectedBrandId}
+                onChange={(e) => setSelectedBrandId(e.target.value)}
+                className="w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm min-h-[44px]"
+              >
+                {BRANDS_DIRECTORY.map((brand) => (
+                  <option key={brand.id} value={brand.id}>
+                    {brand.name}
+                  </option>
+                ))}
+                <option value="custom">شركة أخرى (اسم مخصص)</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
+                كود الخصم الترويجي
+              </label>
+              <input
+                type="text"
+                required
+                value={promoCode}
+                onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
+                placeholder="مثال: WINTER25"
+                className="w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm font-mono uppercase min-h-[44px]"
+              />
+            </div>
+          </div>
+
+          {selectedBrandId === 'custom' && (
+            <div>
+              <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
+                اسم الشركة المخصص
+              </label>
+              <input
+                type="text"
+                required
+                value={customCompanyName}
+                onChange={(e) => setCustomCompanyName(e.target.value)}
+                placeholder="مثال: شركة النيل للأغذية الصحية"
+                className="w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm min-h-[44px]"
+              />
+            </div>
+          )}
+
+          <div>
+            <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
+              وسم الموسم / نسبة الخصم
+            </label>
+            <input
+              type="text"
+              value={seasonLabel}
+              onChange={(e) => setSeasonLabel(e.target.value)}
+              placeholder="مثال: عروض الشتاء · خصم 25%"
+              className="w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm min-h-[44px]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
+              العنوان الرئيسي للبنر
+            </label>
+            <input
+              type="text"
+              required
+              value={headline}
+              onChange={(e) => setHeadline(e.target.value)}
+              placeholder="مثال: خصم 25% على جميع منتجات بيوديرما للبشرة الحساسة"
+              className="w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm min-h-[44px]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
+              وصف العرض وتفاصيله
+            </label>
+            <textarea
+              required
+              rows={3}
+              value={subtext}
+              onChange={(e) => setSubtext(e.target.value)}
+              placeholder="اكتب تفاصيل العرض والشروط وميزة التوصيل السريع من الفروع..."
+              className="w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm leading-relaxed"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
+                نص زر الإجراء
+              </label>
+              <input
+                type="text"
+                value={ctaLabel}
+                onChange={(e) => setCtaLabel(e.target.value)}
+                placeholder="تسوق العرض الآن"
+                className="w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm min-h-[44px]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
+                وجهة الزر عند الضغط
+              </label>
+              <select
+                value={targetTab}
+                onChange={(e) => setTargetTab(e.target.value as AppTab)}
+                className="w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm min-h-[44px]"
+              >
+                <option value="home">تصفية منتجات الشركة بالرئيسية</option>
+                <option value="branches">خريطة الفروع السبعة</option>
+                <option value="scanner">الماسح الضوئي للمكونات</option>
+                <option value="wellness">ركن الصحة والوصفات</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Image Selection */}
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-semibold text-neutral-700">صورة البنر الإعلاني</label>
+              <div className="flex items-center gap-2 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setImageMode('preset')}
+                  className={`font-semibold ${
+                    imageMode === 'preset' ? 'text-[#E04F00] underline' : 'text-neutral-500'
+                  }`}
+                >
+                  صور المعرض المعتمدة
+                </button>
+                <span className="text-neutral-300">|</span>
+                <button
+                  type="button"
+                  onClick={() => setImageMode('custom')}
+                  className={`font-semibold ${
+                    imageMode === 'custom' ? 'text-[#E04F00] underline' : 'text-neutral-500'
+                  }`}
+                >
+                  رابط صورة HTTPS
+                </button>
+              </div>
+            </div>
+
+            {imageMode === 'preset' ? (
+              <div className="grid grid-cols-3 gap-2.5">
+                {CURATED_ASSET_IMAGES.map((img) => {
+                  const selected = selectedPresetImage === img.url;
+                  return (
+                    <button
+                      key={img.url}
+                      type="button"
+                      onClick={() => {
+                        playHapticFeedback('tap');
+                        setSelectedPresetImage(img.url);
+                      }}
+                      className={`rounded-xl overflow-hidden border text-right transition-all ${
+                        selected
+                          ? 'border-[#E04F00] ring-2 ring-[#E04F00]/25'
+                          : 'border-neutral-200 hover:border-neutral-300'
+                      }`}
+                    >
+                      <img
+                        src={img.url}
+                        alt={img.label}
+                        className="w-full h-16 object-cover"
+                      />
+                      <span className="block p-1.5 text-[10px] font-medium text-neutral-700 truncate">
+                        {img.label}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <input
+                type="url"
+                value={customImageUrl}
+                onChange={(e) => setCustomImageUrl(e.target.value)}
+                placeholder="https://example.com/banner.jpg"
+                className="w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm font-mono min-h-[44px]"
+              />
+            )}
+          </div>
+
+          {/* Safe Allergies Tags */}
+          <div className="space-y-2">
+            <label className="block text-xs font-semibold text-neutral-700">
+              آمن لملفات الحساسية التالية
+            </label>
+            <div className="flex flex-wrap gap-2">
+              {ALLERGY_CATEGORIES.map((cat) => {
+                const active = safeAllergies.includes(cat.id);
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => toggleAllergy(cat.id)}
+                    className={`inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-semibold min-h-[36px] ${
+                      active
+                        ? 'bg-[#E04F00] text-white'
+                        : 'border border-neutral-300 bg-white text-neutral-700'
+                    }`}
+                  >
+                    {active && <CheckCircle2 className="w-3.5 h-3.5" />}
+                    <span>{cat.shortLabel}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {feedback && (
+            <div
+              className={`rounded-xl px-4 py-3 text-xs font-semibold ${
+                feedback.type === 'ok'
+                  ? 'bg-emerald-50 border border-emerald-200 text-emerald-800'
+                  : 'bg-red-50 border border-red-200 text-red-800'
+              }`}
+            >
+              {feedback.text}
+            </div>
+          )}
+
+          <button
+            type="submit"
+            disabled={saving}
+            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#E04F00] py-3.5 text-sm font-bold text-white hover:bg-[#C44400] transition-colors min-h-[48px] disabled:opacity-60"
+          >
+            <Plus className="w-4 h-4" />
+            <span>{saving ? 'جاري النشر...' : 'نشر العرض في الصفحة الرئيسية'}</span>
+          </button>
+        </form>
+
+        {/* Active & Stored Promotions List */}
+        <div className="lg:col-span-6 space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="font-display text-lg font-bold text-neutral-900">
+              العروض الترويجية المحفوظة ({promotions.length})
+            </h2>
+            {loadingPromos && (
+              <span className="text-xs text-neutral-500">جاري التحديث...</span>
+            )}
+          </div>
+
+          <div className="space-y-3">
+            {promotions.map((promo) => {
+              const isActive = promo.active !== false;
+              return (
+                <article
+                  key={promo.id}
+                  className={`rounded-2xl border p-4 bg-white flex flex-col sm:flex-row gap-4 justify-between ${
+                    isActive ? 'border-neutral-200' : 'border-neutral-200 bg-neutral-50 opacity-75'
+                  }`}
+                >
+                  <div className="flex gap-3.5 min-w-0 flex-1">
+                    <img
+                      src={promo.image}
+                      alt={promo.alt}
+                      className="w-20 h-20 rounded-xl object-cover shrink-0 bg-neutral-100"
+                    />
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        <span className="font-bold text-[#E04F00]">{promo.sponsorLabel}</span>
+                        <span className="text-neutral-300">·</span>
+                        <span className={isActive ? 'text-emerald-700 font-semibold' : 'text-neutral-500'}>
+                          {isActive ? 'نشط في الرئيسية' : 'متوقف مؤقتاً'}
+                        </span>
+                      </div>
+                      <h3 className="font-display text-sm font-bold text-neutral-900 line-clamp-2">
+                        {promo.headline}
+                      </h3>
+                      <p className="text-xs text-neutral-600 font-mono">
+                        كود: {promo.promoCode} · {promo.seasonLabel}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex sm:flex-col items-center justify-end gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => handleToggleActive(promo)}
+                      aria-label={isActive ? 'إيقاف العرض مؤقتاً' : 'تفعيل العرض'}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-300 bg-white px-3 py-2 text-xs font-semibold text-neutral-700 hover:border-[#E04F00] min-h-[38px]"
+                    >
+                      {isActive ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                      <span>{isActive ? 'إخفاء' : 'تفعيل'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleDeletePromotion(promo.id)}
+                      aria-label={`حذف عرض ${promo.headline}`}
+                      className="inline-flex items-center gap-1 rounded-xl border border-neutral-200 px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 min-h-[38px]"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>حذف</span>
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

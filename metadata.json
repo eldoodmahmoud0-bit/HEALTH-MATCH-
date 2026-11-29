@@ -1,0 +1,6 @@
+{
+  "name": "HEALTH MATCH",
+  "description": "Allergy-safe grocery, skincare, and wellness companion with AI ingredient scanning, Alexandria & North Coast branch locator, and 15260 express delivery.",
+  "requestFramePermissions": ["camera", "geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

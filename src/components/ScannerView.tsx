@@ -1,0 +1,789 @@
+import { useEffect, useRef, useState } from 'react';
+import {
+  AlertTriangle,
+  Barcode,
+  Camera,
+  CheckCircle2,
+  Loader2,
+  ScanLine,
+  ShieldAlert,
+  ShieldCheck,
+  Upload,
+  X,
+} from 'lucide-react';
+import { PRODUCTS_CATALOG, formatAllergyLabel } from '../data/catalog';
+import type { FamilyProfile, Product, ScanResult } from '../types/healthMatch';
+import {
+  computeEmergencyBarcode,
+  findEmergencyProfileByCode,
+} from '../utils/emergencyBarcode';
+import { playHapticFeedback } from '../utils/haptics';
+import { ProductStudioImage } from './ProductStudioImage';
+
+interface ScannerViewProps {
+  activeProfile: FamilyProfile;
+  profiles?: FamilyProfile[];
+  initialProductToScan: Product | null;
+  onClearInitialProduct: () => void;
+  initialBarcodeToScan?: string | null;
+  onClearInitialBarcode?: () => void;
+  onPointsEarned: (points: number, reason: string) => void;
+  onAddToCart: (product: Product) => void;
+}
+
+type ScanMode = 'barcode' | 'ocr';
+
+export function ScannerView({
+  activeProfile,
+  profiles,
+  initialProductToScan,
+  onClearInitialProduct,
+  initialBarcodeToScan,
+  onClearInitialBarcode,
+  onPointsEarned,
+  onAddToCart,
+}: ScannerViewProps) {
+  const [mode, setMode] = useState<ScanMode>('ocr');
+  const [barcodeInput, setBarcodeInput] = useState('');
+  const [ingredientsText, setIngredientsText] = useState('');
+  const [previewImage, setPreviewImage] = useState<string | null>(null);
+  const [cameraActive, setCameraActive] = useState(false);
+  const [cameraError, setCameraError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<ScanResult | null>(null);
+
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const barcodeLoopRef = useRef<number | null>(null);
+
+  const stopCamera = () => {
+    if (barcodeLoopRef.current) {
+      window.clearInterval(barcodeLoopRef.current);
+      barcodeLoopRef.current = null;
+    }
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+    setCameraActive(false);
+  };
+
+  useEffect(() => {
+    return () => {
+      stopCamera();
+    };
+  }, []);
+
+  const handleEmergencyBarcodeLookup = (code: string): boolean => {
+    const decoded = findEmergencyProfileByCode(
+      code,
+      profiles && profiles.length > 0 ? profiles : [activeProfile]
+    );
+    if (!decoded) return false;
+
+    const allergenNames = decoded.allergies.map(formatAllergyLabel);
+    const hasAllergies = decoded.allergies.length > 0;
+    const ownerName = decoded.profile ? decoded.profile.name : 'بطاقة طوارئ طبية';
+
+    setError(null);
+    setLoading(false);
+    setResult({
+      productName: decoded.profile
+        ? `بطاقة طوارئ الحساسية: ${decoded.profile.name}`
+        : 'بطاقة طوارئ طبية للحساسية (EAN-13)',
+      brand: `HEALTH MATCH · Emergency Barcode ${decoded.ean13}`,
+      alertLevel: hasAllergies ? 'red' : 'safe',
+      alertHeadline: hasAllergies
+        ? `تنبيه طوارئ حرج — مسببات الحساسية المؤكدة لـ ${ownerName}: ${allergenNames.join('، ')}`
+        : `ملف ${ownerName} سليم — لا توجد حساسيات مسجلة في هذا الباركود الطبي`,
+      detectedIngredients: allergenNames,
+      matchedAllergens: decoded.allergies.map((key) => ({
+        allergen: formatAllergyLabel(key),
+        severity: 'red' as const,
+        ingredientSource: 'الباركود الطبي لبطاقة الطوارئ',
+        explanation:
+          'مسبب حساسية مؤكد مسجل في بطاقة الطوارئ. يجب التجنب التام ومنع التلوث المتبادل.',
+      })),
+      benefits: [
+        'قراءة فورية ومعتمدة لملف الحساسية من باركود الطوارئ (EAN-13)',
+        'تساعد المسعفين والصيدليات والمطاعم على تجنب أي مكونات خطرة فوراً',
+        'في الحالات الحرجة: الإسعاف المصري 123 · الخط الساخن 15260',
+      ],
+      summary: decoded.profile
+        ? `العضو: ${decoded.profile.name} (${decoded.profile.age} سنة · ${decoded.profile.gender}). ${
+            decoded.profile.emergencyNote ||
+            'يرجى الالتزام التام ببروتوكول الطوارئ وعدم تقديم أي أغذية تحتوي على المسببات المذكورة.'
+          }`
+        : `تم فك تشفير باركود الطوارئ الطبية (${decoded.ean13}) بنجاح وعرض الحساسيات المسجلة.`,
+    });
+    playHapticFeedback(hasAllergies ? 'alert' : 'success');
+    return true;
+  };
+
+  useEffect(() => {
+    if (initialProductToScan) {
+      setMode('barcode');
+      setBarcodeInput(initialProductToScan.barcode);
+      void runScan({
+        mode: 'barcode',
+        barcode: initialProductToScan.barcode,
+        productHint: {
+          name: initialProductToScan.name,
+          brand: initialProductToScan.brandName,
+          ingredients: initialProductToScan.ingredients,
+        },
+      });
+      onClearInitialProduct();
+    }
+  }, [initialProductToScan]);
+
+  useEffect(() => {
+    if (initialBarcodeToScan) {
+      setMode('barcode');
+      setBarcodeInput(initialBarcodeToScan);
+      if (!handleEmergencyBarcodeLookup(initialBarcodeToScan)) {
+        const matched = PRODUCTS_CATALOG.find((p) => p.barcode === initialBarcodeToScan);
+        void runScan({
+          mode: 'barcode',
+          barcode: initialBarcodeToScan,
+          productHint: matched
+            ? {
+                name: matched.name,
+                brand: matched.brandName,
+                ingredients: matched.ingredients,
+              }
+            : undefined,
+        });
+      }
+      onClearInitialBarcode?.();
+    }
+  }, [initialBarcodeToScan]);
+
+  const startCamera = async () => {
+    playHapticFeedback('tap');
+    setCameraError(null);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'environment' },
+        audio: false,
+      });
+      streamRef.current = stream;
+      setCameraActive(true);
+      window.setTimeout(() => {
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          void videoRef.current.play();
+        }
+      }, 60);
+
+      if (mode === 'barcode' && 'BarcodeDetector' in window) {
+        const DetectorCtor = (
+          window as unknown as {
+            BarcodeDetector: new (opts: { formats: string[] }) => {
+              detect: (source: HTMLVideoElement) => Promise<Array<{ rawValue: string }>>;
+            };
+          }
+        ).BarcodeDetector;
+        const detector = new DetectorCtor({
+          formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'],
+        });
+        barcodeLoopRef.current = window.setInterval(async () => {
+          if (!videoRef.current || videoRef.current.readyState < 2) return;
+          try {
+            const codes = await detector.detect(videoRef.current);
+            if (codes.length > 0 && codes[0].rawValue) {
+              const code = codes[0].rawValue;
+              setBarcodeInput(code);
+              stopCamera();
+              if (handleEmergencyBarcodeLookup(code)) {
+                return;
+              }
+              const matched = PRODUCTS_CATALOG.find((p) => p.barcode === code);
+              await runScan({
+                mode: 'barcode',
+                barcode: code,
+                productHint: matched
+                  ? {
+                      name: matched.name,
+                      brand: matched.brandName,
+                      ingredients: matched.ingredients,
+                    }
+                  : undefined,
+              });
+            }
+          } catch {
+            // Continue polling
+          }
+        }, 500);
+      }
+    } catch {
+      setCameraError(
+        'تعذر الوصول إلى الكاميرا. يمكنك رفع صورة ملصق المكونات أو إدخال الباركود يدوياً بالأسفل.'
+      );
+      setCameraActive(false);
+    }
+  };
+
+  const capturePhotoFromCamera = async () => {
+    if (!videoRef.current) return;
+    playHapticFeedback('tap');
+    const video = videoRef.current;
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth || 1280;
+    canvas.height = video.videoHeight || 720;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+    setPreviewImage(dataUrl);
+    stopCamera();
+    await runScan({
+      mode: 'ocr',
+      imageBase64: dataUrl,
+      mimeType: 'image/jpeg',
+    });
+  };
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    playHapticFeedback('tap');
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const dataUrl = String(reader.result || '');
+      setPreviewImage(dataUrl);
+      await runScan({
+        mode: 'ocr',
+        imageBase64: dataUrl,
+        mimeType: file.type || 'image/jpeg',
+      });
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const runScan = async (payload: {
+    mode: ScanMode | 'text';
+    imageBase64?: string;
+    mimeType?: string;
+    ingredientsText?: string;
+    barcode?: string;
+    productHint?: {
+      name: string;
+      brand: string;
+      ingredients: string[];
+    };
+  }) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/scan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...payload,
+          profile: {
+            name: activeProfile.name,
+            age: activeProfile.age,
+            gender: activeProfile.gender,
+            allergies: activeProfile.allergies,
+          },
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'تعذر تحليل ملصق المنتج.');
+      }
+      const normalized: ScanResult = {
+        productName: data.productName || 'المنتج المفحوص',
+        brand: data.brand || 'تحليل الملصق',
+        alertLevel:
+          data.alertLevel === 'red' || data.alertLevel === 'orange' ? data.alertLevel : 'safe',
+        alertHeadline: data.alertHeadline || 'اكتمل فحص المكونات',
+        detectedIngredients: Array.isArray(data.detectedIngredients) ? data.detectedIngredients : [],
+        matchedAllergens: Array.isArray(data.matchedAllergens) ? data.matchedAllergens : [],
+        benefits: Array.isArray(data.benefits) ? data.benefits : [],
+        summary: data.summary || '',
+      };
+      setResult(normalized);
+      playHapticFeedback(normalized.alertLevel === 'safe' ? 'success' : 'alert');
+      onPointsEarned(15, `فحص منتج: ${normalized.productName}`);
+    } catch (err) {
+      playHapticFeedback('alert');
+      setError(err instanceof Error ? err.message : 'تعذر فحص المنتج في الوقت الحالي.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleBarcodeSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const code = barcodeInput.trim();
+    if (!code) return;
+    playHapticFeedback('tap');
+    if (handleEmergencyBarcodeLookup(code)) {
+      return;
+    }
+    const matched = PRODUCTS_CATALOG.find((p) => p.barcode === code);
+    void runScan({
+      mode: 'barcode',
+      barcode: code,
+      productHint: matched
+        ? {
+            name: matched.name,
+            brand: matched.brandName,
+            ingredients: matched.ingredients,
+          }
+        : undefined,
+    });
+  };
+
+  const handleIngredientTextSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const text = ingredientsText.trim();
+    if (!text) return;
+    playHapticFeedback('tap');
+    void runScan({
+      mode: 'text',
+      ingredientsText: text,
+    });
+  };
+
+  const matchedCatalogProduct = result
+    ? PRODUCTS_CATALOG.find(
+        (p) =>
+          p.barcode === barcodeInput.trim() ||
+          p.name.toLowerCase() === result.productName.toLowerCase()
+      )
+    : undefined;
+
+  return (
+    <div className="space-y-8 pb-16">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-neutral-200 pb-6">
+        <div>
+          <h1 className="font-display text-2xl md:text-3xl font-bold text-neutral-900">
+            الماسح الشامل (الباركود + كاميرا المكونات OCR)
+          </h1>
+          <p className="text-sm text-neutral-600 mt-1">
+            يتم الفحص لملف <span className="font-bold text-neutral-900">{activeProfile.name}</span>{' '}
+            {activeProfile.allergies.length > 0
+              ? `(${activeProfile.allergies.map(formatAllergyLabel).join('، ')})`
+              : '(فحص عام لجميع مسببات الحساسية)'}
+          </p>
+        </div>
+
+        <div className="inline-flex items-center gap-1 rounded-xl bg-neutral-100 p-1 self-start">
+          <button
+            type="button"
+            onClick={() => {
+              playHapticFeedback('tap');
+              stopCamera();
+              setMode('ocr');
+            }}
+            className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors min-h-[40px] whitespace-nowrap ${
+              mode === 'ocr'
+                ? 'bg-white text-[#E04F00] shadow-sm'
+                : 'text-neutral-600 hover:text-neutral-900'
+            }`}
+          >
+            <Camera className="w-4 h-4" />
+            <span>كاميرا المكونات OCR</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              playHapticFeedback('tap');
+              stopCamera();
+              setMode('barcode');
+            }}
+            className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors min-h-[40px] whitespace-nowrap ${
+              mode === 'barcode'
+                ? 'bg-white text-[#E04F00] shadow-sm'
+                : 'text-neutral-600 hover:text-neutral-900'
+            }`}
+          >
+            <Barcode className="w-4 h-4" />
+            <span>ماسح الباركود</span>
+          </button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        {/* Input / Camera Surface */}
+        <div className="lg:col-span-6 space-y-6">
+          <div className="rounded-2xl border border-neutral-200 bg-white p-6 space-y-5">
+            {cameraActive ? (
+              <div className="space-y-4">
+                <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-neutral-950">
+                  <video
+                    ref={videoRef}
+                    playsInline
+                    muted
+                    className="h-full w-full object-cover"
+                  />
+                  <div className="pointer-events-none absolute inset-6 border-2 border-[#E04F00]/80 rounded-xl" />
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  {mode === 'ocr' && (
+                    <button
+                      type="button"
+                      onClick={capturePhotoFromCamera}
+                      className="inline-flex items-center gap-2 rounded-xl bg-[#E04F00] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#C44400] min-h-[44px]"
+                    >
+                      <ScanLine className="w-4 h-4" />
+                      <span>التقاط الصورة وتحليل المكونات</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playHapticFeedback('tap');
+                      stopCamera();
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-300 px-4 py-2.5 text-sm font-semibold text-neutral-700 hover:bg-neutral-50 min-h-[44px]"
+                  >
+                    <X className="w-4 h-4" />
+                    <span>إغلاق الكاميرا</span>
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {previewImage && mode === 'ocr' ? (
+                  <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl border border-neutral-200 bg-neutral-50">
+                    <img
+                      src={previewImage}
+                      alt="صورة ملصق المكونات"
+                      className="h-full w-full object-contain"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setPreviewImage(null)}
+                      aria-label="حذف الصورة"
+                      className="absolute top-3 left-3 flex h-9 w-9 items-center justify-center rounded-lg bg-black/70 text-white hover:bg-black"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                ) : (
+                  <div className="rounded-xl border border-dashed border-neutral-300 bg-[#FFF7F2]/60 p-8 text-center space-y-3">
+                    {mode === 'ocr' ? (
+                      <Camera className="w-9 h-9 text-[#E04F00] mx-auto" />
+                    ) : (
+                      <Barcode className="w-9 h-9 text-[#E04F00] mx-auto" />
+                    )}
+                    <h2 className="font-display text-lg font-bold text-neutral-900">
+                      {mode === 'ocr'
+                        ? 'صوّر أو ارفع صورة مكونات المنتج'
+                        : 'امسح باركود المنتج (EAN / UPC)'}
+                    </h2>
+                    <p className="text-xs text-neutral-600 max-w-sm mx-auto leading-relaxed">
+                      {mode === 'ocr'
+                        ? 'يقرأ الذكاء الاصطناعي المكونات بالعربية والإنجليزية ويكشف فوراً وجود اللاكتوز أو الجلوتين أو المكسرات أو مهيجات البشرة.'
+                        : 'وجّه الكاميرا نحو الباركود أو اختر أحد المنتجات التجريبية بالأسفل لاختبار التنبيهات البرتقالية والحمراء.'}
+                    </p>
+                  </div>
+                )}
+
+                {cameraError && (
+                  <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+                    {cameraError}
+                  </p>
+                )}
+
+                <div className="flex flex-wrap gap-3">
+                  <button
+                    type="button"
+                    onClick={startCamera}
+                    className="inline-flex items-center gap-2 rounded-xl bg-[#E04F00] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#C44400] transition-colors min-h-[44px]"
+                  >
+                    <Camera className="w-4 h-4" />
+                    <span>{mode === 'ocr' ? 'فتح كاميرا المكونات' : 'فتح كاميرا الباركود'}</span>
+                  </button>
+
+                  {mode === 'ocr' && (
+                    <label className="inline-flex items-center gap-2 rounded-xl border border-neutral-300 bg-white px-5 py-2.5 text-sm font-semibold text-neutral-800 hover:border-[#E04F00] cursor-pointer transition-colors min-h-[44px]">
+                      <Upload className="w-4 h-4 text-[#E04F00]" />
+                      <span>رفع صورة من الجهاز</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        capture="environment"
+                        onChange={handleFileUpload}
+                        className="sr-only"
+                      />
+                    </label>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {mode === 'barcode' ? (
+              <div className="border-t border-neutral-200 pt-5 space-y-4">
+                <form onSubmit={handleBarcodeSubmit} className="flex gap-2">
+                  <input
+                    type="text"
+                    value={barcodeInput}
+                    onChange={(e) => setBarcodeInput(e.target.value)}
+                    placeholder="أدخل رقم الباركود (مثال: 6221048009999)"
+                    className="flex-1 rounded-xl border border-neutral-300 bg-white px-4 py-2.5 text-sm font-mono tabular-nums focus:border-[#E04F00] focus:outline-none min-h-[44px]"
+                  />
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="rounded-xl bg-neutral-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-neutral-800 disabled:opacity-50 min-h-[44px] whitespace-nowrap"
+                  >
+                    فحص الباركود
+                  </button>
+                </form>
+
+                <div className="space-y-2.5">
+                  <p className="text-xs font-semibold text-neutral-600">
+                    باركودات سريعة للتجربة (منتجات + كرت الطوارئ)
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const info = computeEmergencyBarcode(activeProfile);
+                      setBarcodeInput(info.ean13);
+                      handleEmergencyBarcodeLookup(info.ean13);
+                    }}
+                    className="w-full text-right rounded-xl border border-red-200 bg-red-50/70 px-3.5 py-2.5 hover:border-red-400 hover:bg-red-50 transition-colors"
+                  >
+                    <div className="text-xs font-bold text-red-900">
+                      قراءة باركود كرت الطوارئ لـ {activeProfile.name}
+                    </div>
+                    <div className="font-mono text-[11px] text-red-700 tabular-nums mt-0.5">
+                      {computeEmergencyBarcode(activeProfile).ean13} · {computeEmergencyBarcode(activeProfile).medicalId}
+                    </div>
+                  </button>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {PRODUCTS_CATALOG.slice(0, 4).concat(PRODUCTS_CATALOG[7]).map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          playHapticFeedback('tap');
+                          setBarcodeInput(item.barcode);
+                          void runScan({
+                            mode: 'barcode',
+                            barcode: item.barcode,
+                            productHint: {
+                              name: item.name,
+                              brand: item.brandName,
+                              ingredients: item.ingredients,
+                            },
+                          });
+                        }}
+                        className="text-right rounded-xl border border-neutral-200 px-3.5 py-2.5 hover:border-[#E04F00] hover:bg-[#FFF7F2] transition-colors"
+                      >
+                        <div className="text-xs font-semibold text-neutral-900 truncate">
+                          {item.name}
+                        </div>
+                        <div className="font-mono text-[11px] text-neutral-500 tabular-nums mt-0.5">
+                          {item.barcode}
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <form
+                onSubmit={handleIngredientTextSubmit}
+                className="border-t border-neutral-200 pt-5 space-y-3"
+              >
+                <label className="block text-xs font-semibold text-neutral-700">
+                  أو الصق نص المكونات للتحليل الفوري
+                </label>
+                <textarea
+                  rows={3}
+                  value={ingredientsText}
+                  onChange={(e) => setIngredientsText(e.target.value)}
+                  placeholder="مثال: دقيق قمح، شرش اللبن (حليب)، ليسيثين الصويا، بندق محمص، عطور..."
+                  className="w-full rounded-xl border border-neutral-300 bg-white px-4 py-3 text-sm text-neutral-900 focus:border-[#E04F00] focus:outline-none"
+                />
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playHapticFeedback('tap');
+                      setIngredientsText(
+                        'شوفان معتمد خالٍ من الجلوتين، ماء، زيت دوار الشمس، ملح بحري. قد يحتوي على آثار من المكسرات.'
+                      );
+                    }}
+                    className="text-xs font-bold text-[#E04F00] hover:underline"
+                  >
+                    تجربة نص مكونات نموذجي
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={loading || !ingredientsText.trim()}
+                    className="rounded-xl bg-neutral-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-neutral-800 disabled:opacity-50 min-h-[44px]"
+                  >
+                    تحليل المكونات
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+
+        {/* Output: Benefits + Orange/Red Alerts */}
+        <div className="lg:col-span-6">
+          <div className="rounded-2xl border border-neutral-200 bg-white p-6 space-y-6">
+            {loading ? (
+              <div className="py-16 flex flex-col items-center justify-center text-center space-y-3">
+                <Loader2 className="w-8 h-8 text-[#E04F00] animate-spin" />
+                <p className="font-display text-base font-bold text-neutral-900">
+                  جارٍ فحص المكونات ومطابقة الحساسية بالذكاء الاصطناعي...
+                </p>
+                <p className="text-xs text-neutral-500">
+                  مطابقة تلقائية مع ملف {activeProfile.name}
+                </p>
+              </div>
+            ) : error ? (
+              <div className="rounded-xl border border-red-200 bg-red-50 p-5 space-y-2">
+                <div className="flex items-center gap-2 text-sm font-bold text-red-800">
+                  <ShieldAlert className="w-5 h-5" />
+                  <span>تعذر إتمام الفحص</span>
+                </div>
+                <p className="text-sm text-red-700">{error}</p>
+              </div>
+            ) : !result ? (
+              <div className="py-14 text-center space-y-2">
+                <ScanLine className="w-8 h-8 text-neutral-300 mx-auto" />
+                <h3 className="font-display text-lg font-bold text-neutral-900">
+                  جاهز للفحص الفوري
+                </h3>
+                <p className="text-sm text-neutral-500 max-w-sm mx-auto">
+                  امسح باركود أي منتج أو صوّر قائمة المكونات للحصول على الفوائد الصحية وتنبيهات الخطر البرتقالية والحمراء.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-6">
+                {result.alertLevel === 'red' ? (
+                  <div className="rounded-2xl border border-red-300 bg-red-50 p-5 space-y-2">
+                    <div className="flex items-center gap-2 text-sm font-bold text-red-800">
+                      <ShieldAlert className="w-5 h-5 shrink-0" />
+                      <span>تنبيه أحمر حرج — يحتوي على مسبب حساسية مؤكد</span>
+                    </div>
+                    <p className="text-sm font-medium text-red-900">{result.alertHeadline}</p>
+                  </div>
+                ) : result.alertLevel === 'orange' ? (
+                  <div className="rounded-2xl border border-orange-300 bg-orange-50 p-5 space-y-2">
+                    <div className="flex items-center gap-2 text-sm font-bold text-[#C44400]">
+                      <AlertTriangle className="w-5 h-5 shrink-0" />
+                      <span>تنبيه برتقالي — احتمال آثار أو تلوث متبادل</span>
+                    </div>
+                    <p className="text-sm font-medium text-orange-950">{result.alertHeadline}</p>
+                  </div>
+                ) : (
+                  <div className="rounded-2xl border border-emerald-300 bg-emerald-50 p-5 space-y-2">
+                    <div className="flex items-center gap-2 text-sm font-bold text-emerald-800">
+                      <ShieldCheck className="w-5 h-5 shrink-0" />
+                      <span>آمن ومطابق — خالٍ من الحساسيات المحددة في ملفك</span>
+                    </div>
+                    <p className="text-sm font-medium text-emerald-950">{result.alertHeadline}</p>
+                  </div>
+                )}
+
+                <div>
+                  <p className="text-xs text-neutral-500">{result.brand}</p>
+                  <h3 className="font-display text-2xl font-bold text-neutral-900 mt-0.5">
+                    {result.productName}
+                  </h3>
+                  <p className="text-sm text-neutral-600 mt-2 leading-relaxed">{result.summary}</p>
+                </div>
+
+                {result.matchedAllergens.length > 0 && (
+                  <div className="space-y-2.5">
+                    <h4 className="font-display text-sm font-bold text-neutral-900">
+                      تفاصيل تحذيرات الحساسية
+                    </h4>
+                    <div className="space-y-2">
+                      {result.matchedAllergens.map((item, idx) => (
+                        <div
+                          key={`${item.allergen}-${idx}`}
+                          className={`rounded-xl border p-3.5 text-sm ${
+                            item.severity === 'red'
+                              ? 'border-red-200 bg-red-50/60 text-red-900'
+                              : 'border-orange-200 bg-orange-50/70 text-orange-950'
+                          }`}
+                        >
+                          <div className="font-bold">
+                            {item.severity === 'red' ? 'تنبيه أحمر' : 'تنبيه برتقالي'} · {item.allergen}{' '}
+                            <span className="font-normal text-xs">
+                              (المصدر: {item.ingredientSource})
+                            </span>
+                          </div>
+                          <p className="text-xs mt-1 opacity-90">{item.explanation}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {result.benefits.length > 0 && (
+                  <div className="space-y-2.5">
+                    <h4 className="font-display text-sm font-bold text-neutral-900">
+                      الفوائد الصحية والغذائية
+                    </h4>
+                    <ul className="space-y-2">
+                      {result.benefits.map((benefit, idx) => (
+                        <li key={idx} className="flex items-start gap-2 text-sm text-neutral-700">
+                          <CheckCircle2 className="w-4 h-4 text-[#E04F00] shrink-0 mt-0.5" />
+                          <span>{benefit}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {result.detectedIngredients.length > 0 && (
+                  <div className="space-y-2 border-t border-neutral-100 pt-4">
+                    <h4 className="font-display text-sm font-bold text-neutral-900">
+                      المكونات المستخرجة
+                    </h4>
+                    <p className="text-xs text-neutral-600 leading-relaxed">
+                      {result.detectedIngredients.join(' · ')}
+                    </p>
+                  </div>
+                )}
+
+                {matchedCatalogProduct && matchedCatalogProduct.availableBranches.length > 0 && (
+                  <div className="border-t border-neutral-100 pt-4 flex items-center justify-between gap-4">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <ProductStudioImage product={matchedCatalogProduct} variant="thumb" />
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-neutral-900 truncate">
+                          {matchedCatalogProduct.brandName}
+                        </p>
+                        <span className="text-xs text-neutral-600 block">
+                          متوفر في {matchedCatalogProduct.availableBranches.length} فروع ·{' '}
+                          <strong className="text-neutral-900 tabular-nums">
+                            {matchedCatalogProduct.priceEgp} ج.م
+                          </strong>
+                        </span>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playHapticFeedback('success');
+                        onAddToCart(matchedCatalogProduct);
+                      }}
+                      className="rounded-xl bg-[#E04F00] px-4 py-2 text-xs font-bold text-white hover:bg-[#C44400] min-h-[40px] whitespace-nowrap shrink-0"
+                    >
+                      اطلب من الفرع الآن
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

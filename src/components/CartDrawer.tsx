@@ -1,0 +1,387 @@
+import { useState } from 'react';
+import {
+  CheckCircle2,
+  MapPin,
+  Minus,
+  Phone,
+  Plus,
+  ShoppingBag,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { BRANCH_SEEDS } from '../data/catalog';
+import type { CartItem, LoyaltyReward } from '../types/healthMatch';
+import { playHapticFeedback } from '../utils/haptics';
+import { ProductStudioImage } from './ProductStudioImage';
+
+interface CartDrawerProps {
+  open: boolean;
+  onClose: () => void;
+  items: CartItem[];
+  selectedBranchName: string;
+  onChangeBranch: (name: string) => void;
+  onUpdateQty: (productId: string, delta: number) => void;
+  onRemoveItem: (productId: string) => void;
+  activeReward: LoyaltyReward | null;
+  onOrderConfirmed: (orderId: string, pointsEarned: number) => void;
+}
+
+export function CartDrawer({
+  open,
+  onClose,
+  items,
+  selectedBranchName,
+  onChangeBranch,
+  onUpdateQty,
+  onRemoveItem,
+  activeReward,
+  onOrderConfirmed,
+}: CartDrawerProps) {
+  const [fulfillmentType, setFulfillmentType] = useState<'delivery' | 'pickup'>('delivery');
+  const [customerName, setCustomerName] = useState('');
+  const [customerPhone, setCustomerPhone] = useState('');
+  const [deliveryAddress, setDeliveryAddress] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState<'cod' | 'card'>('cod');
+  const [confirmedOrder, setConfirmedOrder] = useState<{
+    orderId: string;
+    branch: string;
+    totalEgp: number;
+    eta: string;
+  } | null>(null);
+
+  if (!open) return null;
+
+  const subtotal = items.reduce((sum, item) => sum + item.product.priceEgp * item.quantity, 0);
+  const deliveryFee = fulfillmentType === 'pickup' || subtotal >= 500 || subtotal === 0 ? 0 : 45;
+  const discount = activeReward ? Math.min(activeReward.discountEgp, subtotal + deliveryFee) : 0;
+  const total = Math.max(0, subtotal + deliveryFee - discount);
+  const branchInfo = BRANCH_SEEDS.find((b) => b.name === selectedBranchName) || BRANCH_SEEDS[0];
+
+  const handleCheckout = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (items.length === 0) return;
+    playHapticFeedback('success');
+    const orderId = `HM-${Math.floor(1000 + Math.random() * 9000)}`;
+    const earned = Math.max(20, Math.round(total / 10));
+    setConfirmedOrder({
+      orderId,
+      branch: selectedBranchName,
+      totalEgp: total,
+      eta: fulfillmentType === 'pickup' ? 'جاهز خلال 15 دقيقة' : branchInfo.deliveryEta,
+    });
+    onOrderConfirmed(orderId, earned);
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex justify-end bg-black/45 backdrop-blur-xs"
+      role="dialog"
+      aria-modal="true"
+      aria-label="الطلب المباشر والتوصيل من الفرع"
+    >
+      <div className="relative w-full max-w-md bg-white h-full flex flex-col shadow-2xl">
+        {/* Header */}
+        <div className="flex items-center justify-between border-b border-neutral-200 px-6 py-4">
+          <div className="flex items-center gap-2.5">
+            <ShoppingBag className="w-5 h-5 text-[#E04F00]" />
+            <h2 className="font-display text-lg font-bold text-neutral-900">
+              طلب مباشر من الفرع · 15260
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              playHapticFeedback('tap');
+              setConfirmedOrder(null);
+              onClose();
+            }}
+            aria-label="إغلاق سلة الطلب"
+            className="flex h-10 w-10 items-center justify-center rounded-xl text-neutral-500 hover:bg-neutral-100"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Body */}
+        <div className="flex-1 overflow-y-auto p-6 space-y-6">
+          {confirmedOrder ? (
+            <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-6 space-y-4">
+              <div className="flex items-center gap-2 text-emerald-800 font-display text-lg font-bold">
+                <CheckCircle2 className="w-6 h-6" />
+                <span>تم تأكيد الطلب #{confirmedOrder.orderId}</span>
+              </div>
+              <p className="text-sm text-emerald-950">
+                يتم تجهيز طلبك وإرساله مباشرة من فرع <strong>HEALTH MATCH {confirmedOrder.branch}</strong>.
+              </p>
+              <div className="border-t border-emerald-200 pt-3 text-xs text-emerald-900 space-y-1 tabular-nums">
+                <div>الوقت المتوقع: {confirmedOrder.eta}</div>
+                <div>الإجمالي المطلوب: {confirmedOrder.totalEgp} ج.م</div>
+              </div>
+              <div className="flex items-center justify-between gap-3 pt-2">
+                <a
+                  href="tel:15260"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-white border border-emerald-300 px-4 py-2 text-xs font-mono font-semibold text-emerald-900"
+                >
+                  <Phone className="w-3.5 h-3.5" />
+                  <span>الخط الساخن 15260</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfirmedOrder(null);
+                    onClose();
+                  }}
+                  className="rounded-xl bg-[#E04F00] px-4 py-2 text-xs font-semibold text-white"
+                >
+                  تم
+                </button>
+              </div>
+            </div>
+          ) : (
+            <>
+              {/* Hotline Banner */}
+              <div className="rounded-2xl bg-[#FFF7F2] border border-orange-200 p-4 flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-xs font-semibold text-[#E04F00]">الخط الساخن للتوصيل السريع</p>
+                  <p className="text-xs text-neutral-600 mt-0.5">
+                    اتصل الآن لبدائل الحساسية الفورية والاستفسارات
+                  </p>
+                </div>
+                <a
+                  href="tel:15260"
+                  onClick={() => playHapticFeedback('tap')}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#E04F00] px-4 py-2 text-xs font-mono font-bold text-white hover:bg-[#C44400] shrink-0 min-h-[40px]"
+                >
+                  <Phone className="w-3.5 h-3.5" />
+                  <span>15260</span>
+                </a>
+              </div>
+
+              {/* Branch Selector */}
+              <div className="space-y-2">
+                <label className="flex items-center gap-1.5 text-xs font-semibold text-neutral-700">
+                  <MapPin className="w-3.5 h-3.5 text-[#E04F00]" />
+                  <span>فرع التجهيز والتوصيل</span>
+                </label>
+                <select
+                  value={selectedBranchName}
+                  onChange={(e) => {
+                    playHapticFeedback('tap');
+                    onChangeBranch(e.target.value);
+                  }}
+                  className="w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm font-medium text-neutral-900 min-h-[44px]"
+                >
+                  {BRANCH_SEEDS.map((b) => (
+                    <option key={b.id} value={b.name}>
+                      {b.name} ({b.region} · {b.deliveryEta})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Delivery vs Pickup */}
+              <div className="grid grid-cols-2 gap-2 rounded-xl bg-neutral-100 p-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    playHapticFeedback('tap');
+                    setFulfillmentType('delivery');
+                  }}
+                  className={`rounded-lg py-2 text-xs font-semibold transition-colors min-h-[38px] ${
+                    fulfillmentType === 'delivery'
+                      ? 'bg-white text-[#E04F00] shadow-xs'
+                      : 'text-neutral-600'
+                  }`}
+                >
+                  توصيل للمنزل
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    playHapticFeedback('tap');
+                    setFulfillmentType('pickup');
+                  }}
+                  className={`rounded-lg py-2 text-xs font-semibold transition-colors min-h-[38px] ${
+                    fulfillmentType === 'pickup'
+                      ? 'bg-white text-[#E04F00] shadow-xs'
+                      : 'text-neutral-600'
+                  }`}
+                >
+                  استلام من الفرع (مجاناً)
+                </button>
+              </div>
+
+              {/* Cart Items */}
+              {items.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-neutral-300 p-8 text-center space-y-2">
+                  <ShoppingBag className="w-7 h-7 text-neutral-300 mx-auto" />
+                  <p className="text-sm font-medium text-neutral-700">سلة الطلب فارغة</p>
+                  <p className="text-xs text-neutral-500">
+                    أضف المنتجات الآمنة المعتمدة من الصفحة الرئيسية أو قسم الوصفات.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {items.map((item) => (
+                    <div
+                      key={item.product.id}
+                      className="flex items-center justify-between gap-3 rounded-xl border border-neutral-200 p-3.5"
+                    >
+                      <div className="flex items-center gap-3 min-w-0 flex-1">
+                        <ProductStudioImage product={item.product} variant="thumb" />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-semibold text-neutral-900 truncate">
+                            {item.product.name}
+                          </p>
+                          <p className="text-xs text-neutral-500 tabular-nums">
+                            {item.product.priceEgp} ج.م · {item.product.unit}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            playHapticFeedback('tap');
+                            onUpdateQty(item.product.id, -1);
+                          }}
+                          aria-label="إنقاص الكمية"
+                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-neutral-300 text-neutral-700"
+                        >
+                          <Minus className="w-3.5 h-3.5" />
+                        </button>
+                        <span className="w-6 text-center text-xs font-semibold tabular-nums">
+                          {item.quantity}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            playHapticFeedback('tap');
+                            onUpdateQty(item.product.id, 1);
+                          }}
+                          aria-label="زيادة الكمية"
+                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-neutral-300 text-neutral-700"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            playHapticFeedback('tap');
+                            onRemoveItem(item.product.id);
+                          }}
+                          aria-label="حذف المنتج"
+                          className="flex h-8 w-8 items-center justify-center rounded-lg text-neutral-400 hover:text-red-600"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Checkout Form */}
+              {items.length > 0 && (
+                <form id="branch-checkout-form" onSubmit={handleCheckout} className="space-y-3 pt-2">
+                  <p className="text-xs font-semibold text-neutral-700">بيانات العميل والتوصيل</p>
+                  <input
+                    type="text"
+                    required
+                    value={customerName}
+                    onChange={(e) => setCustomerName(e.target.value)}
+                    placeholder="الاسم الكامل"
+                    className="w-full rounded-xl border border-neutral-300 px-3.5 py-2.5 text-sm min-h-[42px]"
+                  />
+                  <input
+                    type="tel"
+                    required
+                    value={customerPhone}
+                    onChange={(e) => setCustomerPhone(e.target.value)}
+                    placeholder="رقم الموبايل (مثال: 010...)"
+                    className="w-full rounded-xl border border-neutral-300 px-3.5 py-2.5 text-sm tabular-nums min-h-[42px]"
+                  />
+                  {fulfillmentType === 'delivery' && (
+                    <input
+                      type="text"
+                      required
+                      value={deliveryAddress}
+                      onChange={(e) => setDeliveryAddress(e.target.value)}
+                      placeholder={`الشارع ورقم العقار بالقرب من ${selectedBranchName}`}
+                      className="w-full rounded-xl border border-neutral-300 px-3.5 py-2.5 text-sm min-h-[42px]"
+                    />
+                  )}
+                  <div className="grid grid-cols-2 gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playHapticFeedback('tap');
+                        setPaymentMethod('cod');
+                      }}
+                      className={`rounded-xl border py-2 text-xs font-semibold min-h-[40px] ${
+                        paymentMethod === 'cod'
+                          ? 'border-[#E04F00] bg-[#FFF7F2] text-[#E04F00]'
+                          : 'border-neutral-300 text-neutral-700'
+                      }`}
+                    >
+                      الدفع عند الاستلام
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playHapticFeedback('tap');
+                        setPaymentMethod('card');
+                      }}
+                      className={`rounded-xl border py-2 text-xs font-semibold min-h-[40px] ${
+                        paymentMethod === 'card'
+                          ? 'border-[#E04F00] bg-[#FFF7F2] text-[#E04F00]'
+                          : 'border-neutral-300 text-neutral-700'
+                      }`}
+                    >
+                      بالبطاقة عند الاستلام
+                    </button>
+                  </div>
+                </form>
+              )}
+            </>
+          )}
+        </div>
+
+        {/* Footer Totals */}
+        {!confirmedOrder && items.length > 0 && (
+          <div className="border-t border-neutral-200 bg-neutral-50 p-6 space-y-3">
+            <div className="space-y-1 text-xs text-neutral-600 tabular-nums">
+              <div className="flex justify-between">
+                <span>المجموع الفرعي</span>
+                <span>{subtotal} ج.م</span>
+              </div>
+              <div className="flex justify-between">
+                <span>التوصيل ({selectedBranchName})</span>
+                <span>{deliveryFee === 0 ? 'مجاني' : `${deliveryFee} ج.م`}</span>
+              </div>
+              {discount > 0 && (
+                <div className="flex justify-between text-[#E04F00] font-semibold">
+                  <span>خصم النقاط ({activeReward?.title})</span>
+                  <span>-{discount} ج.م</span>
+                </div>
+              )}
+              <div className="flex justify-between text-sm font-bold text-neutral-900 pt-1.5 border-t border-neutral-200">
+                <span>الإجمالي (توصيل مجاني ≥ 500 ج.م)</span>
+                <span>{total} ج.م</span>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              form="branch-checkout-form"
+              className="w-full rounded-xl bg-[#E04F00] py-3 text-sm font-semibold text-white hover:bg-[#C44400] transition-colors min-h-[46px]"
+            >
+              تأكيد الطلب المباشر · {total} ج.م
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

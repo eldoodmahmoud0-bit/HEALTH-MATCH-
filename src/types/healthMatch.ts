@@ -1,0 +1,168 @@
+export type AllergyKey =
+  | 'lactose'
+  | 'gluten'
+  | 'nuts'
+  | 'seafood'
+  | 'soy'
+  | 'eggs'
+  | 'skin_allergies';
+
+export type GenderOption = 'أنثى' | 'ذكر' | 'أفضل عدم التحديد';
+
+export interface FamilyProfile {
+  id: string;
+  name: string;
+  age: string;
+  gender: GenderOption;
+  relation: string;
+  allergies: AllergyKey[];
+  emergencyNote?: string;
+}
+
+export interface AllergyCategory {
+  id: AllergyKey;
+  label: string;
+  shortLabel: string;
+  description: string;
+  image?: string;
+  avoidKeywords: string[];
+  accentTint: string;
+}
+
+export interface PartnerAd {
+  id: string;
+  companyName: string;
+  sponsorTag: string;
+  headline: string;
+  offerText: string;
+  promoCode: string;
+  brandId: string;
+  targetAllergies: AllergyKey[];
+  image: string;
+  ctaText: string;
+}
+
+export interface SeasonalBannerSlide {
+  id: string;
+  sponsorLabel: string;
+  seasonLabel: string;
+  headline: string;
+  subtext: string;
+  promoCode: string;
+  ctaLabel: string;
+  brandId: string;
+  targetTab: AppTab;
+  safeForAllergies: AllergyKey[];
+  image: string;
+  alt: string;
+  active?: boolean;
+  createdAt?: string;
+}
+
+
+export interface Product {
+  id: string;
+  barcode: string;
+  name: string;
+  brandId: string;
+  brandName: string;
+  category: AllergyKey | 'all';
+  priceEgp: number;
+  unit: string;
+  freeFrom: AllergyKey[];
+  contains: AllergyKey[];
+  mayContain?: AllergyKey[];
+  ingredients: string[];
+  benefits: string[];
+  image?: string;
+  availableBranches: string[];
+  isEgyptian?: boolean;
+}
+
+export interface Brand {
+  id: string;
+  name: string;
+  origin: string;
+  specialty: string;
+  certifications: AllergyKey[];
+  rating: number;
+  reviewCount: number;
+  isEgyptian?: boolean;
+}
+
+export interface SafeRecipe {
+  id: string;
+  title: string;
+  prepMinutes: number;
+  servings: number;
+  freeFrom: AllergyKey[];
+  contains: AllergyKey[];
+  image?: string;
+  summary: string;
+  ingredients: string[];
+  steps: string[];
+  linkedProductIds: string[];
+}
+
+export interface BranchSeed {
+  id: string;
+  name: string;
+  region: 'الإسكندرية' | 'الساحل الشمالي';
+  searchQuery: string;
+  deliveryEta: string;
+  services: string[];
+}
+
+export interface ResolvedBranch extends BranchSeed {
+  placeId?: string;
+  formattedAddress: string;
+  location: { lat: number; lng: number } | null;
+  rating?: number;
+  isOpenNow?: boolean;
+  loading: boolean;
+  error?: string;
+}
+
+export interface CommunityReview {
+  id: string;
+  authorName: string;
+  brandName: string;
+  productName: string;
+  allergies: AllergyKey[];
+  rating: number;
+  comment: string;
+  dateLabel: string;
+  verifiedPurchase: boolean;
+}
+
+export interface ScanResult {
+  productName: string;
+  brand: string;
+  alertLevel: 'red' | 'orange' | 'safe';
+  alertHeadline: string;
+  detectedIngredients: string[];
+  matchedAllergens: Array<{
+    allergen: string;
+    ingredientSource: string;
+    severity: 'red' | 'orange';
+    explanation: string;
+  }>;
+  benefits: string[];
+  summary: string;
+}
+
+export interface CartItem {
+  product: Product;
+  quantity: number;
+}
+
+export interface LoyaltyReward {
+  id: string;
+  title: string;
+  pointsCost: number;
+  discountEgp: number;
+  description: string;
+}
+
+export type AppTab = 'home' | 'scanner' | 'branches' | 'wellness' | 'profile' | 'admin';
+
