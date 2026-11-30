@@ -34,6 +34,7 @@ interface OnboardingViewProps {
   initialProfile: FamilyProfile;
   onComplete: (profile: FamilyProfile) => void;
   onSkip?: () => void;
+  onOpenAdmin?: () => void;
 }
 
 const GENDERS: GenderOption[] = ['أنثى', 'ذكر', 'أفضل عدم التحديد'];
@@ -60,7 +61,7 @@ function getAllergyIcon(key: AllergyKey) {
   }
 }
 
-export function OnboardingView({ initialProfile, onComplete, onSkip }: OnboardingViewProps) {
+export function OnboardingView({ initialProfile, onComplete, onSkip, onOpenAdmin }: OnboardingViewProps) {
   const [name, setName] = useState(initialProfile.name === 'مريم عادل' ? '' : initialProfile.name);
   const [age, setAge] = useState(initialProfile.age || '');
   const [gender, setGender] = useState<GenderOption>(initialProfile.gender || 'أنثى');
@@ -140,7 +141,7 @@ export function OnboardingView({ initialProfile, onComplete, onSkip }: Onboardin
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             <a
               href="tel:15260"
               className="hidden sm:inline-flex items-center gap-1.5 text-xs font-mono font-bold text-[#FF5E1A] hover:underline"
@@ -148,6 +149,19 @@ export function OnboardingView({ initialProfile, onComplete, onSkip }: Onboardin
               <Phone className="w-3.5 h-3.5" />
               <span>15260</span>
             </a>
+            {onOpenAdmin && (
+              <button
+                type="button"
+                onClick={() => {
+                  playHapticFeedback('tap');
+                  onOpenAdmin();
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#0F4C5C]/25 bg-[#F0FDFA] px-3 sm:px-3.5 py-2 text-xs font-extrabold text-[#0F4C5C] hover:border-[#0F4C5C] hover:bg-[#CCFBF1] transition-colors min-h-[40px]"
+              >
+                <Lock className="w-3.5 h-3.5 text-[#0F4C5C]" />
+                <span>إدارة المالك</span>
+              </button>
+            )}
             {onSkip && (
               <button
                 type="button"
@@ -155,7 +169,7 @@ export function OnboardingView({ initialProfile, onComplete, onSkip }: Onboardin
                   playHapticFeedback('tap');
                   onSkip();
                 }}
-                className="rounded-xl border border-orange-200/80 bg-white px-4 py-2 text-xs sm:text-sm font-bold text-[#0F4C5C] hover:border-[#FF5E1A] hover:text-[#FF5E1A] transition-colors min-h-[40px]"
+                className="rounded-xl border border-orange-200/80 bg-white px-3 sm:px-4 py-2 text-xs sm:text-sm font-bold text-[#0F4C5C] hover:border-[#FF5E1A] hover:text-[#FF5E1A] transition-colors min-h-[40px]"
               >
                 تخطي والبدء كضيف
               </button>

@@ -67,6 +67,8 @@ const ADMIN_AUTH_FILE = path.resolve(DATA_DIR, 'admin-auth.json');
 const VAPID_FILE = path.resolve(DATA_DIR, 'vapid.json');
 const PUSH_SUBS_FILE = path.resolve(DATA_DIR, 'push-subscriptions.json');
 const NOTIFICATIONS_FILE = path.resolve(DATA_DIR, 'notifications.json');
+const REGISTRATIONS_FILE = path.resolve(DATA_DIR, 'registrations.json');
+const ORDERS_FILE = path.resolve(DATA_DIR, 'orders.json');
 const AD_AUDIO_DIR = path.resolve(DATA_DIR, 'ad-audio');
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 
@@ -1253,11 +1255,12 @@ interface ProductErrorReport {
   createdAt: string;
 }
 
-const REPORTS_FILE = path.join(DATA_DIR, 'reports.json');
+const REPORTS_FILE = path.resolve(DATA_DIR, 'reports.json');
 
 function readReportsStore(): ProductErrorReport[] {
   try {
     ensureDataDir();
+    assertInsideDataDir(REPORTS_FILE);
     if (!fs.existsSync(REPORTS_FILE)) return [];
     const parsed = JSON.parse(fs.readFileSync(REPORTS_FILE, 'utf8'));
     return Array.isArray(parsed) ? (parsed as ProductErrorReport[]) : [];
@@ -1296,6 +1299,7 @@ app.post('/api/reports', (req, res) => {
     const existing = readReportsStore();
     existing.unshift(report);
     ensureDataDir();
+    assertInsideDataDir(REPORTS_FILE);
     fs.writeFileSync(REPORTS_FILE, JSON.stringify(existing.slice(0, 200), null, 2), 'utf8');
   } catch {
     // Allow non-blocking response even if filesystem write fails
@@ -1306,6 +1310,233 @@ app.post('/api/reports', (req, res) => {
 
 app.get('/api/reports', requireAdmin, (_req, res) => {
   res.json({ reports: readReportsStore() });
+});
+
+// ---- Registered Users & Orders Persistence (Visible in Owner Admin Portal) ----
+interface StoredRegistration {
+  id: string;
+  name: string;
+  phone?: string;
+  age: string;
+  gender: string;
+  relation: string;
+  governorate?: string;
+  preferredBranch?: string;
+  allergies: string[];
+  emergencyNote?: string;
+  loyaltyId?: string;
+  medicalId?: string;
+  points: number;
+  registeredAt: string;
+  updatedAt: string;
+}
+
+interface StoredOrder {
+  id: string;
+  createdAt: string;
+  branchName: string;
+  fulfillmentType: 'delivery' | 'pickup';
+  customerName: string;
+  customerPhone: string;
+  area: string;
+  address: string;
+  landmark?: string;
+  deliverySlot: 'instant' | 'scheduled';
+  paymentMethod: 'cod' | 'card';
+  notes?: string;
+  itemsCount: number;
+  itemsSummary: string[];
+  subtotalEgp: number;
+  deliveryFeeEgp: number;
+  discountEgp: number;
+  totalEgp: number;
+  eta: string;
+  stageIndex: number;
+}
+
+function readRegistrationsStore(): StoredRegistration[] {
+  try {
+    ensureDataDir();
+    assertInsideDataDir(REGISTRATIONS_FILE);
+    if (!fs.existsSync(REGISTRATIONS_FILE)) return [];
+    const parsed = JSON.parse(fs.readFileSync(REGISTRATIONS_FILE, 'utf8'));
+    return Array.isArray(parsed) ? (parsed as StoredRegistration[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeRegistrationsStore(items: StoredRegistration[]) {
+  ensureDataDir();
+  assertInsideDataDir(REGISTRATIONS_FILE);
+  fs.writeFileSync(REGISTRATIONS_FILE, JSON.stringify(items.slice(0, 500), null, 2), 'utf8');
+}
+
+function readOrdersStore(): StoredOrder[] {
+  try {
+    ensureDataDir();
+    assertInsideDataDir(ORDERS_FILE);
+    if (!fs.existsSync(ORDERS_FILE)) return [];
+    const parsed = JSON.parse(fs.readFileSync(ORDERS_FILE, 'utf8'));
+    return Array.isArray(parsed) ? (parsed as StoredOrder[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeOrdersStore(items: StoredOrder[]) {
+  ensureDataDir();
+  assertInsideDataDir(ORDERS_FILE);
+  fs.writeFileSync(ORDERS_FILE, JSON.stringify(items.slice(0, 500), null, 2), 'utf8');
+}
+
+app.post('/api/registrations', (req, res) => {
+  const body = (req.body || {}) as Record<string, unknown>;
+  const id = typeof body.id === 'string' && body.id.trim()
+    ? body.id.trim().slice(0, 80)
+    : `usr-${crypto.randomUUID().slice(0, 10)}`;
+  const name = typeof body.name === 'string' ? body.name.trim().slice(0, 120) : '';
+  if (!name) {
+    res.status(400).json({ error: 'الاسم مطلوب للتسجيل.' });
+    return;
+  }
+
+  const allergies = Array.isArray(body.allergies)
+    ? body.allergies.filter((a): a is string => typeof a === 'string' && VALID_ALLERGY_KEYS.has(a))
+    : [];
+  const points =
+    typeof body.points === 'number' && Number.isFinite(body.points)
+      ? Math.max(0, Math.min(1000000, Math.round(body.points)))
+      : 0;
+  const nowIso = new Date().toISOString();
+
+  const existing = readRegistrationsStore();
+  const prev = existing.find((item) => item.id === id);
+
+  const record: StoredRegistration = {
+    id,
+    name,
+    phone: typeof body.phone === 'string' && body.phone.trim() ? body.phone.trim().slice(0, 32) : undefined,
+    age: typeof body.age === 'string' && body.age.trim() ? body.age.trim().slice(0, 12) : '28',
+    gender: typeof body.gender === 'string' && body.gender.trim() ? body.gender.trim().slice(0, 30) : 'غير محدد',
+    relation: typeof body.relation === 'string' && body.relation.trim() ? body.relation.trim().slice(0, 40) : 'العضو الرئيسي',
+    governorate: typeof body.governorate === 'string' && body.governorate.trim() ? body.governorate.trim().slice(0, 50) : undefined,
+    preferredBranch: typeof body.preferredBranch === 'string' && body.preferredBranch.trim() ? body.preferredBranch.trim().slice(0, 60) : undefined,
+    allergies,
+    emergencyNote: typeof body.emergencyNote === 'string' && body.emergencyNote.trim() ? body.emergencyNote.trim().slice(0, 240) : undefined,
+    loyaltyId: typeof body.loyaltyId === 'string' && body.loyaltyId.trim() ? body.loyaltyId.trim().slice(0, 40) : undefined,
+    medicalId: typeof body.medicalId === 'string' && body.medicalId.trim() ? body.medicalId.trim().slice(0, 40) : undefined,
+    points,
+    registeredAt: prev?.registeredAt || nowIso,
+    updatedAt: nowIso,
+  };
+
+  const next = [record, ...existing.filter((item) => item.id !== id)];
+  writeRegistrationsStore(next);
+  res.status(201).json({ ok: true, registration: record });
+});
+
+app.post('/api/orders', (req, res) => {
+  const body = (req.body || {}) as Record<string, unknown>;
+  const id = typeof body.id === 'string' && body.id.trim()
+    ? body.id.trim().slice(0, 50)
+    : `HM-${Date.now().toString(36).toUpperCase()}`;
+  const customerName = typeof body.customerName === 'string' ? body.customerName.trim().slice(0, 120) : '';
+  const branchName = typeof body.branchName === 'string' ? body.branchName.trim().slice(0, 80) : '';
+  if (!customerName || !branchName) {
+    res.status(400).json({ error: 'بيانات الطلب غير مكتملة.' });
+    return;
+  }
+
+  const order: StoredOrder = {
+    id,
+    createdAt: typeof body.createdAt === 'string' && body.createdAt.trim() ? body.createdAt.trim().slice(0, 50) : new Date().toISOString(),
+    branchName,
+    fulfillmentType: body.fulfillmentType === 'pickup' ? 'pickup' : 'delivery',
+    customerName,
+    customerPhone: typeof body.customerPhone === 'string' ? body.customerPhone.trim().slice(0, 32) : '',
+    area: typeof body.area === 'string' ? body.area.trim().slice(0, 80) : '',
+    address: typeof body.address === 'string' ? body.address.trim().slice(0, 200) : '',
+    landmark: typeof body.landmark === 'string' && body.landmark.trim() ? body.landmark.trim().slice(0, 120) : undefined,
+    deliverySlot: body.deliverySlot === 'scheduled' ? 'scheduled' : 'instant',
+    paymentMethod: body.paymentMethod === 'card' ? 'card' : 'cod',
+    notes: typeof body.notes === 'string' && body.notes.trim() ? body.notes.trim().slice(0, 240) : undefined,
+    itemsCount: typeof body.itemsCount === 'number' && Number.isFinite(body.itemsCount) ? Math.max(0, Math.round(body.itemsCount)) : 0,
+    itemsSummary: Array.isArray(body.itemsSummary)
+      ? body.itemsSummary.filter((s): s is string => typeof s === 'string').map((s) => s.slice(0, 120)).slice(0, 40)
+      : [],
+    subtotalEgp: typeof body.subtotalEgp === 'number' && Number.isFinite(body.subtotalEgp) ? Math.max(0, body.subtotalEgp) : 0,
+    deliveryFeeEgp: typeof body.deliveryFeeEgp === 'number' && Number.isFinite(body.deliveryFeeEgp) ? Math.max(0, body.deliveryFeeEgp) : 0,
+    discountEgp: typeof body.discountEgp === 'number' && Number.isFinite(body.discountEgp) ? Math.max(0, body.discountEgp) : 0,
+    totalEgp: typeof body.totalEgp === 'number' && Number.isFinite(body.totalEgp) ? Math.max(0, body.totalEgp) : 0,
+    eta: typeof body.eta === 'string' ? body.eta.trim().slice(0, 50) : '30 دقيقة',
+    stageIndex: typeof body.stageIndex === 'number' && Number.isFinite(body.stageIndex) ? Math.max(0, Math.min(3, Math.round(body.stageIndex))) : 0,
+  };
+
+  const existing = readOrdersStore();
+  writeOrdersStore([order, ...existing.filter((item) => item.id !== id)]);
+  res.status(201).json({ ok: true, order });
+});
+
+app.get('/api/admin/overview', requireAdmin, (_req, res) => {
+  const registrations = readRegistrationsStore();
+  const orders = readOrdersStore();
+  const reports = readReportsStore();
+  const promotions = readPromotionsStore();
+  const subscriberCount = readPushSubscriptions().length;
+
+  const totalRevenueEgp = orders.reduce((sum, ord) => sum + (Number(ord.totalEgp) || 0), 0);
+  const totalPointsIssued = registrations.reduce((sum, reg) => sum + (Number(reg.points) || 0), 0);
+  const activePromotions = promotions.filter((p) => p.active !== false).length;
+
+  res.json({
+    registrations,
+    orders,
+    reports,
+    promotions,
+    subscriberCount,
+    summary: {
+      totalRegistrations: registrations.length,
+      totalOrders: orders.length,
+      totalRevenueEgp,
+      activePromotions,
+      totalPromotions: promotions.length,
+      totalReports: reports.length,
+      totalPointsIssued,
+    },
+  });
+});
+
+app.patch('/api/admin/orders/:id', requireAdmin, (req, res) => {
+  const { id } = req.params;
+  const stageIndexRaw = Number(req.body?.stageIndex);
+  if (!Number.isFinite(stageIndexRaw)) {
+    res.status(400).json({ error: 'قيمة مرحلة الطلب غير صالحة.' });
+    return;
+  }
+  const stageIndex = Math.max(0, Math.min(3, Math.round(stageIndexRaw)));
+  const orders = readOrdersStore();
+  const idx = orders.findIndex((item) => item.id === id);
+  if (idx === -1) {
+    res.status(404).json({ error: 'الطلب غير موجود.' });
+    return;
+  }
+  const updated = { ...orders[idx], stageIndex };
+  orders[idx] = updated;
+  writeOrdersStore(orders);
+  res.json({ ok: true, order: updated });
+});
+
+app.delete('/api/admin/registrations/:id', requireAdmin, (req, res) => {
+  const { id } = req.params;
+  const registrations = readRegistrationsStore();
+  const filtered = registrations.filter((item) => item.id !== id);
+  if (filtered.length === registrations.length) {
+    res.status(404).json({ error: 'سجل العضو غير موجود.' });
+    return;
+  }
+  writeRegistrationsStore(filtered);
+  res.json({ ok: true });
 });
 
 async function startServer() {

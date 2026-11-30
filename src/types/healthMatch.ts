@@ -244,3 +244,47 @@ export type AppTab =
   | 'admin'
   | 'delivery';
 
+export interface RegisteredUserRecord {
+  id: string;
+  name: string;
+  phone?: string;
+  age: string;
+  gender: GenderOption | string;
+  relation: string;
+  governorate?: string;
+  preferredBranch?: string;
+  allergies: AllergyKey[];
+  emergencyNote?: string;
+  loyaltyId?: string;
+  medicalId?: string;
+  points: number;
+  registeredAt: string;
+  updatedAt: string;
+}
+
+export interface ProductErrorReport {
+  id: string;
+  itemName: string;
+  barcode?: string;
+  reason: string;
+  details: string;
+  createdAt: string;
+}
+
+export interface OwnerOverviewData {
+  registrations: RegisteredUserRecord[];
+  orders: DeliveryOrder[];
+  reports: ProductErrorReport[];
+  promotions: SeasonalBannerSlide[];
+  subscriberCount: number;
+  summary: {
+    totalRegistrations: number;
+    totalOrders: number;
+    totalRevenueEgp: number;
+    activePromotions: number;
+    totalPromotions: number;
+    totalReports: number;
+    totalPointsIssued: number;
+  };
+}
+

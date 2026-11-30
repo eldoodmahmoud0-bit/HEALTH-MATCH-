@@ -8,6 +8,7 @@ import {
   Check,
   Copy,
   Home,
+  Lock,
   MapPin,
   ScanLine,
   Truck,
@@ -38,7 +39,9 @@ import type {
   PushOfferNotification,
 } from './types/healthMatch';
 import { toggleAdVoicePlayback } from './utils/adVoicePlayer';
+import { computeEmergencyBarcode } from './utils/emergencyBarcode';
 import { playHapticFeedback, setHapticSoundEnabled } from './utils/haptics';
+import { computeLoyaltyBarcode } from './utils/loyaltyBarcode';
 import {
   getCurrentPushSubscriptionStatus,
   registerNotificationServiceWorker,
@@ -294,8 +297,36 @@ export default function App() {
   const activeProfile =
     profiles.find((p) => p.id === activeProfileId) || profiles[0];
 
+  const syncRegistrationToServer = useCallback((profile: FamilyProfile, points: number) => {
+    const loyalty = computeLoyaltyBarcode(profile);
+    const emergency = computeEmergencyBarcode(profile);
+    void fetch('/api/registrations', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        ...profile,
+        loyaltyId: loyalty.loyaltyId,
+        medicalId: emergency.medicalId,
+        points,
+      }),
+    }).catch(() => {
+      // Non-blocking sync; local state always stays intact
+    });
+  }, []);
+
+  const syncOrderToServer = useCallback((order: DeliveryOrder) => {
+    void fetch('/api/orders', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(order),
+    }).catch(() => {
+      // Non-blocking sync
+    });
+  }, []);
+
   const handleSaveProfile = (updated: FamilyProfile, markComplete?: boolean) => {
     setProfiles((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+    syncRegistrationToServer(updated, markComplete ? 0 : healthPoints);
     if (markComplete) {
       setOnboardingComplete(true);
       showToast(`تم حفظ ملف الحساسية بنجاح لـ ${updated.name}`);
@@ -305,6 +336,7 @@ export default function App() {
   const handleCreateProfile = (created: FamilyProfile) => {
     setProfiles((prev) => [...prev, created]);
     setActiveProfileId(created.id);
+    syncRegistrationToServer(created, healthPoints);
     showToast(`تمت إضافة فرد العائلة: ${created.name}`);
   };
 
@@ -320,13 +352,19 @@ export default function App() {
 
   const handlePointsEarned = useCallback(
     (points: number, reason: string) => {
-      setHealthPoints((prev) => Math.max(0, prev + points));
+      setHealthPoints((prev) => {
+        const nextTotal = Math.max(0, prev + points);
+        if (onboardingComplete && activeProfile) {
+          syncRegistrationToServer(activeProfile, nextTotal);
+        }
+        return nextTotal;
+      });
       setPointsHistory((prev) => [
         { id: `pt-${Date.now()}`, label: reason, delta: points },
         ...prev,
       ]);
     },
-    []
+    [onboardingComplete, activeProfile, syncRegistrationToServer]
   );
 
   const handleAddToCart = (product: Product) => {
@@ -374,9 +412,16 @@ export default function App() {
   const handleOrderConfirmed = (orderId: string, earned: number, order?: DeliveryOrder) => {
     if (order) {
       setDeliveryOrders((prev) => [order, ...prev]);
+      syncOrderToServer(order);
     }
     if (activeReward) {
-      setHealthPoints((prev) => Math.max(0, prev - activeReward.pointsCost + earned));
+      setHealthPoints((prev) => {
+        const nextTotal = Math.max(0, prev - activeReward.pointsCost + earned);
+        if (onboardingComplete && activeProfile) {
+          syncRegistrationToServer(activeProfile, nextTotal);
+        }
+        return nextTotal;
+      });
       setPointsHistory((prev) => [
         { id: `pt-ord-${Date.now()}`, label: `طلب رقم #${orderId}`, delta: earned },
         {
@@ -471,7 +516,7 @@ export default function App() {
     showToast('تم مسح جميع بياناتك من الجهاز بنجاح');
   }, [showToast]);
 
-  if (!onboardingComplete) {
+  if (!onboardingComplete && activeTab !== 'admin') {
     return (
       <OnboardingView
         initialProfile={activeProfile}
@@ -484,6 +529,7 @@ export default function App() {
           setOnboardingComplete(true);
           setActiveTab('home');
         }}
+        onOpenAdmin={() => setActiveTab('admin')}
       />
     );
   }
@@ -567,15 +613,32 @@ export default function App() {
             })}
           </nav>
 
-          {/* Zone 3: Single Primary Action */}
-          <div className="shrink-0">
+          {/* Zone 3: Owner Management + Primary Delivery Action */}
+          <div className="shrink-0 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                playHapticFeedback('tap');
+                setActiveTab('admin');
+              }}
+              className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 sm:px-3.5 py-2 text-xs font-extrabold transition-all whitespace-nowrap shrink-0 min-h-[40px] ${
+                activeTab === 'admin'
+                  ? 'border-[#0F4C5C] bg-[#0F4C5C] text-white'
+                  : 'border-[#0F4C5C]/25 bg-[#F0FDFA] text-[#0F4C5C] hover:border-[#0F4C5C] hover:bg-[#CCFBF1]'
+              }`}
+              title="لوحة إدارة المالك"
+            >
+              <Lock className="w-3.5 h-3.5 shrink-0" />
+              <span>إدارة المالك</span>
+            </button>
+
             <button
               type="button"
               onClick={() => {
                 playHapticFeedback('tap');
                 setActiveTab('delivery');
               }}
-              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-[#FF5E1A] via-[#FF7315] to-[#FF9500] px-4 py-2 text-xs md:text-sm font-bold text-white shadow-[0_8px_20px_-6px_rgba(255,94,26,0.45)] hover:-translate-y-0.5 hover:shadow-[0_12px_24px_-6px_rgba(255,94,26,0.52)] active:scale-[0.97] transition-all whitespace-nowrap shrink-0 min-h-[40px]"
+              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-[#FF5E1A] via-[#FF7315] to-[#FF9500] px-3 sm:px-4 py-2 text-xs md:text-sm font-bold text-white shadow-[0_8px_20px_-6px_rgba(255,94,26,0.45)] hover:-translate-y-0.5 hover:shadow-[0_12px_24px_-6px_rgba(255,94,26,0.52)] active:scale-[0.97] transition-all whitespace-nowrap shrink-0 min-h-[40px]"
             >
               <Truck className="w-4 h-4" />
               <span className="tabular-nums">
@@ -713,6 +776,7 @@ export default function App() {
                   showToast('تم تحديث العروض الترويجية في الصفحة الرئيسية');
                 }}
                 onNavigate={(tab) => setActiveTab(tab)}
+                onUpdateLocalOrderStage={handleSetOrderStage}
               />
             )}
           </motion.div>

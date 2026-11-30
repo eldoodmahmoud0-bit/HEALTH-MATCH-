@@ -1,31 +1,59 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowLeft,
+  Award,
   BellRing,
   CheckCircle2,
+  Download,
   Eye,
   EyeOff,
+  FileSpreadsheet,
   KeyRound,
   LayoutDashboard,
   Lock,
   LogOut,
+  MapPin,
   Megaphone,
+  Phone,
   Plus,
+  RefreshCw,
+  Search,
+  ShoppingBag,
   Trash2,
+  Truck,
+  Users,
 } from 'lucide-react';
-import { ALLERGY_CATEGORIES, BRANDS_DIRECTORY } from '../data/catalog';
+import {
+  ALLERGY_CATEGORIES,
+  BRANDS_DIRECTORY,
+  formatAllergyLabel,
+} from '../data/catalog';
 import type {
   AllergyKey,
   AppTab,
+  DeliveryOrder,
+  OwnerOverviewData,
+  ProductErrorReport,
+  RegisteredUserRecord,
   SeasonalBannerSlide,
 } from '../types/healthMatch';
 import { playHapticFeedback } from '../utils/haptics';
+import {
+  buildOrdersTable,
+  buildPromotionsTable,
+  buildRegistrationsTable,
+  buildReportsTable,
+  exportOwnerMultiSheetExcel,
+  exportSingleCsvSheet,
+} from '../utils/ownerSheetExport';
 
 interface AdminDashboardViewProps {
   adminToken: string | null;
   onSetAdminToken: (token: string | null) => void;
   onPromotionsUpdated: () => void;
   onNavigate: (tab: AppTab) => void;
+  onUpdateLocalOrderStage?: (orderId: string, stageIndex: number) => void;
 }
 
 interface AdminStatusResponse {
@@ -33,6 +61,15 @@ interface AdminStatusResponse {
   envConfigured: boolean;
   authenticated: boolean;
 }
+
+type OwnerTab = 'registrations' | 'orders' | 'promotions' | 'reports';
+
+const ORDER_STAGES = [
+  'استلام الطلب',
+  'تجهيز وفحص الحساسية',
+  'خرج مع المندوب',
+  'تم التسليم',
+];
 
 const CURATED_ASSET_IMAGES = [
   {
@@ -61,20 +98,35 @@ const CURATED_ASSET_IMAGES = [
   },
 ];
 
+function formatDateTimeAr(iso?: string): string {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleString('ar-EG', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  });
+}
+
 export function AdminDashboardView({
   adminToken,
   onSetAdminToken,
   onPromotionsUpdated,
   onNavigate,
+  onUpdateLocalOrderStage,
 }: AdminDashboardViewProps) {
   const [status, setStatus] = useState<AdminStatusResponse | null>(null);
   const [statusLoading, setStatusLoading] = useState(true);
   const [passcodeInput, setPasscodeInput] = useState('');
+  const [showPasscode, setShowPasscode] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [authSubmitting, setAuthSubmitting] = useState(false);
 
-  const [promotions, setPromotions] = useState<SeasonalBannerSlide[]>([]);
-  const [loadingPromos, setLoadingPromos] = useState(false);
+  const [ownerTab, setOwnerTab] = useState<OwnerTab>('registrations');
+  const [overview, setOverview] = useState<OwnerOverviewData | null>(null);
+  const [loadingOverview, setLoadingOverview] = useState(false);
+  const [regSearch, setRegSearch] = useState('');
+  const [advancingOrderId, setAdvancingOrderId] = useState<string | null>(null);
 
   // Add Promotion Form State
   const [selectedBrandId, setSelectedBrandId] = useState<string>(BRANDS_DIRECTORY[0].id);
@@ -95,49 +147,59 @@ export function AdminDashboardView({
   const [notifyingId, setNotifyingId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
-  const fetchAdminStatus = useCallback(async (token: string | null) => {
-    setStatusLoading(true);
-    try {
-      const res = await fetch('/api/admin/status', {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      });
-      const data = (await res.json()) as AdminStatusResponse;
-      setStatus(data);
-      if (token && !data.authenticated) {
-        onSetAdminToken(null);
+  const fetchAdminStatus = useCallback(
+    async (token: string | null) => {
+      setStatusLoading(true);
+      try {
+        const res = await fetch('/api/admin/status', {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        });
+        const data = (await res.json()) as AdminStatusResponse;
+        setStatus(data);
+        if (token && !data.authenticated) {
+          onSetAdminToken(null);
+        }
+      } catch {
+        setStatus({ configured: false, envConfigured: false, authenticated: false });
+      } finally {
+        setStatusLoading(false);
       }
-    } catch {
-      setStatus({ configured: false, envConfigured: false, authenticated: false });
-    } finally {
-      setStatusLoading(false);
-    }
-  }, [onSetAdminToken]);
+    },
+    [onSetAdminToken]
+  );
 
-  const fetchPromotions = useCallback(async (token: string) => {
-    setLoadingPromos(true);
-    try {
-      const res = await fetch('/api/promotions?all=1', {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!res.ok) throw new Error('تعذر تحميل العروض');
-      const data = (await res.json()) as { promotions?: SeasonalBannerSlide[] };
-      setPromotions(Array.isArray(data.promotions) ? data.promotions : []);
-    } catch {
-      setPromotions([]);
-    } finally {
-      setLoadingPromos(false);
-    }
-  }, []);
+  const fetchOverview = useCallback(
+    async (token: string) => {
+      setLoadingOverview(true);
+      try {
+        const res = await fetch('/api/admin/overview', {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.status === 401) {
+          onSetAdminToken(null);
+          return;
+        }
+        if (!res.ok) throw new Error('تعذر تحميل بيانات لوحة المالك');
+        const data = (await res.json()) as OwnerOverviewData;
+        setOverview(data);
+      } catch {
+        setFeedback({ type: 'err', text: 'تعذر تحديث بيانات المالك من الخادم.' });
+      } finally {
+        setLoadingOverview(false);
+      }
+    },
+    [onSetAdminToken]
+  );
 
   useEffect(() => {
-    fetchAdminStatus(adminToken);
+    void fetchAdminStatus(adminToken);
   }, [adminToken, fetchAdminStatus]);
 
   useEffect(() => {
     if (adminToken && status?.authenticated) {
-      fetchPromotions(adminToken);
+      void fetchOverview(adminToken);
     }
-  }, [adminToken, status?.authenticated, fetchPromotions]);
+  }, [adminToken, status?.authenticated, fetchOverview]);
 
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -154,7 +216,7 @@ export function AdminDashboardView({
       });
       const data = (await res.json()) as { token?: string; error?: string };
       if (!res.ok || !data.token) {
-        setAuthError(data.error || 'تعذر التحقق من رمز المرور.');
+        setAuthError(data.error || 'تعذر التحقق من كلمة مرور المالك.');
         return;
       }
       playHapticFeedback('success');
@@ -230,7 +292,6 @@ export function AdminDashboardView({
       const data = (await res.json()) as {
         promotion?: SeasonalBannerSlide;
         pushNotificationSent?: boolean;
-        pushStats?: { sseDelivered: number; webPushSent: number; webPushTotal: number } | null;
         error?: string;
       };
       if (!res.ok || !data.promotion) {
@@ -242,7 +303,6 @@ export function AdminDashboardView({
       }
 
       playHapticFeedback('success');
-      setPromotions((prev) => [data.promotion!, ...prev]);
       setHeadline('');
       setSubtext('');
       setVoiceScript('');
@@ -255,6 +315,7 @@ export function AdminDashboardView({
           : 'تم نشر العرض الترويجي بنجاح وسيظهر فوراً في الصفحة الرئيسية.',
       });
       onPromotionsUpdated();
+      await fetchOverview(adminToken);
     } catch {
       setFeedback({ type: 'err', text: 'حدث خطأ أثناء الاتصال بالخادم.' });
     } finally {
@@ -308,9 +369,8 @@ export function AdminDashboardView({
         body: JSON.stringify({ active: nextActive }),
       });
       if (!res.ok) return;
-      const data = (await res.json()) as { promotion: SeasonalBannerSlide };
-      setPromotions((prev) => prev.map((item) => (item.id === promo.id ? data.promotion : item)));
       onPromotionsUpdated();
+      await fetchOverview(adminToken);
     } catch {
       // Ignore transient network errors
     }
@@ -325,17 +385,116 @@ export function AdminDashboardView({
         headers: { Authorization: `Bearer ${adminToken}` },
       });
       if (!res.ok) return;
-      setPromotions((prev) => prev.filter((item) => item.id !== promoId));
       onPromotionsUpdated();
+      await fetchOverview(adminToken);
     } catch {
       // Ignore transient network errors
+    }
+  };
+
+  const handleDeleteRegistration = async (regId: string) => {
+    if (!adminToken) return;
+    playHapticFeedback('tap');
+    try {
+      const res = await fetch(`/api/admin/registrations/${encodeURIComponent(regId)}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${adminToken}` },
+      });
+      if (!res.ok) return;
+      await fetchOverview(adminToken);
+      setFeedback({ type: 'ok', text: 'تم حذف سجل العضو المحدد من القائمة.' });
+    } catch {
+      setFeedback({ type: 'err', text: 'تعذر حذف سجل العضو.' });
+    }
+  };
+
+  const handleAdvanceOrderStage = async (order: DeliveryOrder) => {
+    if (!adminToken) return;
+    const nextStage = Math.min(3, order.stageIndex + 1);
+    if (nextStage === order.stageIndex) return;
+    playHapticFeedback('tap');
+    setAdvancingOrderId(order.id);
+    try {
+      const res = await fetch(`/api/admin/orders/${encodeURIComponent(order.id)}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${adminToken}`,
+        },
+        body: JSON.stringify({ stageIndex: nextStage }),
+      });
+      if (!res.ok) return;
+      onUpdateLocalOrderStage?.(order.id, nextStage);
+      await fetchOverview(adminToken);
+      setFeedback({
+        type: 'ok',
+        text: `تم تحديث حالة الطلب #${order.id} إلى: ${ORDER_STAGES[nextStage]}`,
+      });
+    } catch {
+      setFeedback({ type: 'err', text: 'تعذر تحديث حالة الطلب.' });
+    } finally {
+      setAdvancingOrderId(null);
+    }
+  };
+
+  const registrations: RegisteredUserRecord[] = overview?.registrations || [];
+  const orders: DeliveryOrder[] = overview?.orders || [];
+  const promotions: SeasonalBannerSlide[] = overview?.promotions || [];
+  const reports: ProductErrorReport[] = overview?.reports || [];
+
+  const filteredRegistrations = useMemo(() => {
+    const q = regSearch.trim().toLowerCase();
+    if (!q) return registrations;
+    return registrations.filter((user) => {
+      const allergiesText = user.allergies.map(formatAllergyLabel).join(' ');
+      return [
+        user.name,
+        user.phone,
+        user.governorate,
+        user.preferredBranch,
+        user.loyaltyId,
+        user.medicalId,
+        allergiesText,
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase()
+        .includes(q);
+    });
+  }, [registrations, regSearch]);
+
+  const handleExportFullExcel = () => {
+    if (!overview) return;
+    playHapticFeedback('success');
+    exportOwnerMultiSheetExcel(overview);
+    setFeedback({
+      type: 'ok',
+      text: 'تم تنزيل شيت Excel الشامل (يضم المسجلين، الطلبات، الإعلانات، البلاغات، والملخص) بنجاح.',
+    });
+  };
+
+  const handleExportTabCsv = (tab: OwnerTab) => {
+    const stamp = new Date().toISOString().slice(0, 10);
+    playHapticFeedback('success');
+    if (tab === 'registrations') {
+      const { headers, rows } = buildRegistrationsTable(registrations);
+      exportSingleCsvSheet(`health-match-registrations-${stamp}.csv`, headers, rows);
+    } else if (tab === 'orders') {
+      const { headers, rows } = buildOrdersTable(orders);
+      exportSingleCsvSheet(`health-match-orders-${stamp}.csv`, headers, rows);
+    } else if (tab === 'promotions') {
+      const { headers, rows } = buildPromotionsTable(promotions);
+      exportSingleCsvSheet(`health-match-promotions-${stamp}.csv`, headers, rows);
+    } else {
+      const { headers, rows } = buildReportsTable(reports);
+      exportSingleCsvSheet(`health-match-reports-${stamp}.csv`, headers, rows);
     }
   };
 
   if (statusLoading) {
     return (
       <div className="rounded-3xl border border-neutral-200 bg-white p-10 text-center text-sm text-neutral-600">
-        جاري التحقق من صلاحية لوحة تحكم الإدارة...
+        جاري التحقق من صلاحية إدارة المالك...
       </div>
     );
   }
@@ -343,20 +502,23 @@ export function AdminDashboardView({
   if (!adminToken || !status?.authenticated) {
     const isClaimSetup = !status?.configured;
     return (
-      <div className="mx-auto max-w-lg py-6 space-y-6">
-        <div className="rounded-3xl border border-orange-200/70 bg-white p-6 md:p-8 shadow-[0_8px_28px_-12px_rgba(255,94,26,0.14)] space-y-6">
+      <div className="mx-auto max-w-lg py-6 px-4 space-y-6">
+        <div className="rounded-3xl border border-orange-200/80 bg-white p-6 md:p-8 shadow-[0_14px_36px_-14px_rgba(15,76,92,0.18)] space-y-6">
           <div className="flex items-start gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#FF5E1A] to-[#FF8A00] text-white shrink-0">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0F4C5C] to-[#FF5E1A] text-white shrink-0">
               {isClaimSetup ? <KeyRound className="w-6 h-6" /> : <Lock className="w-6 h-6" />}
             </div>
             <div>
-              <h1 className="font-display text-xl md:text-2xl font-extrabold text-[#0F4C5C]">
-                {isClaimSetup ? 'إعداد رمز مرور الإدارة لأول مرة' : 'تسجيل دخول لوحة تحكم الإدارة'}
+              <span className="text-[11px] font-extrabold text-[#FF5E1A] block">
+                HEALTH MATCH · بوابة إدارة المالك
+              </span>
+              <h1 className="font-display text-xl md:text-2xl font-extrabold text-[#0F4C5C] mt-0.5">
+                {isClaimSetup ? 'تفعيل كلمة مرور المالك لأول مرة' : 'دخول إدارة المالك والتحكم الشامل'}
               </h1>
               <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
                 {isClaimSetup
-                  ? 'عيّن رمز مرور خاصاً بالإدارة لحماية إضافة وتعديل العروض الترويجية للشركات.'
-                  : 'أدخل رمز مرور الإدارة لإضافة عروض ترويجية جديدة وإدارة الإعلانات المعروضة في الصفحة الرئيسية.'}
+                  ? 'أدخل كلمة مرور المالك لتأمين لوحة التحكم ومشاهدة المسجلين وتصدير الشيتات.'
+                  : 'أي شخص يمتلك كلمة مرور المالك يمكنه فتح اللوحة لمتابعة المسجلين والطلبات وتصدير شيت Excel بكل البيانات وإدارة الإعلانات.'}
               </p>
             </div>
           </div>
@@ -364,17 +526,28 @@ export function AdminDashboardView({
           <form onSubmit={handleAuthSubmit} className="space-y-4">
             <div>
               <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
-                رمز مرور الإدارة (6 أحرف على الأقل)
+                كلمة مرور المالك
               </label>
-              <input
-                type="password"
-                required
-                minLength={6}
-                value={passcodeInput}
-                onChange={(e) => setPasscodeInput(e.target.value)}
-                placeholder="أدخل رمز المرور..."
-                className="w-full rounded-xl border border-orange-200 bg-white px-4 py-3 text-sm text-[#17252A] focus:border-[#FF5E1A] focus:outline-none min-h-[46px]"
-              />
+              <div className="relative">
+                <input
+                  type={showPasscode ? 'text' : 'password'}
+                  required
+                  minLength={6}
+                  dir="ltr"
+                  value={passcodeInput}
+                  onChange={(e) => setPasscodeInput(e.target.value)}
+                  placeholder="•••••••••"
+                  className="w-full rounded-xl border border-orange-200 bg-[#FFFCF8] pl-11 pr-4 py-3 text-sm font-mono text-[#17252A] focus:border-[#0F4C5C] focus:bg-white focus:outline-none min-h-[48px]"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPasscode((v) => !v)}
+                  aria-label={showPasscode ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 p-1.5 text-slate-500 hover:text-[#0F4C5C]"
+                >
+                  {showPasscode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
             </div>
 
             {authError && (
@@ -386,55 +559,85 @@ export function AdminDashboardView({
             <button
               type="submit"
               disabled={authSubmitting}
-              className="w-full rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] py-3 text-sm font-bold text-white shadow-sm hover:from-[#E64D0D] hover:to-[#F57C00] transition-all min-h-[46px] disabled:opacity-60"
+              className="w-full rounded-xl bg-gradient-to-l from-[#0F4C5C] via-[#12687A] to-[#FF5E1A] py-3.5 text-sm font-bold text-white shadow-sm hover:opacity-95 transition-all min-h-[48px] disabled:opacity-60"
             >
               {authSubmitting
-                ? 'جاري التحقق...'
+                ? 'جاري التحقق من كلمة المرور...'
                 : isClaimSetup
-                  ? 'حفظ رمز المرور والدخول للوحة الإدارة'
-                  : 'دخول للوحة التحكم'}
+                  ? 'تأكيد كلمة المرور وفتح إدارة المالك'
+                  : 'فتح لوحة إدارة المالك'}
             </button>
           </form>
 
-          {!status?.envConfigured && (
-            <p className="text-xs text-slate-500 border-t border-orange-100 pt-4 leading-relaxed">
-              ملاحظة للأمان: يُنصح أيضاً بتعيين المتغير <span className="font-mono">ADMIN_PASSCODE</span> في إعدادات الأسرار قبل مشاركة التطبيق أو نشره.
-            </p>
-          )}
+          <div className="flex items-center justify-between gap-3 border-t border-orange-100 pt-4">
+            <button
+              type="button"
+              onClick={() => onNavigate('home')}
+              className="text-xs font-bold text-[#0F4C5C] hover:text-[#FF5E1A] inline-flex items-center gap-1"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>العودة للتطبيق</span>
+            </button>
+            {!status?.envConfigured && (
+              <span className="text-[11px] text-slate-500">
+                تأكد من ضبط <span className="font-mono">ADMIN_PASSCODE</span> في Secrets عند النشر.
+              </span>
+            )}
+          </div>
         </div>
       </div>
     );
   }
 
-  const activeCount = promotions.filter((p) => p.active !== false).length;
+  const activePromosCount = promotions.filter((p) => p.active !== false).length;
 
   return (
-    <div className="space-y-10 pb-16">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-orange-200/70 pb-6">
-        <div className="space-y-1">
+    <div className="space-y-8 pb-16">
+      {/* Owner Header & Full Export Bar */}
+      <div className="rounded-3xl border border-orange-200/80 bg-gradient-to-l from-[#FFF8EE] via-white to-[#F0FDFA] p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5 hm-shadow-card">
+        <div className="space-y-1.5">
           <div className="flex items-center gap-2 text-xs font-extrabold text-[#FF5E1A]">
             <LayoutDashboard className="w-4 h-4" />
-            <span>لوحة تحكم الإدارة · إدارة الإعلانات والشركات</span>
+            <span>لوحة إدارة المالك · متابعة المسجلين والشيتات والإعلانات</span>
           </div>
           <h1 className="font-display text-2xl md:text-3xl font-extrabold text-[#0F4C5C]">
-            إضافة وإدارة العروض الترويجية للشركات
+            مركز تحكم المالك — HEALTH MATCH
           </h1>
-          <p className="text-sm text-slate-600">
-            أي عرض يتم نشره أو تحديثه هنا يظهر بشكل ديناميكي ومباشر في شريط العروض الترويجية بالصفحة الرئيسية.
+          <p className="text-xs sm:text-sm text-slate-600">
+            شاهد جميع من سجلوا بالتطبيق، راقب الطلبات والبلاغات، وأصدر شيت Excel شامل بضغطة واحدة.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           <button
             type="button"
+            disabled={!overview}
+            onClick={handleExportFullExcel}
+            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-[#059669] to-[#0D9488] px-4 py-2.5 text-xs sm:text-sm font-extrabold text-white shadow-[0_8px_20px_-6px_rgba(5,150,105,0.45)] hover:-translate-y-0.5 transition-all min-h-[44px] disabled:opacity-60"
+          >
+            <FileSpreadsheet className="w-4 h-4" />
+            <span>تصدير شيت شامل بكل حاجة (Excel)</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={loadingOverview}
+            onClick={() => adminToken && void fetchOverview(adminToken)}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 bg-white px-3.5 py-2.5 text-xs font-bold text-[#0F4C5C] hover:border-[#0F4C5C] min-h-[44px]"
+          >
+            <RefreshCw className={`w-4 h-4 ${loadingOverview ? 'animate-spin' : ''}`} />
+            <span>تحديث</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => {
               playHapticFeedback('tap');
               onNavigate('home');
             }}
-            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-4 py-2.5 text-xs sm:text-sm font-bold text-white shadow-sm hover:from-[#E64D0D] hover:to-[#F57C00] transition-all min-h-[44px]"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-4 py-2.5 text-xs font-bold text-white shadow-sm min-h-[44px]"
           >
-            <span>معاينة في الصفحة الرئيسية</span>
+            <span>الرئيسية</span>
             <ArrowLeft className="w-4 h-4" />
           </button>
 
@@ -444,447 +647,803 @@ export function AdminDashboardView({
               playHapticFeedback('tap');
               onSetAdminToken(null);
             }}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-orange-200 bg-white px-4 py-2.5 text-xs sm:text-sm font-bold text-[#0F4C5C] hover:border-red-400 hover:text-red-700 min-h-[44px]"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-xs font-bold text-[#0F4C5C] hover:border-red-400 hover:text-red-700 min-h-[44px]"
           >
             <LogOut className="w-4 h-4" />
-            <span>تسجيل خروج</span>
+            <span>خروج</span>
           </button>
         </div>
       </div>
 
-      {/* Summary Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="rounded-2xl border border-orange-200/70 bg-gradient-to-l from-[#FFF3E3] to-white p-5">
-          <p className="text-xs font-semibold text-slate-600">العروض النشطة في الرئيسية</p>
-          <p className="font-display text-3xl font-extrabold text-[#FF5E1A] tabular-nums mt-1">
-            {activeCount}
+      {/* Summary KPI Grid */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <button
+          type="button"
+          onClick={() => setOwnerTab('registrations')}
+          className="text-right rounded-2xl border border-teal-200/80 bg-gradient-to-l from-[#ECFDF5] to-white p-4 sm:p-5 hover:border-[#059669] transition-colors"
+        >
+          <div className="flex items-center justify-between text-xs font-bold text-slate-600">
+            <span>المسجلين بالتطبيق</span>
+            <Users className="w-4 h-4 text-[#059669]" />
+          </div>
+          <p className="font-display text-3xl font-extrabold text-[#0F4C5C] tabular-nums mt-1.5">
+            {registrations.length}
           </p>
-        </div>
-        <div className="rounded-2xl border border-teal-200/70 bg-gradient-to-l from-[#ECFDF5] to-white p-5">
-          <p className="text-xs font-semibold text-slate-600">إجمالي العروض المسجلة</p>
-          <p className="font-display text-3xl font-extrabold text-[#0F4C5C] tabular-nums mt-1">
-            {promotions.length}
+          <p className="text-[11px] font-semibold text-[#059669] mt-1 tabular-nums">
+            إجمالي النقاط: {overview?.summary.totalPointsIssued || 0} نقطة
           </p>
-        </div>
-        <div className="rounded-2xl border border-orange-200/70 bg-white p-5">
-          <p className="text-xs font-semibold text-slate-600">الشركات الشريكة المعتمدة</p>
-          <p className="font-display text-3xl font-extrabold text-[#059669] tabular-nums mt-1">
-            {BRANDS_DIRECTORY.length}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setOwnerTab('orders')}
+          className="text-right rounded-2xl border border-orange-200/80 bg-gradient-to-l from-[#FFF3E3] to-white p-4 sm:p-5 hover:border-[#FF5E1A] transition-colors"
+        >
+          <div className="flex items-center justify-between text-xs font-bold text-slate-600">
+            <span>طلبات الدليفري</span>
+            <Truck className="w-4 h-4 text-[#FF5E1A]" />
+          </div>
+          <p className="font-display text-3xl font-extrabold text-[#FF5E1A] tabular-nums mt-1.5">
+            {orders.length}
           </p>
-        </div>
+          <p className="text-[11px] font-semibold text-slate-600 mt-1 tabular-nums">
+            المبيعات: {overview?.summary.totalRevenueEgp || 0} ج.م
+          </p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setOwnerTab('promotions')}
+          className="text-right rounded-2xl border border-orange-200/70 bg-white p-4 sm:p-5 hover:border-[#FF5E1A] transition-colors"
+        >
+          <div className="flex items-center justify-between text-xs font-bold text-slate-600">
+            <span>إعلانات الشركات</span>
+            <Megaphone className="w-4 h-4 text-[#0F4C5C]" />
+          </div>
+          <p className="font-display text-3xl font-extrabold text-[#0F4C5C] tabular-nums mt-1.5">
+            {activePromosCount}
+            <span className="text-base text-slate-400 font-normal"> / {promotions.length}</span>
+          </p>
+          <p className="text-[11px] font-semibold text-slate-500 mt-1">
+            مشتركي التنبيهات: {overview?.subscriberCount || 0}
+          </p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setOwnerTab('reports')}
+          className="text-right rounded-2xl border border-amber-200/80 bg-gradient-to-l from-[#FFFBEB] to-white p-4 sm:p-5 hover:border-amber-500 transition-colors"
+        >
+          <div className="flex items-center justify-between text-xs font-bold text-slate-600">
+            <span>بلاغات المنتجات</span>
+            <AlertTriangle className="w-4 h-4 text-amber-600" />
+          </div>
+          <p className="font-display text-3xl font-extrabold text-amber-700 tabular-nums mt-1.5">
+            {reports.length}
+          </p>
+          <p className="text-[11px] font-semibold text-amber-700 mt-1">مراجعة دقة المكونات</p>
+        </button>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Form: Add Company Promotional Offer */}
-        <form
-          onSubmit={handleCreatePromotion}
-          className="lg:col-span-6 rounded-3xl border border-orange-200/70 bg-white p-6 md:p-8 space-y-5 shadow-[0_8px_28px_-12px_rgba(255,94,26,0.12)]"
+      {feedback && (
+        <div
+          className={`rounded-2xl px-4 py-3 text-xs sm:text-sm font-semibold ${
+            feedback.type === 'ok'
+              ? 'bg-emerald-50 border border-emerald-200 text-emerald-800'
+              : 'bg-red-50 border border-red-200 text-red-800'
+          }`}
         >
-          <div className="flex items-center gap-2 border-b border-orange-100 pb-4">
-            <Megaphone className="w-5 h-5 text-[#FF5E1A]" />
-            <h2 className="font-display text-lg font-extrabold text-[#0F4C5C]">
-              إضافة عرض ترويجي جديد لشركة
-            </h2>
-          </div>
+          {feedback.text}
+        </div>
+      )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
-                الشركة المعلنة
-              </label>
-              <select
-                value={selectedBrandId}
-                onChange={(e) => setSelectedBrandId(e.target.value)}
-                className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm min-h-[44px]"
-              >
-                {BRANDS_DIRECTORY.map((brand) => (
-                  <option key={brand.id} value={brand.id}>
-                    {brand.name}
-                  </option>
-                ))}
-                <option value="custom">شركة أخرى (اسم مخصص)</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
-                كود الخصم الترويجي
-              </label>
-              <input
-                type="text"
-                required
-                value={promoCode}
-                onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
-                placeholder="مثال: WINTER25"
-                className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm font-mono uppercase min-h-[44px]"
-              />
-            </div>
-          </div>
-
-          {selectedBrandId === 'custom' && (
-            <div>
-              <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
-                اسم الشركة المخصص
-              </label>
-              <input
-                type="text"
-                required
-                value={customCompanyName}
-                onChange={(e) => setCustomCompanyName(e.target.value)}
-                placeholder="مثال: شركة النيل للأغذية الصحية"
-                className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm min-h-[44px]"
-              />
-            </div>
-          )}
-
-          <div className="space-y-2 rounded-2xl border border-orange-200/80 bg-gradient-to-l from-[#FFF5EA] to-white p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className="text-xs font-extrabold text-[#0F4C5C]">
-                نسبة الخصم (%) — اختياري
-              </label>
-              <div className="flex flex-wrap items-center gap-1.5">
-                {[0, 10, 15, 20, 30].map((pct) => (
-                  <button
-                    key={pct}
-                    type="button"
-                    onClick={() => {
-                      playHapticFeedback('tap');
-                      setDiscountPercent(pct);
-                      setSeasonLabel(
-                        pct > 0
-                          ? `عرض ترويجي حصري · خصم ${pct}%`
-                          : 'إعلان شركة معتمد · منتجات مختارة'
-                      );
-                    }}
-                    className={`rounded-lg px-2.5 py-1 text-xs font-bold tabular-nums transition-all ${
-                      discountPercent === pct
-                        ? 'bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] text-white'
-                        : 'border border-orange-200 bg-white text-[#0F4C5C] hover:border-[#FF5E1A]'
-                    }`}
-                  >
-                    {pct === 0 ? 'بدون خصم' : `${pct}%`}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="flex items-center gap-3">
-              <input
-                type="number"
-                min={0}
-                max={90}
-                value={discountPercent}
-                onChange={(e) => {
-                  const val = Math.max(0, Math.min(90, Number(e.target.value) || 0));
-                  setDiscountPercent(val);
+      {/* Owner Sub-Navigation Tabs */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-orange-200/70 pb-3">
+        <div className="flex flex-wrap items-center gap-2">
+          {[
+            { id: 'registrations' as const, label: `المسجلين (${registrations.length})`, Icon: Users },
+            { id: 'orders' as const, label: `الطلبات (${orders.length})`, Icon: ShoppingBag },
+            { id: 'promotions' as const, label: `الإعلانات (${promotions.length})`, Icon: Megaphone },
+            { id: 'reports' as const, label: `البلاغات (${reports.length})`, Icon: AlertTriangle },
+          ].map(({ id, label, Icon }) => {
+            const active = ownerTab === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => {
+                  playHapticFeedback('tap');
+                  setOwnerTab(id);
                 }}
-                className="w-24 rounded-xl border border-orange-200 bg-white px-3 py-2 text-sm font-mono font-bold tabular-nums min-h-[42px]"
-              />
-              <p className="text-xs font-semibold leading-relaxed text-slate-700">
-                {discountPercent >= 25 ? (
-                  <span className="text-[#059669] font-bold">
-                    سيتم إرسال إشعار دفع (Push Notification) فوري للمستخدمين عند النشر.
-                  </span>
-                ) : (
-                  <span>
-                    يمكنك نشر إعلان شركة مباشر أو تحديد نسبة خصم اختيارية.
-                  </span>
-                )}
+                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-extrabold transition-all min-h-[42px] ${
+                  active
+                    ? 'bg-[#0F4C5C] text-white shadow-sm'
+                    : 'border border-orange-200/80 bg-white text-[#0F4C5C] hover:border-[#FF5E1A]'
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+                <span>{label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => handleExportTabCsv(ownerTab)}
+          className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-[#ECFDF5] px-3.5 py-2 text-xs font-extrabold text-[#059669] hover:bg-emerald-100 min-h-[40px]"
+        >
+          <Download className="w-3.5 h-3.5" />
+          <span>تصدير هذا الجدول (CSV)</span>
+        </button>
+      </div>
+
+      {/* TAB 1: REGISTERED USERS */}
+      {ownerTab === 'registrations' && (
+        <section className="space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#0F4C5C]">
+                سجل العملاء المسجلين بالتطبيق ({filteredRegistrations.length})
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                يظهر هنا كل عميل سجّل بياناته ونوع حساسيته والفرع المفضل وعدد نقاطه فور إتمام التسجيل.
               </p>
             </div>
-          </div>
 
-          <div>
-            <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
-              وسم الإعلان / الفئة
-            </label>
-            <input
-              type="text"
-              value={seasonLabel}
-              onChange={(e) => setSeasonLabel(e.target.value)}
-              placeholder="مثال: تشكيلة المراعي ولبنيتا الطازجة"
-              className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm min-h-[44px]"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
-              العنوان الرئيسي للبنر
-            </label>
-            <input
-              type="text"
-              required
-              value={headline}
-              onChange={(e) => setHeadline(e.target.value)}
-              placeholder="مثال: منتجات شركة المراعي الخالية من اللاكتوز متوفرة الآن"
-              className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm min-h-[44px]"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
-              وصف الإعلان وتفاصيله
-            </label>
-            <textarea
-              required
-              rows={3}
-              value={subtext}
-              onChange={(e) => setSubtext(e.target.value)}
-              placeholder="اكتب تفاصيل منتجات الشركة وميزة التوصيل السريع من الفروع..."
-              className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm leading-relaxed"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
-              نص الإعلان الصوتي (اختياري — يُولّد تلقائياً إذا تُرك فارغاً)
-            </label>
-            <input
-              type="text"
-              value={voiceScript}
-              onChange={(e) => setVoiceScript(e.target.value)}
-              placeholder="مثال: إعلان شركة المراعي في هيلث ماتش..."
-              className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm min-h-[44px]"
-            />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
-                نص زر الإجراء
-              </label>
+            <div className="relative w-full sm:w-80">
+              <Search className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
               <input
-                type="text"
-                value={ctaLabel}
-                onChange={(e) => setCtaLabel(e.target.value)}
-                placeholder="تسوق العرض الآن"
-                className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm min-h-[44px]"
+                type="search"
+                value={regSearch}
+                onChange={(e) => setRegSearch(e.target.value)}
+                placeholder="ابحث بالاسم أو الموبايل أو الحساسية..."
+                className="w-full rounded-xl border border-orange-200 bg-white pr-10 pl-3.5 py-2.5 text-xs sm:text-sm focus:border-[#0F4C5C] focus:outline-none min-h-[42px]"
               />
             </div>
-
-            <div>
-              <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
-                وجهة الزر عند الضغط
-              </label>
-              <select
-                value={targetTab}
-                onChange={(e) => setTargetTab(e.target.value as AppTab)}
-                className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm min-h-[44px]"
-              >
-                <option value="home">تصفية منتجات الشركة بالرئيسية</option>
-                <option value="branches">خريطة الفروع السبعة</option>
-                <option value="scanner">الماسح الضوئي للمكونات</option>
-                <option value="wellness">ركن الصحة والوصفات</option>
-              </select>
-            </div>
           </div>
 
-          {/* Image Selection */}
-          <div className="space-y-2.5">
-            <div className="flex items-center justify-between">
-              <label className="text-xs font-bold text-[#0F4C5C]">صورة البنر الإعلاني</label>
-              <div className="flex items-center gap-2 text-xs">
-                <button
-                  type="button"
-                  onClick={() => setImageMode('preset')}
-                  className={`font-semibold ${
-                    imageMode === 'preset' ? 'text-[#FF5E1A] underline' : 'text-slate-500'
-                  }`}
+          {filteredRegistrations.length === 0 ? (
+            <div className="rounded-3xl border border-dashed border-orange-200 bg-white p-10 text-center space-y-2">
+              <Users className="w-8 h-8 text-slate-400 mx-auto" />
+              <p className="font-display text-base font-extrabold text-[#0F4C5C]">
+                {registrations.length === 0
+                  ? 'لم يتم تسجيل عملاء جدد حتى الآن'
+                  : 'لا توجد نتائج مطابقة لبحثك'}
+              </p>
+              <p className="text-xs text-slate-500">
+                بمجرد إتمام أي عميل لصفحة التسجيل سيظهر ملفه الكامل هنا فوراً ويمكنك تصديره في الشيت.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {filteredRegistrations.map((reg) => (
+                <article
+                  key={reg.id}
+                  className="rounded-2xl border border-orange-200/80 bg-white p-5 space-y-3 hm-shadow-card"
                 >
-                  صور المعرض المعتمدة
-                </button>
-                <span className="text-orange-200">|</span>
-                <button
-                  type="button"
-                  onClick={() => setImageMode('custom')}
-                  className={`font-semibold ${
-                    imageMode === 'custom' ? 'text-[#FF5E1A] underline' : 'text-slate-500'
-                  }`}
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="space-y-0.5">
+                      <h3 className="font-display text-base sm:text-lg font-extrabold text-[#0F4C5C]">
+                        {reg.name}
+                      </h3>
+                      <p className="text-xs text-slate-600">
+                        {reg.relation} · {reg.age} سنة · {reg.gender}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="inline-flex items-center gap-1 rounded-xl bg-[#FFF5EA] border border-orange-200 px-2.5 py-1 text-xs font-extrabold text-[#FF5E1A] tabular-nums">
+                        <Award className="w-3.5 h-3.5" />
+                        <span>{reg.points} نقطة</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => void handleDeleteRegistration(reg.id)}
+                        aria-label={`حذف سجل ${reg.name}`}
+                        className="p-2 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-700 bg-[#FFFCF7] rounded-xl p-3 border border-orange-100">
+                    <div className="flex items-center gap-1.5">
+                      <Phone className="w-3.5 h-3.5 text-[#FF5E1A] shrink-0" />
+                      <span dir="ltr" className="font-mono font-bold">
+                        {reg.phone || 'غير مسجل'}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <MapPin className="w-3.5 h-3.5 text-[#0F4C5C] shrink-0" />
+                      <span className="truncate">
+                        {reg.governorate || 'الإسكندرية'} — {reg.preferredBranch || 'غير محدد'}
+                      </span>
+                    </div>
+                    {reg.loyaltyId && (
+                      <div className="text-[11px] font-mono text-slate-600">
+                        الولاء: <span className="font-bold text-[#0F4C5C]">{reg.loyaltyId}</span>
+                      </div>
+                    )}
+                    {reg.medicalId && (
+                      <div className="text-[11px] font-mono text-slate-600">
+                        الطوارئ: <span className="font-bold text-[#0F4C5C]">{reg.medicalId}</span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap gap-1.5">
+                    {reg.allergies.length > 0 ? (
+                      reg.allergies.map((key) => (
+                        <span
+                          key={key}
+                          className="rounded-lg bg-[#ECFDF5] border border-emerald-200 px-2.5 py-1 text-[11px] font-bold text-[#059669]"
+                        >
+                          {formatAllergyLabel(key)}
+                        </span>
+                      ))
+                    ) : (
+                      <span className="text-[11px] text-slate-400">بدون حساسية محددة</span>
+                    )}
+                  </div>
+
+                  {reg.emergencyNote && (
+                    <p className="text-xs text-rose-700 bg-rose-50 border border-rose-100 rounded-xl px-3 py-2">
+                      ملاحظة الطوارئ: {reg.emergencyNote}
+                    </p>
+                  )}
+
+                  <div className="flex items-center justify-between text-[11px] text-slate-400 pt-1 border-t border-orange-50">
+                    <span>تاريخ التسجيل: {formatDateTimeAr(reg.registeredAt)}</span>
+                    <span>آخر تحديث: {formatDateTimeAr(reg.updatedAt)}</span>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* TAB 2: DELIVERY ORDERS */}
+      {ownerTab === 'orders' && (
+        <section className="space-y-4">
+          <div>
+            <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#0F4C5C]">
+              طلبات الدليفري والاستلام ({orders.length})
+            </h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              متابعة الطلبات المؤكدة من جميع الفروع وتحديث مرحلة تجهيز الطلب وتوصيله.
+            </p>
+          </div>
+
+          {orders.length === 0 ? (
+            <div className="rounded-3xl border border-dashed border-orange-200 bg-white p-10 text-center space-y-2">
+              <ShoppingBag className="w-8 h-8 text-slate-400 mx-auto" />
+              <p className="font-display text-base font-extrabold text-[#0F4C5C]">
+                لا توجد طلبات مسجلة بعد
+              </p>
+              <p className="text-xs text-slate-500">
+                عند تأكيد أي عميل لطلب دليفري أو استلام من الفرع سيظهر هنا وتُحسب قيمته في الشيت تلقائياً.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {orders.map((order) => (
+                <article
+                  key={order.id}
+                  className="rounded-2xl border border-orange-200/80 bg-white p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hm-shadow-card"
                 >
-                  رابط صورة HTTPS
-                </button>
+                  <div className="space-y-1.5 min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <span className="font-mono font-extrabold text-[#0F4C5C]">#{order.id}</span>
+                      <span className="text-slate-300">·</span>
+                      <span className="font-bold text-[#FF5E1A]">{order.branchName}</span>
+                      <span className="text-slate-300">·</span>
+                      <span className="rounded-lg bg-[#ECFDF5] px-2 py-0.5 font-bold text-[#059669]">
+                        {ORDER_STAGES[order.stageIndex] || ORDER_STAGES[0]}
+                      </span>
+                    </div>
+                    <p className="font-display text-base font-extrabold text-[#17252A]">
+                      {order.customerName} ·{' '}
+                      <span dir="ltr" className="font-mono text-sm text-[#0F4C5C]">
+                        {order.customerPhone}
+                      </span>
+                    </p>
+                    <p className="text-xs text-slate-600">
+                      {order.fulfillmentType === 'pickup' ? 'استلام من الفرع' : `${order.area} — ${order.address}`}
+                    </p>
+                    {order.itemsSummary.length > 0 && (
+                      <p className="text-xs text-slate-500 truncate">
+                        المنتجات ({order.itemsCount}): {order.itemsSummary.join(' · ')}
+                      </p>
+                    )}
+                    <p className="text-[11px] text-slate-400">{formatDateTimeAr(order.createdAt)}</p>
+                  </div>
+
+                  <div className="flex items-center justify-between lg:flex-col lg:items-end gap-3 shrink-0">
+                    <div className="text-left">
+                      <div className="font-display text-xl font-extrabold text-[#0F4C5C] tabular-nums">
+                        {order.totalEgp} ج.م
+                      </div>
+                      <div className="text-[11px] text-slate-500">
+                        {order.paymentMethod === 'card' ? 'بطاقة بنكية' : 'دفع عند الاستلام'}
+                      </div>
+                    </div>
+
+                    {order.stageIndex < 3 && (
+                      <button
+                        type="button"
+                        disabled={advancingOrderId === order.id}
+                        onClick={() => void handleAdvanceOrderStage(order)}
+                        className="rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-4 py-2 text-xs font-bold text-white shadow-xs hover:opacity-95 min-h-[38px] disabled:opacity-60"
+                      >
+                        {advancingOrderId === order.id
+                          ? 'جاري التحديث...'
+                          : `ترقية إلى: ${ORDER_STAGES[order.stageIndex + 1]}`}
+                      </button>
+                    )}
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* TAB 3: COMPANY PROMOTIONS */}
+      {ownerTab === 'promotions' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          {/* Form: Add Company Promotional Offer */}
+          <form
+            onSubmit={handleCreatePromotion}
+            className="lg:col-span-6 rounded-3xl border border-orange-200/70 bg-white p-6 md:p-8 space-y-5 shadow-[0_8px_28px_-12px_rgba(255,94,26,0.12)]"
+          >
+            <div className="flex items-center gap-2 border-b border-orange-100 pb-4">
+              <Megaphone className="w-5 h-5 text-[#FF5E1A]" />
+              <h2 className="font-display text-lg font-extrabold text-[#0F4C5C]">
+                إضافة إعلان أو عرض ترويجي لشركة
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
+                  الشركة المعلنة
+                </label>
+                <select
+                  value={selectedBrandId}
+                  onChange={(e) => setSelectedBrandId(e.target.value)}
+                  className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm min-h-[44px]"
+                >
+                  {BRANDS_DIRECTORY.map((brand) => (
+                    <option key={brand.id} value={brand.id}>
+                      {brand.name}
+                    </option>
+                  ))}
+                  <option value="custom">شركة أخرى (اسم مخصص)</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
+                  كود الخصم الترويجي
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={promoCode}
+                  onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
+                  placeholder="مثال: GALAXY25"
+                  className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm font-mono uppercase min-h-[44px]"
+                />
               </div>
             </div>
 
-            {imageMode === 'preset' ? (
-              <div className="grid grid-cols-3 gap-2.5">
-                {CURATED_ASSET_IMAGES.map((img) => {
-                  const selected = selectedPresetImage === img.url;
-                  return (
+            {selectedBrandId === 'custom' && (
+              <div>
+                <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
+                  اسم الشركة المخصص
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={customCompanyName}
+                  onChange={(e) => setCustomCompanyName(e.target.value)}
+                  placeholder="مثال: شركة النيل للأغذية الصحية"
+                  className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm min-h-[44px]"
+                />
+              </div>
+            )}
+
+            <div className="space-y-2 rounded-2xl border border-orange-200/80 bg-gradient-to-l from-[#FFF5EA] to-white p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="text-xs font-extrabold text-[#0F4C5C]">
+                  نسبة الخصم (%) — اختياري
+                </label>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {[0, 10, 15, 25, 30].map((pct) => (
                     <button
-                      key={img.url}
+                      key={pct}
                       type="button"
                       onClick={() => {
                         playHapticFeedback('tap');
-                        setSelectedPresetImage(img.url);
+                        setDiscountPercent(pct);
+                        setSeasonLabel(
+                          pct > 0
+                            ? `عرض ترويجي حصري · خصم ${pct}%`
+                            : 'إعلان شركة معتمد · منتجات مختارة'
+                        );
                       }}
-                      className={`rounded-xl overflow-hidden border text-right transition-all ${
-                        selected
-                          ? 'border-[#FF5E1A] ring-2 ring-[#FF5E1A]/25'
-                          : 'border-orange-200/70 hover:border-[#FF8A00]'
+                      className={`rounded-lg px-2.5 py-1 text-xs font-bold tabular-nums transition-all ${
+                        discountPercent === pct
+                          ? 'bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] text-white'
+                          : 'border border-orange-200 bg-white text-[#0F4C5C] hover:border-[#FF5E1A]'
                       }`}
                     >
-                      <img
-                        src={img.url}
-                        alt={img.label}
-                        className="w-full h-16 object-cover"
-                      />
-                      <span className="block p-1.5 text-[10px] font-medium text-[#0F4C5C] truncate">
-                        {img.label}
-                      </span>
+                      {pct === 0 ? 'بدون خصم' : `${pct}%`}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <input
+                  type="number"
+                  min={0}
+                  max={90}
+                  value={discountPercent}
+                  onChange={(e) => {
+                    const val = Math.max(0, Math.min(90, Number(e.target.value) || 0));
+                    setDiscountPercent(val);
+                  }}
+                  className="w-24 rounded-xl border border-orange-200 bg-white px-3 py-2 text-sm font-mono font-bold tabular-nums min-h-[42px]"
+                />
+                <p className="text-xs font-semibold leading-relaxed text-slate-700">
+                  {discountPercent >= 25 ? (
+                    <span className="text-[#059669] font-bold">
+                      سيتم إرسال إشعار دفع (Push Notification) فوري للمستخدمين عند النشر.
+                    </span>
+                  ) : (
+                    <span>يمكنك نشر إعلان شركة مباشر أو تحديد نسبة خصم اختيارية.</span>
+                  )}
+                </p>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
+                وسم الإعلان / الفئة
+              </label>
+              <input
+                type="text"
+                value={seasonLabel}
+                onChange={(e) => setSeasonLabel(e.target.value)}
+                placeholder="مثال: تشكيلة المراعي ولبنيتا الطازجة"
+                className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm min-h-[44px]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
+                العنوان الرئيسي للبنر
+              </label>
+              <input
+                type="text"
+                required
+                value={headline}
+                onChange={(e) => setHeadline(e.target.value)}
+                placeholder="مثال: منتجات شركة المراعي الخالية من اللاكتوز متوفرة الآن"
+                className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm min-h-[44px]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
+                وصف الإعلان وتفاصيله
+              </label>
+              <textarea
+                required
+                rows={3}
+                value={subtext}
+                onChange={(e) => setSubtext(e.target.value)}
+                placeholder="اكتب تفاصيل منتجات الشركة وميزة التوصيل السريع من الفروع..."
+                className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm leading-relaxed"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
+                نص الإعلان الصوتي (اختياري)
+              </label>
+              <input
+                type="text"
+                value={voiceScript}
+                onChange={(e) => setVoiceScript(e.target.value)}
+                placeholder="مثال: إعلان شركة المراعي في هيلث ماتش..."
+                className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm min-h-[44px]"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
+                  نص زر الإجراء
+                </label>
+                <input
+                  type="text"
+                  value={ctaLabel}
+                  onChange={(e) => setCtaLabel(e.target.value)}
+                  placeholder="تسوق العرض الآن"
+                  className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm min-h-[44px]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
+                  وجهة الزر عند الضغط
+                </label>
+                <select
+                  value={targetTab}
+                  onChange={(e) => setTargetTab(e.target.value as AppTab)}
+                  className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm min-h-[44px]"
+                >
+                  <option value="home">تصفية منتجات الشركة بالرئيسية</option>
+                  <option value="branches">خريطة الفروع السبعة</option>
+                  <option value="scanner">الماسح الضوئي للمكونات</option>
+                  <option value="wellness">ركن الصحة والوصفات</option>
+                </select>
+              </div>
+            </div>
+
+            {/* Image Selection */}
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-bold text-[#0F4C5C]">صورة البنر الإعلاني</label>
+                <div className="flex items-center gap-2 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setImageMode('preset')}
+                    className={`font-semibold ${
+                      imageMode === 'preset' ? 'text-[#FF5E1A] underline' : 'text-slate-500'
+                    }`}
+                  >
+                    صور المعرض المعتمدة
+                  </button>
+                  <span className="text-orange-200">|</span>
+                  <button
+                    type="button"
+                    onClick={() => setImageMode('custom')}
+                    className={`font-semibold ${
+                      imageMode === 'custom' ? 'text-[#FF5E1A] underline' : 'text-slate-500'
+                    }`}
+                  >
+                    رابط صورة HTTPS
+                  </button>
+                </div>
+              </div>
+
+              {imageMode === 'preset' ? (
+                <div className="grid grid-cols-3 gap-2.5">
+                  {CURATED_ASSET_IMAGES.map((img) => {
+                    const selected = selectedPresetImage === img.url;
+                    return (
+                      <button
+                        key={img.url}
+                        type="button"
+                        onClick={() => {
+                          playHapticFeedback('tap');
+                          setSelectedPresetImage(img.url);
+                        }}
+                        className={`rounded-xl overflow-hidden border text-right transition-all ${
+                          selected
+                            ? 'border-[#FF5E1A] ring-2 ring-[#FF5E1A]/25'
+                            : 'border-orange-200/70 hover:border-[#FF8A00]'
+                        }`}
+                      >
+                        <img
+                          src={img.url}
+                          alt={img.label}
+                          className="w-full h-16 object-cover"
+                        />
+                        <span className="block p-1.5 text-[10px] font-medium text-[#0F4C5C] truncate">
+                          {img.label}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <input
+                  type="url"
+                  value={customImageUrl}
+                  onChange={(e) => setCustomImageUrl(e.target.value)}
+                  placeholder="https://example.com/banner.jpg"
+                  className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm font-mono min-h-[44px]"
+                />
+              )}
+            </div>
+
+            {/* Safe Allergies Tags */}
+            <div className="space-y-2">
+              <label className="block text-xs font-bold text-[#0F4C5C]">
+                آمن لملفات الحساسية التالية
+              </label>
+              <div className="flex flex-wrap gap-2">
+                {ALLERGY_CATEGORIES.map((cat) => {
+                  const active = safeAllergies.includes(cat.id);
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => toggleAllergy(cat.id)}
+                      className={`inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-bold min-h-[36px] ${
+                        active
+                          ? 'bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] text-white'
+                          : 'border border-orange-200 bg-white text-[#0F4C5C]'
+                      }`}
+                    >
+                      {active && <CheckCircle2 className="w-3.5 h-3.5" />}
+                      <span>{cat.shortLabel}</span>
                     </button>
                   );
                 })}
               </div>
-            ) : (
-              <input
-                type="url"
-                value={customImageUrl}
-                onChange={(e) => setCustomImageUrl(e.target.value)}
-                placeholder="https://example.com/banner.jpg"
-                className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm font-mono min-h-[44px]"
-              />
-            )}
-          </div>
+            </div>
 
-          {/* Safe Allergies Tags */}
-          <div className="space-y-2">
-            <label className="block text-xs font-bold text-[#0F4C5C]">
-              آمن لملفات الحساسية التالية
-            </label>
-            <div className="flex flex-wrap gap-2">
-              {ALLERGY_CATEGORIES.map((cat) => {
-                const active = safeAllergies.includes(cat.id);
+            <button
+              type="submit"
+              disabled={saving}
+              className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] py-3.5 text-sm font-bold text-white shadow-sm hover:from-[#E64D0D] hover:to-[#F57C00] transition-all min-h-[48px] disabled:opacity-60"
+            >
+              <Plus className="w-4 h-4" />
+              <span>{saving ? 'جاري النشر...' : 'نشر العرض في الصفحة الرئيسية'}</span>
+            </button>
+          </form>
+
+          {/* Active & Stored Promotions List */}
+          <div className="lg:col-span-6 space-y-4">
+            <h2 className="font-display text-lg font-bold text-neutral-900">
+              العروض والإعلانات المحفوظة ({promotions.length})
+            </h2>
+
+            <div className="space-y-3">
+              {promotions.map((promo) => {
+                const isActive = promo.active !== false;
+                const promoDiscount = promo.discountPercent || 0;
                 return (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() => toggleAllergy(cat.id)}
-                    className={`inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-bold min-h-[36px] ${
-                      active
-                        ? 'bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] text-white'
-                        : 'border border-orange-200 bg-white text-[#0F4C5C]'
+                  <article
+                    key={promo.id}
+                    className={`rounded-2xl border p-4 bg-white flex flex-col sm:flex-row gap-4 justify-between ${
+                      isActive ? 'border-neutral-200' : 'border-neutral-200 bg-neutral-50 opacity-75'
                     }`}
                   >
-                    {active && <CheckCircle2 className="w-3.5 h-3.5" />}
-                    <span>{cat.shortLabel}</span>
-                  </button>
+                    <div className="flex gap-3.5 min-w-0 flex-1">
+                      <img
+                        src={promo.image}
+                        alt={promo.alt}
+                        className="w-20 h-20 rounded-xl object-cover shrink-0 bg-neutral-100"
+                      />
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex flex-wrap items-center gap-2 text-xs">
+                          <span className="font-bold text-[#E04F00]">{promo.sponsorLabel}</span>
+                          <span className="text-neutral-300">·</span>
+                          <span className={isActive ? 'text-emerald-700 font-semibold' : 'text-neutral-500'}>
+                            {isActive ? 'نشط في الرئيسية' : 'متوقف مؤقتاً'}
+                          </span>
+                          {promoDiscount >= 25 && (
+                            <>
+                              <span className="text-neutral-300">·</span>
+                              <span className="font-bold text-[#FF5E1A]">خصم {promoDiscount}%</span>
+                            </>
+                          )}
+                        </div>
+                        <h3 className="font-display text-sm font-bold text-neutral-900 line-clamp-2">
+                          {promo.headline}
+                        </h3>
+                        <p className="text-xs text-neutral-600 font-mono">
+                          كود: {promo.promoCode} · {promo.seasonLabel}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex sm:flex-col items-center justify-end gap-2 shrink-0">
+                      {isActive && promoDiscount >= 25 && (
+                        <button
+                          type="button"
+                          disabled={notifyingId === promo.id}
+                          onClick={() => handleSendPushForPromotion(promo)}
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-3 py-2 text-xs font-bold text-white shadow-xs hover:from-[#E64D0D] hover:to-[#F57C00] min-h-[38px] disabled:opacity-60"
+                        >
+                          <BellRing className="w-3.5 h-3.5" />
+                          <span>{notifyingId === promo.id ? 'جاري الإرسال...' : 'إرسال إشعار'}</span>
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => handleToggleActive(promo)}
+                        aria-label={isActive ? 'إيقاف العرض مؤقتاً' : 'تفعيل العرض'}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-300 bg-white px-3 py-2 text-xs font-semibold text-neutral-700 hover:border-[#E04F00] min-h-[38px]"
+                      >
+                        {isActive ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                        <span>{isActive ? 'إخفاء' : 'تفعيل'}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleDeletePromotion(promo.id)}
+                        aria-label={`حذف عرض ${promo.headline}`}
+                        className="inline-flex items-center gap-1 rounded-xl border border-neutral-200 px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 min-h-[38px]"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>حذف</span>
+                      </button>
+                    </div>
+                  </article>
                 );
               })}
             </div>
           </div>
+        </div>
+      )}
 
-          {feedback && (
-            <div
-              className={`rounded-xl px-4 py-3 text-xs font-semibold ${
-                feedback.type === 'ok'
-                  ? 'bg-emerald-50 border border-emerald-200 text-emerald-800'
-                  : 'bg-red-50 border border-red-200 text-red-800'
-              }`}
-            >
-              {feedback.text}
+      {/* TAB 4: PRODUCT ERROR REPORTS */}
+      {ownerTab === 'reports' && (
+        <section className="space-y-4">
+          <div>
+            <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#0F4C5C]">
+              بلاغات أخطاء المنتجات والمكونات ({reports.length})
+            </h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              البلاغات المرسلة من العملاء عبر زر &quot;بلّغ عن غلط&quot; لمراجعة مكونات المنتجات وتحديثها فوراً.
+            </p>
+          </div>
+
+          {reports.length === 0 ? (
+            <div className="rounded-3xl border border-dashed border-orange-200 bg-white p-10 text-center space-y-2">
+              <AlertTriangle className="w-8 h-8 text-slate-400 mx-auto" />
+              <p className="font-display text-base font-extrabold text-[#0F4C5C]">
+                لا توجد بلاغات مسجلة حتى الآن
+              </p>
+              <p className="text-xs text-slate-500">
+                أي بلاغ يرسله المستخدم من الماسح أو بطاقة المنتج سيظهر هنا مع إمكانية تصديره في الشيت.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {reports.map((report) => (
+                <article
+                  key={report.id}
+                  className="rounded-2xl border border-amber-200/80 bg-white p-5 space-y-2 hm-shadow-card"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-xs font-extrabold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2 py-0.5">
+                        {report.id}
+                      </span>
+                      <h3 className="font-display text-sm sm:text-base font-extrabold text-[#0F4C5C]">
+                        {report.itemName}
+                      </h3>
+                    </div>
+                    <span className="text-[11px] text-slate-400">
+                      {formatDateTimeAr(report.createdAt)}
+                    </span>
+                  </div>
+
+                  <p className="text-xs font-bold text-[#FF5E1A]">سبب البلاغ: {report.reason}</p>
+                  {report.details && (
+                    <p className="text-xs text-slate-700 leading-relaxed">{report.details}</p>
+                  )}
+                  {report.barcode && (
+                    <p className="text-[11px] font-mono text-slate-500">
+                      الباركود: {report.barcode}
+                    </p>
+                  )}
+                </article>
+              ))}
             </div>
           )}
-
-          <button
-            type="submit"
-            disabled={saving}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] py-3.5 text-sm font-bold text-white shadow-sm hover:from-[#E64D0D] hover:to-[#F57C00] transition-all min-h-[48px] disabled:opacity-60"
-          >
-            <Plus className="w-4 h-4" />
-            <span>{saving ? 'جاري النشر...' : 'نشر العرض في الصفحة الرئيسية'}</span>
-          </button>
-        </form>
-
-        {/* Active & Stored Promotions List */}
-        <div className="lg:col-span-6 space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="font-display text-lg font-bold text-neutral-900">
-              العروض الترويجية المحفوظة ({promotions.length})
-            </h2>
-            {loadingPromos && (
-              <span className="text-xs text-neutral-500">جاري التحديث...</span>
-            )}
-          </div>
-
-          <div className="space-y-3">
-            {promotions.map((promo) => {
-              const isActive = promo.active !== false;
-              const promoDiscount = promo.discountPercent || 0;
-              return (
-                <article
-                  key={promo.id}
-                  className={`rounded-2xl border p-4 bg-white flex flex-col sm:flex-row gap-4 justify-between ${
-                    isActive ? 'border-neutral-200' : 'border-neutral-200 bg-neutral-50 opacity-75'
-                  }`}
-                >
-                  <div className="flex gap-3.5 min-w-0 flex-1">
-                    <img
-                      src={promo.image}
-                      alt={promo.alt}
-                      className="w-20 h-20 rounded-xl object-cover shrink-0 bg-neutral-100"
-                    />
-                    <div className="min-w-0 space-y-1">
-                      <div className="flex flex-wrap items-center gap-2 text-xs">
-                        <span className="font-bold text-[#E04F00]">{promo.sponsorLabel}</span>
-                        <span className="text-neutral-300">·</span>
-                        <span className={isActive ? 'text-emerald-700 font-semibold' : 'text-neutral-500'}>
-                          {isActive ? 'نشط في الرئيسية' : 'متوقف مؤقتاً'}
-                        </span>
-                        {promoDiscount >= 25 && (
-                          <>
-                            <span className="text-neutral-300">·</span>
-                            <span className="font-bold text-[#FF5E1A]">خصم {promoDiscount}% (مؤهل للإشعار)</span>
-                          </>
-                        )}
-                      </div>
-                      <h3 className="font-display text-sm font-bold text-neutral-900 line-clamp-2">
-                        {promo.headline}
-                      </h3>
-                      <p className="text-xs text-neutral-600 font-mono">
-                        كود: {promo.promoCode} · {promo.seasonLabel}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex sm:flex-col items-center justify-end gap-2 shrink-0">
-                    {isActive && promoDiscount >= 25 && (
-                      <button
-                        type="button"
-                        disabled={notifyingId === promo.id}
-                        onClick={() => handleSendPushForPromotion(promo)}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-3 py-2 text-xs font-bold text-white shadow-xs hover:from-[#E64D0D] hover:to-[#F57C00] min-h-[38px] disabled:opacity-60"
-                      >
-                        <BellRing className="w-3.5 h-3.5" />
-                        <span>{notifyingId === promo.id ? 'جاري الإرسال...' : 'إرسال إشعار'}</span>
-                      </button>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={() => handleToggleActive(promo)}
-                      aria-label={isActive ? 'إيقاف العرض مؤقتاً' : 'تفعيل العرض'}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-300 bg-white px-3 py-2 text-xs font-semibold text-neutral-700 hover:border-[#E04F00] min-h-[38px]"
-                    >
-                      {isActive ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                      <span>{isActive ? 'إخفاء' : 'تفعيل'}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleDeletePromotion(promo.id)}
-                      aria-label={`حذف عرض ${promo.headline}`}
-                      className="inline-flex items-center gap-1 rounded-xl border border-neutral-200 px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 min-h-[38px]"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                      <span>حذف</span>
-                    </button>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        </div>
-      </div>
+        </section>
+      )}
     </div>
   );
 }
