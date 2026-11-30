@@ -91,8 +91,21 @@ function readStorage<T>(key: string, fallback: T): T {
   }
 }
 
+function isOwnerDirectUrl(): boolean {
+  try {
+    const hash = window.location.hash.toLowerCase();
+    const path = window.location.pathname.toLowerCase();
+    const params = new URLSearchParams(window.location.search);
+    return hash === '#admin' || path === '/admin' || params.get('admin') === '1';
+  } catch {
+    return false;
+  }
+}
+
 export default function App() {
-  const [activeTab, setActiveTab] = useState<AppTab>('home');
+  const [activeTab, setActiveTab] = useState<AppTab>(() =>
+    isOwnerDirectUrl() ? 'admin' : 'home'
+  );
   const [mapsApiKey, setMapsApiKey] = useState<string>(
     () => (import.meta.env.VITE_GOOGLE_MAPS_API_KEY as string | undefined) || ''
   );
@@ -324,6 +337,44 @@ export default function App() {
     });
   }, []);
 
+  // Sync URL hash for direct #admin Owner Portal links
+  useEffect(() => {
+    try {
+      if (activeTab === 'admin' && window.location.hash !== '#admin') {
+        window.history.replaceState(null, '', '#admin');
+      } else if (activeTab !== 'admin' && window.location.hash === '#admin') {
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
+    } catch {
+      // Ignore history API restrictions
+    }
+  }, [activeTab]);
+
+  useEffect(() => {
+    const onHashChange = () => {
+      if (isOwnerDirectUrl()) {
+        setActiveTab('admin');
+      }
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  // Sync any existing completed profiles & orders on mount so Owner Portal reflects prior registrations
+  useEffect(() => {
+    if (!onboardingComplete) return;
+    profiles.forEach((p) => {
+      if (p.id === 'prof-primary' && p.name === 'مريم عادل') return;
+      if (p.id === 'prof-child' && p.name === 'يوسف عادل') return;
+      syncRegistrationToServer(p, p.id === activeProfileId ? healthPoints : 0);
+    });
+    deliveryOrders.forEach((ord) => {
+      syncOrderToServer(ord);
+    });
+    // Run once on initial mount for pre-existing local records
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const handleSaveProfile = (updated: FamilyProfile, markComplete?: boolean) => {
     setProfiles((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
     syncRegistrationToServer(updated, markComplete ? 0 : healthPoints);
@@ -516,7 +567,58 @@ export default function App() {
     showToast('تم مسح جميع بياناتك من الجهاز بنجاح');
   }, [showToast]);
 
-  if (!onboardingComplete && activeTab !== 'admin') {
+  if (!onboardingComplete && activeTab === 'admin') {
+    return (
+      <div className="min-h-screen text-[#17252A] flex flex-col bg-gradient-to-b from-[#FFF8EE] via-[#FFFCF7] to-[#F3FCF9]">
+        <header className="sticky top-0 z-30 border-b border-orange-200/70 bg-white/95 backdrop-blur-md">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <HealthMatchLogo className="w-9 h-9 shrink-0" />
+              <div className="min-w-0">
+                <span className="font-display text-base sm:text-lg font-extrabold tracking-tight text-[#0F4C5C] block leading-none">
+                  HEALTH MATCH
+                </span>
+                <span className="text-[11px] font-bold text-[#FF5E1A] block mt-0.5">
+                  بوابة إدارة المالك المستقلة
+                </span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                playHapticFeedback('tap');
+                setActiveTab('home');
+              }}
+              className="rounded-xl border border-orange-200 bg-white px-3.5 py-2 text-xs font-bold text-[#0F4C5C] hover:border-[#FF5E1A] hover:text-[#FF5E1A] transition-colors min-h-[40px] shrink-0"
+            >
+              العودة لتسجيل العملاء
+            </button>
+          </div>
+        </header>
+
+        <main className="flex-1 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 py-6 md:py-8">
+          <AdminDashboardView
+            adminToken={adminToken}
+            onSetAdminToken={setAdminToken}
+            onPromotionsUpdated={() => {
+              setPromotionsRefreshKey((k) => k + 1);
+              showToast('تم تحديث العروض الترويجية في الصفحة الرئيسية');
+            }}
+            onNavigate={(tab) => {
+              if (tab !== 'admin') {
+                setOnboardingComplete(true);
+              }
+              setActiveTab(tab);
+            }}
+            onUpdateLocalOrderStage={handleSetOrderStage}
+          />
+        </main>
+      </div>
+    );
+  }
+
+  if (!onboardingComplete) {
     return (
       <OnboardingView
         initialProfile={activeProfile}
@@ -566,7 +668,7 @@ export default function App() {
 
       {/* Strict 3-Zone Top Bar Contract */}
       <header className="sticky top-0 z-30 bg-gradient-to-l from-[#FFFBF4]/95 via-white/95 to-[#F3FCF8]/95 backdrop-blur-md border-b border-orange-200/70 shadow-[0_8px_28px_-12px_rgba(255,94,26,0.18)]">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 h-14 md:h-16 flex items-center justify-between gap-8">
+        <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 h-14 md:h-16 flex items-center justify-between gap-2 sm:gap-4 lg:gap-8">
           {/* Zone 1: Single-line Brand Wordmark */}
           <button
             type="button"
@@ -574,10 +676,10 @@ export default function App() {
               playHapticFeedback('tap');
               setActiveTab('home');
             }}
-            className="flex items-center gap-2.5 whitespace-nowrap shrink-0 text-right group active:scale-[0.98] transition-transform"
+            className="flex items-center gap-2 whitespace-nowrap shrink-0 text-right group active:scale-[0.98] transition-transform"
           >
-            <HealthMatchLogo className="w-10 h-10 transition-transform duration-200 group-hover:scale-105" />
-            <span className="font-display text-lg font-extrabold tracking-tight text-[#0F4C5C]">
+            <HealthMatchLogo className="w-8 h-8 sm:w-10 sm:h-10 transition-transform duration-200 group-hover:scale-105" />
+            <span className="font-display text-sm sm:text-lg font-extrabold tracking-tight text-[#0F4C5C]">
               HEALTH MATCH
             </span>
           </button>
@@ -799,7 +901,7 @@ export default function App() {
               }}
               className="font-semibold text-[#0F4C5C] hover:text-[#FF5E1A] hover:underline"
             >
-              لوحة تحكم الإدارة
+              إدارة المالك
             </button>
             <a href="tel:15260" className="font-mono font-bold text-[#FF5E1A] hover:underline">
               الخط الساخن للتوصيل 15260

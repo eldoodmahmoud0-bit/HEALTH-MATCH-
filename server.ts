@@ -18,7 +18,7 @@ const app = express();
 const PORT = Number(process.env.PORT || 3000);
 const isDev = process.argv.includes('--dev');
 
-app.use(express.json({ limit: '10mb' }));
+app.use(express.json({ limit: '15mb' }));
 
 function createGeminiClient(): GoogleGenAI | null {
   const apiKey = process.env.GEMINI_API_KEY;
@@ -40,18 +40,24 @@ function mapGeminiError(err: unknown): { status: number; error: string } {
   if (message.includes('403') || message.includes('PERMISSION_DENIED') || message.includes('API_KEY_INVALID')) {
     return {
       status: 403,
-      error: 'Gemini API key is missing or invalid. Please check your key in Settings > Secrets.',
+      error: 'مفتاح الذكاء الاصطناعي غير صالح أو غير مفعّل في الإعدادات.',
     };
   }
   if (message.includes('429') || message.includes('RESOURCE_EXHAUSTED')) {
     return {
       status: 429,
-      error: 'AI analysis quota reached. Please try again shortly or upgrade your key in Settings > Secrets.',
+      error: 'تم الوصول للحد المؤقت لطلبات الذكاء الاصطناعي. يرجى المحاولة بعد لحظات.',
+    };
+  }
+  if (message.includes('503') || message.includes('UNAVAILABLE')) {
+    return {
+      status: 503,
+      error: 'خدمة الذكاء الاصطناعي مزدحمة مؤقتاً. يرجى المحاولة مرة أخرى.',
     };
   }
   return {
     status: 500,
-    error: message || 'Unable to complete AI analysis right now.',
+    error: 'تعذر إتمام التحليل حالياً. يرجى المحاولة مرة أخرى.',
   };
 }
 
@@ -967,6 +973,28 @@ function isSafeHttpsUrl(raw: unknown): string | undefined {
   return undefined;
 }
 
+let preferLiteModelUntil = 0;
+
+function getOrderedGeminiModels(): string[] {
+  return Date.now() < preferLiteModelUntil
+    ? ['gemini-3.1-flash-lite', 'gemini-4-hydrogen']
+    : ['gemini-4-hydrogen', 'gemini-3.1-flash-lite'];
+}
+
+async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error('503 AI request timeout')), ms);
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 async function lookupExternalBarcodeProduct(rawBarcode: string): Promise<ExternalBarcodeRecord | null> {
   const cleanDigits = rawBarcode.replace(/\D/g, '');
   if (!/^\d{8,14}$/.test(cleanDigits)) {
@@ -981,7 +1009,7 @@ async function lookupExternalBarcodeProduct(rawBarcode: string): Promise<Externa
   const fields =
     'product_name,product_name_ar,product_name_en,generic_name,brands,ingredients_text,ingredients_text_ar,ingredients_text_en,allergens_tags,traces_tags,image_front_small_url,image_front_url';
 
-  for (const host of hosts) {
+  const attempts = hosts.map(async (host): Promise<ExternalBarcodeRecord | null> => {
     try {
       const res = await fetch(
         `${host.origin}/api/v2/product/${cleanDigits}.json?fields=${fields}`,
@@ -989,10 +1017,10 @@ async function lookupExternalBarcodeProduct(rawBarcode: string): Promise<Externa
           headers: {
             'User-Agent': 'HEALTH-MATCH-Egypt/1.0',
           },
-          signal: AbortSignal.timeout(4500),
+          signal: AbortSignal.timeout(2500),
         }
       );
-      if (!res.ok) continue;
+      if (!res.ok) return null;
       const data = (await res.json()) as {
         status?: number;
         product?: {
@@ -1023,7 +1051,7 @@ async function lookupExternalBarcodeProduct(rawBarcode: string): Promise<Externa
           p.ingredients_text?.trim() ||
           p.ingredients_text_en?.trim() ||
           '';
-        if (!name && !ingredientsText) continue;
+        if (!name && !ingredientsText) return null;
 
         return {
           source: host.source,
@@ -1035,50 +1063,263 @@ async function lookupExternalBarcodeProduct(rawBarcode: string): Promise<Externa
           imageUrl: isSafeHttpsUrl(p.image_front_small_url || p.image_front_url),
         };
       }
+      return null;
     } catch {
-      // Fall through cleanly to next database or Gemini fallback
+      return null;
+    }
+  });
+
+  const settled = await Promise.allSettled(attempts);
+  for (const item of settled) {
+    if (item.status === 'fulfilled' && item.value) {
+      return item.value;
     }
   }
   return null;
 }
 
-app.post('/api/scan', async (req, res) => {
-  const ai = createGeminiClient();
-  if (!ai) {
-    res.status(503).json({
-      error: 'GEMINI_API_KEY is not configured. Please add it in Settings > Secrets.',
-    });
-    return;
+function buildLocalScanFallback(params: {
+  barcode?: string;
+  cleanBarcode?: string;
+  ingredientsText?: string;
+  productHint?: ScanRequestBody['productHint'];
+  externalRecord: ExternalBarcodeRecord | null;
+  userAllergies: string[];
+  profileName: string;
+}) {
+  const {
+    barcode,
+    cleanBarcode,
+    ingredientsText,
+    productHint,
+    externalRecord,
+    userAllergies,
+    profileName,
+  } = params;
+
+  const allergenRules: Array<{
+    key: string;
+    label: string;
+    keywords: RegExp;
+  }> = [
+    {
+      key: 'lactose',
+      label: 'اللاكتوز والألبان',
+      keywords:
+        /حليب|لبن|لاكتوز|مصل اللبن|شرش اللبن|كازين|زبد|زبدة|قشدة|سمن|جبن|كريمة|milk|lactose|whey|casein|butter|cream|cheese|dairy|en:milk/i,
+    },
+    {
+      key: 'gluten',
+      label: 'الجلوتين والقمح',
+      keywords:
+        /قمح|دقيق|جلوتين|شعير|جاودار|مالت|سميد|سيمولينا|wheat|gluten|barley|rye|malt|semolina|spelt|en:gluten/i,
+    },
+    {
+      key: 'nuts',
+      label: 'المكسرات والفول السوداني',
+      keywords:
+        /بندق|لوز|جوز|كاجو|فستق|سوداني|مكسرات|جوز البقان|مكاديميا|hazelnut|almond|walnut|cashew|pistachio|peanut|pecan|nut|en:nuts|en:peanuts/i,
+    },
+    {
+      key: 'seafood',
+      label: 'المأكولات البحرية',
+      keywords:
+        /سمك|أسماك|جمبري|قشريات|كابوريا|تونة|سلمون|أنشوجة|fish|shrimp|prawn|crab|shellfish|crustacean|anchovy|en:fish|en:crustaceans/i,
+    },
+    {
+      key: 'soy',
+      label: 'الصويا',
+      keywords: /صويا|ليسيثين الصويا|توفو|إدامامي|soy|soya|soybean|lecithin|tofu|en:soybeans/i,
+    },
+    {
+      key: 'eggs',
+      label: 'البيض',
+      keywords: /بيض|ألبومين|مايونيز|egg|albumen|albumin|mayonnaise|en:eggs/i,
+    },
+    {
+      key: 'skin_allergies',
+      label: 'مهيجات البشرة والعطور',
+      keywords:
+        /عطر|عطور|سلفات|بارابين|لانولين|كحول|fragrance|parfum|sulfate|sls|sles|paraben|lanolin/i,
+    },
+  ];
+
+  const sourceTextParts: string[] = [];
+  if (productHint?.ingredients?.length) {
+    sourceTextParts.push(productHint.ingredients.join('، '));
+  }
+  if (externalRecord?.ingredientsText) {
+    sourceTextParts.push(externalRecord.ingredientsText);
+  }
+  if (externalRecord?.allergensTags?.length) {
+    sourceTextParts.push(externalRecord.allergensTags.join(', '));
+  }
+  if (ingredientsText) {
+    sourceTextParts.push(ingredientsText);
+  }
+  const combinedText = sourceTextParts.join(' · ');
+  const tracesSource = `${combinedText} ${externalRecord?.tracesTags?.join(', ') || ''}`;
+
+  const activeAllergySet = new Set(
+    userAllergies.length > 0 ? userAllergies : allergenRules.map((r) => r.key)
+  );
+
+  const matchedAllergens: Array<{
+    allergen: string;
+    ingredientSource: string;
+    severity: 'red' | 'orange';
+    explanation: string;
+  }> = [];
+
+  for (const rule of allergenRules) {
+    if (!activeAllergySet.has(rule.key)) continue;
+    const match = combinedText.match(rule.keywords);
+    if (match) {
+      matchedAllergens.push({
+        allergen: rule.label,
+        ingredientSource: match[0],
+        severity: 'red',
+        explanation: `تم رصد مكون "${match[0]}" المرتبط بحساسية ${rule.label} ضمن بيانات المنتج.`,
+      });
+    } else if (
+      externalRecord?.tracesTags?.some((tag) => rule.keywords.test(tag)) ||
+      (rule.keywords.test(tracesSource) && /آثار|traces|may contain/i.test(tracesSource))
+    ) {
+      matchedAllergens.push({
+        allergen: rule.label,
+        ingredientSource: 'آثار محتملة (May contain)',
+        severity: 'orange',
+        explanation: `تشير البيانات إلى احتمال وجود آثار تلوث متبادل من ${rule.label}.`,
+      });
+    }
   }
 
+  const hasTracePhrase =
+    /قد يحتوي على آثار|آثار من|may contain|traces of/i.test(tracesSource) ||
+    Boolean(externalRecord?.tracesTags?.length);
+
+  const hasRed = matchedAllergens.some((m) => m.severity === 'red');
+  const unknownExternalBarcode = Boolean(cleanBarcode && !productHint && !externalRecord && !ingredientsText);
+
+  const alertLevel: 'red' | 'orange' | 'safe' = hasRed
+    ? 'red'
+    : unknownExternalBarcode || matchedAllergens.length > 0 || hasTracePhrase
+      ? 'orange'
+      : 'safe';
+
+  const productName =
+    productHint?.name ||
+    externalRecord?.name ||
+    (cleanBarcode ? `منتج باركود ${cleanBarcode}` : 'قائمة المكونات المفحوصة');
+
+  const brand =
+    productHint?.brand ||
+    externalRecord?.brand ||
+    (barcode ? `باركود ${barcode}` : 'فحص HEALTH MATCH');
+
+  const detectedIngredients = (
+    productHint?.ingredients && productHint.ingredients.length > 0
+      ? productHint.ingredients
+      : combinedText
+          .split(/[،,;\n]+/)
+          .map((item) => item.trim())
+          .filter(Boolean)
+  ).slice(0, 18);
+
+  const alertHeadline =
+    alertLevel === 'red'
+      ? `تحذير: يحتوي المنتج على مسبب حساسية مؤكد (${matchedAllergens
+          .filter((m) => m.severity === 'red')
+          .map((m) => m.allergen)
+          .join('، ')})`
+      : unknownExternalBarcode
+        ? `باركود خارجي (${cleanBarcode}) — لم تتوفر قائمة مكوناته كاملة؛ صوّر جدول المكونات للتأكد`
+        : alertLevel === 'orange'
+          ? 'تنبيه احترازي: توجد آثار محتملة أو مكونات تتطلب مراجعة العبوة'
+          : `آمن مبدئياً لملف ${profileName} وفقاً للمكونات المدخلة`;
+
+  const summary =
+    alertLevel === 'red'
+      ? `غير مناسب لملف ${profileName} لاحتوائه على ${matchedAllergens
+          .map((m) => m.allergen)
+          .join(' و')}. يرجى اختيار بديل آمن من القسم المناسب.`
+      : unknownExternalBarcode
+        ? `لم يُعثر على سجل مكونات لهذا الباركود في قاعدة البيانات المفتوحة. التقط صورة واضحة لجدول المكونات من خلف العبوة عبر «كاميرا المكونات OCR» أو الصق نص المكونات للتحقق الفوري.`
+        : alertLevel === 'orange'
+          ? `يجب قراءة ظهر العبوة بدقة للتأكد من خلوها من التلوث المتبادل قبل الاستخدام.`
+          : `لم يتم رصد أي من الحساسيات المحددة في ملف ${profileName}. راجع العبوة الأصلية دائماً للتأكد قبل الاستهلاك.`;
+
+  return {
+    productName,
+    brand,
+    alertLevel,
+    alertHeadline,
+    detectedIngredients,
+    matchedAllergens,
+    benefits: [
+      'تمت مطابقة البيانات مباشرة مع ملف حساسيتك المسجل في HEALTH MATCH',
+      externalRecord
+        ? `مرتبط بسجل المنتج في ${externalRecord.source}`
+        : 'يمكنك استخدام كاميرا OCR لقراءة ظهر العبوة في أي وقت',
+      'النتيجة إرشادية — يرجى مراجعة ملصق العبوة الفعلي قبل الشراء أو الاستهلاك',
+    ],
+    summary,
+    ...(externalRecord?.imageUrl ? { externalImageUrl: externalRecord.imageUrl } : {}),
+    externalSource:
+      externalRecord?.source || (cleanBarcode && !productHint ? 'فحص الباركود المباشر' : 'محرك التحليل المحلي'),
+  };
+}
+
+app.post('/api/scan', async (req, res) => {
   const body = (req.body || {}) as ScanRequestBody;
   const userAllergies = Array.isArray(body.profile?.allergies) ? body.profile!.allergies : [];
   const profileName = body.profile?.name?.trim() || 'Guest';
 
   if (!body.imageBase64 && !body.ingredientsText && !body.barcode && !body.productHint) {
-    res.status(400).json({ error: 'Provide an ingredient photo, barcode, or ingredient list to scan.' });
+    res.status(400).json({ error: 'أدخل رقم الباركود أو نص المكونات أو التقط صورة للملصق.' });
     return;
   }
 
-  try {
-    let externalRecord: ExternalBarcodeRecord | null = null;
-    const cleanBarcode = typeof body.barcode === 'string' ? body.barcode.replace(/\D/g, '') : '';
-    if (cleanBarcode && !body.productHint) {
-      externalRecord = await lookupExternalBarcodeProduct(cleanBarcode);
-    }
+  let externalRecord: ExternalBarcodeRecord | null = null;
+  const cleanBarcode = typeof body.barcode === 'string' ? body.barcode.replace(/\D/g, '') : '';
+  if (cleanBarcode && !body.productHint) {
+    externalRecord = await lookupExternalBarcodeProduct(cleanBarcode);
+  }
 
-    const externalSection = externalRecord
-      ? `بيانات المنتج من قاعدة البيانات العالمية (${externalRecord.source}):
+  const ai = createGeminiClient();
+  if (!ai) {
+    if (body.imageBase64 && !body.ingredientsText && !body.productHint && !externalRecord) {
+      res.status(503).json({
+        error: 'تحليل الصور غير مفعّل لعدم توفر مفتاح الذكاء الاصطناعي. يمكنك إدخال نص المكونات أو رقم الباركود يدوياً.',
+      });
+      return;
+    }
+    res.json(
+      buildLocalScanFallback({
+        barcode: body.barcode,
+        cleanBarcode,
+        ingredientsText: body.ingredientsText,
+        productHint: body.productHint,
+        externalRecord,
+        userAllergies,
+        profileName,
+      })
+    );
+    return;
+  }
+
+  const externalSection = externalRecord
+    ? `بيانات المنتج من قاعدة البيانات العالمية (${externalRecord.source}):
 - الاسم: ${externalRecord.name}
 - الشركة المصنعة: ${externalRecord.brand}
 - المكونات المسجلة: ${externalRecord.ingredientsText || 'غير مدرجة نصياً بالكامل'}
 - وسوم مسببات الحساسية الرسمية: ${externalRecord.allergensTags.join(', ') || 'لا يوجد'}
 - آثار محتملة (May contain): ${externalRecord.tracesTags.join(', ') || 'لا يوجد'}`
-      : cleanBarcode && !body.productHint && !body.imageBase64
-        ? `ملاحظة هامة: الباركود (${cleanBarcode}) لمنتج خارج التطبيق ولم يُعثر له على سجل مكونات كامل في قاعدة البيانات المفتوحة. إذا كنت تعرف المنتج التجاري الشهير المرتبط بهذا الباركود بدقة يقينية فاذكره، وإلا فوضح بوضوح أن الباركود خارجي ولم ترد مكوناته تلقائياً واضبط alertLevel على "orange" مع نصيحة المستخدم بتصوير جدول المكونات في الخلف عبر كاميرا OCR للتحقق 100%.`
-        : '';
+    : cleanBarcode && !body.productHint && !body.imageBase64
+      ? `ملاحظة هامة: الباركود (${cleanBarcode}) لمنتج خارج التطبيق ولم يُعثر له على سجل مكونات كامل في قاعدة البيانات المفتوحة. إذا كنت تعرف المنتج التجاري الشهير المرتبط بهذا الباركود بدقة يقينية فاذكره، وإلا فوضح بوضوح أن الباركود خارجي ولم ترد مكوناته تلقائياً واضبط alertLevel على "orange" مع نصيحة المستخدم بتصوير جدول المكونات في الخلف عبر كاميرا OCR للتحقق 100%.`
+      : '';
 
-    const promptText = `أنت محلل المكونات والحساسية المعتمد في تطبيق HEALTH MATCH.
+  const promptText = `أنت محلل المكونات والحساسية المعتمد في تطبيق HEALTH MATCH.
 قم بتحليل صورة ملصق المكونات أو صورة الباركود أو رقم الباركود أو قائمة المكونات للمستخدم "${profileName}" (العمر: ${body.profile?.age || 'غير محدد'}، النوع: ${body.profile?.gender || 'غير محدد'}).
 الحساسيات المختارة في ملف المستخدم: ${userAllergies.length > 0 ? userAllergies.join(', ') : 'غير محددة (وضح مسببات الحساسية الشائعة ومهيجات البشرة)'}.
 
@@ -1103,82 +1344,118 @@ ${body.ingredientsText ? `نص المكونات:\n${body.ingredientsText}` : ''}
 
 أعد النتيجة باللغة العربية الواضحة (باستثناء alertLevel و severity فيجب أن يبقيا بالإنجليزية: red أو orange أو safe).`;
 
-    const parts: Array<{ text: string } | { inlineData: { mimeType: string; data: string } }> = [];
-    if (body.imageBase64) {
-      const cleanBase64 = body.imageBase64.replace(/^data:[^;]+;base64,/, '');
-      parts.push({
-        inlineData: {
-          mimeType: body.mimeType || 'image/jpeg',
-          data: cleanBase64,
-        },
-      });
-    }
-    parts.push({ text: promptText });
+  const parts: Array<{ text: string } | { inlineData: { mimeType: string; data: string } }> = [];
+  if (body.imageBase64) {
+    const cleanBase64 = body.imageBase64.replace(/^data:[^;]+;base64,/, '');
+    parts.push({
+      inlineData: {
+        mimeType: body.mimeType || 'image/jpeg',
+        data: cleanBase64,
+      },
+    });
+  }
+  parts.push({ text: promptText });
 
-    const response = await ai.models.generateContent({
-      model: 'gemini-4-hydrogen',
-      contents: { parts },
-      config: {
-        responseMimeType: 'application/json',
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            productName: { type: Type.STRING, description: 'اسم المنتج المكتشف بالعربية' },
-            brand: { type: Type.STRING, description: 'اسم الشركة المنتجة' },
-            alertLevel: {
-              type: Type.STRING,
-              description: 'Must be exactly one of: red, orange, safe.',
-            },
-            alertHeadline: {
-              type: Type.STRING,
-              description: 'عنوان قصير واضح لحالة الأمان والحساسية بالعربية',
-            },
-            detectedIngredients: {
-              type: Type.ARRAY,
-              items: { type: Type.STRING },
-              description: 'قائمة المكونات المستخرجة بالعربية',
-            },
-            matchedAllergens: {
-              type: Type.ARRAY,
-              items: {
-                type: Type.OBJECT,
-                properties: {
-                  allergen: { type: Type.STRING },
-                  ingredientSource: { type: Type.STRING },
-                  severity: { type: Type.STRING, description: 'red or orange' },
-                  explanation: { type: Type.STRING },
+  const modelsToTry = getOrderedGeminiModels();
+  let lastErr: unknown = null;
+
+  for (const modelName of modelsToTry) {
+    try {
+      const response = await withTimeout(
+        ai.models.generateContent({
+          model: modelName,
+          contents: { parts },
+          config: {
+            responseMimeType: 'application/json',
+            responseSchema: {
+              type: Type.OBJECT,
+              properties: {
+                productName: { type: Type.STRING, description: 'اسم المنتج المكتشف بالعربية' },
+                brand: { type: Type.STRING, description: 'اسم الشركة المنتجة' },
+                alertLevel: {
+                  type: Type.STRING,
+                  description: 'Must be exactly one of: red, orange, safe.',
+                },
+                alertHeadline: {
+                  type: Type.STRING,
+                  description: 'عنوان قصير واضح لحالة الأمان والحساسية بالعربية',
+                },
+                detectedIngredients: {
+                  type: Type.ARRAY,
+                  items: { type: Type.STRING },
+                  description: 'قائمة المكونات المستخرجة بالعربية',
+                },
+                matchedAllergens: {
+                  type: Type.ARRAY,
+                  items: {
+                    type: Type.OBJECT,
+                    properties: {
+                      allergen: { type: Type.STRING },
+                      ingredientSource: { type: Type.STRING },
+                      severity: { type: Type.STRING, description: 'red or orange' },
+                      explanation: { type: Type.STRING },
+                    },
+                  },
+                },
+                benefits: {
+                  type: Type.ARRAY,
+                  items: { type: Type.STRING },
+                  description: '3 إلى 4 فوائد صحية أو غذائية بالعربية',
+                },
+                summary: {
+                  type: Type.STRING,
+                  description: 'توصية عملية واضحة للمستخدم بالعربية',
                 },
               },
             },
-            benefits: {
-              type: Type.ARRAY,
-              items: { type: Type.STRING },
-              description: '3 إلى 4 فوائد صحية أو غذائية بالعربية',
-            },
-            summary: {
-              type: Type.STRING,
-              description: 'توصية عملية واضحة للمستخدم بالعربية',
-            },
           },
-        },
-      },
-    });
+        }),
+        8500
+      );
 
-    const raw = (response.text || '{}').trim();
-    const parsed = JSON.parse(raw) as Record<string, unknown>;
-    if (externalRecord) {
-      if (externalRecord.imageUrl) {
-        parsed.externalImageUrl = externalRecord.imageUrl;
+      const raw = (response.text || '{}')
+        .trim()
+        .replace(/^```json\s*/i, '')
+        .replace(/^```\s*/i, '')
+        .replace(/```$/i, '')
+        .trim();
+      const parsed = JSON.parse(raw) as Record<string, unknown>;
+      if (externalRecord) {
+        if (externalRecord.imageUrl) {
+          parsed.externalImageUrl = externalRecord.imageUrl;
+        }
+        parsed.externalSource = externalRecord.source;
+      } else if (cleanBarcode && !body.productHint) {
+        parsed.externalSource = 'External Barcode Lookup';
       }
-      parsed.externalSource = externalRecord.source;
-    } else if (cleanBarcode && !body.productHint) {
-      parsed.externalSource = 'External Barcode Lookup';
+      res.json(parsed);
+      return;
+    } catch (err) {
+      lastErr = err;
+      if (modelName === 'gemini-4-hydrogen') {
+        preferLiteModelUntil = Date.now() + 60_000;
+      }
     }
-    res.json(parsed);
-  } catch (err) {
-    const mapped = mapGeminiError(err);
-    res.status(mapped.status).json({ error: mapped.error });
   }
+
+  // Fallback gracefully so barcode / text / product scans always return a reliable Arabic result
+  if (!body.imageBase64 || body.ingredientsText || body.productHint || externalRecord) {
+    res.json(
+      buildLocalScanFallback({
+        barcode: body.barcode,
+        cleanBarcode,
+        ingredientsText: body.ingredientsText,
+        productHint: body.productHint,
+        externalRecord,
+        userAllergies,
+        profileName,
+      })
+    );
+    return;
+  }
+
+  const mapped = mapGeminiError(lastErr);
+  res.status(mapped.status).json({ error: mapped.error });
 });
 
 interface AssistantRequestBody {
@@ -1192,15 +1469,63 @@ interface AssistantRequestBody {
   };
 }
 
-app.post('/api/assistant', async (req, res) => {
-  const ai = createGeminiClient();
-  if (!ai) {
-    res.status(503).json({
-      error: 'GEMINI_API_KEY is not configured. Please add it in Settings > Secrets.',
-    });
-    return;
+function buildLocalAllergyAssistantReply(
+  message: string,
+  profile: { name?: string; allergies?: string[] }
+): string {
+  const q = message.toLowerCase();
+  const allergies = Array.isArray(profile.allergies) ? profile.allergies : [];
+  const allergyMap: Record<string, string> = {
+    lactose: 'اللاكتوز والألبان',
+    gluten: 'الجلوتين والقمح',
+    nuts: 'المكسرات والفول السوداني',
+    seafood: 'المأكولات البحرية',
+    soy: 'الصويا',
+    eggs: 'البيض',
+    skin_allergies: 'البشرة الحساسة والعطور',
+  };
+  const activeLabels = allergies.map((a) => allergyMap[a] || a);
+  const profileSummary =
+    activeLabels.length > 0 ? activeLabels.join('، ') : 'الحماية الغذائية العامة';
+
+  const tips: string[] = [];
+  if (q.includes('لاكتوز') || q.includes('لبن') || q.includes('حليب') || allergies.includes('lactose')) {
+    tips.push(
+      '• لبدائل اللاكتوز والألبان: ننصح بحليب المراعي الخالي من اللاكتوز، لبنيتا خالي من اللاكتوز، مشروب جهينة الشوفان، وحليب جوز الهند من ألبرو. انتبه على الملصقات من كلمات مثل: مصل اللبن (Whey)، كازين (Casein)، مسحوق الحليب.'
+    );
+  }
+  if (q.includes('جلوتين') || q.includes('قمح') || q.includes('مكرون') || q.includes('خبز') || allergies.includes('gluten')) {
+    tips.push(
+      '• لبدائل الجلوتين: تتوفر مكرونة حواء بالذرة والأرز، خبز ومخبوزات دكتور شار (Dr. Schär)، ومنتجات دوبيلا وسنابل الخالية من الجلوتين. راجع الملصقات لتجنب القمح، الشعير، الجاودار، ومستخلص الشعير (Malt).'
+    );
+  }
+  if (q.includes('مكسرات') || q.includes('سوداني') || allergies.includes('nuts')) {
+    tips.push(
+      '• لبدائل المكسرات: جرّب زبدة بذور عباد الشمس من أبو عوف وطحينة الرشيدي الميزان الصافية. تحقق دائماً من عبارة «قد يحتوي على آثار مكسرات» على ظهر العبوة.'
+    );
+  }
+  if (q.includes('صويا') || allergies.includes('soy')) {
+    tips.push(
+      '• لحساسية الصويا: راجع قائمة المكونات للبحث عن ليسيثين الصويا (Soy Lecithin / E322) وبروتين الصويا النباتي، واختر بدائل الشوفان أو جوز الهند النقية.'
+    );
+  }
+  if (q.includes('بشر') || q.includes('كريم') || q.includes('شمس') || allergies.includes('skin_allergies')) {
+    tips.push(
+      '• للعناية بالبشرة الحساسة: اختر مستحضرات خالية من العطور والبارابين والكحول مثل لاروش بوزيه توليريان وسيرافي وواقيات الشمس المعدنية المتوفرة في قسم العناية بالبشرة.'
+    );
+  }
+  if (tips.length === 0) {
+    tips.push(
+      '• نصيحة الفحص السريع: استخدم «الماسح» لتصوير أي باركود أو قائمة مكونات قبل الشراء، وتصفح فئة حساسيتك مباشرة من الصفحة الرئيسية لرؤية البدائل المتاحة.'
+    );
   }
 
+  return `أهلاً بك يا ${profile.name || 'ضيفنا العزيز'} (ملف الحساسية: ${profileSummary}):\n\n${tips.join(
+    '\n'
+  )}\n\n• التوصيل السريع متوفر خلال 30 دقيقة من فروعنا السبعة (فلمنج، طوسون، العجمي، أبو يوسف، الإبراهيمية، ستانلي، وأمواج) عبر الخط الساخن 15260.\n• تنبيه: هذه المعلومات إرشادية؛ يرجى قراءة عبوة المنتج واستشارة الطبيب عند الحساسية الشديدة.`;
+}
+
+app.post('/api/assistant', async (req, res) => {
   const body = (req.body || {}) as AssistantRequestBody;
   const message = body.message?.trim();
   if (!message) {
@@ -1213,37 +1538,69 @@ app.post('/api/assistant', async (req, res) => {
     ? profile.allergies.join(', ')
     : 'لا توجد حساسيات محددة بعد';
 
-  try {
-    const systemInstruction = `أنت المساعد الصحي الذكي لتطبيق HEALTH MATCH في مصر.
+  const ai = createGeminiClient();
+  if (!ai) {
+    res.json({ reply: buildLocalAllergyAssistantReply(message, profile), source: 'local' });
+    return;
+  }
+
+  const systemInstruction = `أنت المساعد الصحي الذكي لتطبيق HEALTH MATCH في مصر.
 بيانات المستخدم النشط: الاسم: ${profile.name || 'ضيف'}، العمر: ${profile.age || 'غير محدد'}، النوع: ${profile.gender || 'غير محدد'}.
 الحساسيات النشطة: ${allergies}.
 فروعنا في الإسكندرية والساحل الشمالي: فلمنج، طوسون، العجمي، أبو يوسف، الإبراهيمية، ستانلي، وأمواج (الساحل الشمالي). الخط الساخن للتوصيل السريع: 15260.
 أجب دائماً باللغة العربية الواضحة والمختصرة والعملية حول بدائل الطعام الآمنة، أسماء مسببات الحساسية الخفية على الملصقات، ومنتجات العناية بالبشرة الحساسة. لا تشخص حالات الطوارئ الطبية؛ وفي حال وصف أعراض صدمة تحسسية شديدة اطلب التوجه للطوارئ فوراً أو الاتصال بالإسعاف 123.`;
 
-    const contents = [
-      ...(body.history || []).slice(-8).map((item) => ({
-        role: item.role,
-        parts: [{ text: item.text }],
-      })),
-      {
-        role: 'user' as const,
-        parts: [{ text: message }],
-      },
-    ];
+  // Normalize conversation history so it strictly starts with 'user' and alternates roles cleanly
+  const rawHistory = (body.history || [])
+    .filter((item) => item && (item.role === 'user' || item.role === 'model') && typeof item.text === 'string' && item.text.trim())
+    .slice(-8);
+  const firstUserIdx = rawHistory.findIndex((item) => item.role === 'user');
+  const trimmedHistory = firstUserIdx >= 0 ? rawHistory.slice(firstUserIdx) : [];
 
-    const response = await ai.models.generateContent({
-      model: 'gemini-4-hydrogen',
-      contents,
-      config: {
-        systemInstruction,
-      },
-    });
-
-    res.json({ reply: response.text || 'I could not generate a response right now.' });
-  } catch (err) {
-    const mapped = mapGeminiError(err);
-    res.status(mapped.status).json({ error: mapped.error });
+  const contents: Array<{ role: 'user' | 'model'; parts: Array<{ text: string }> }> = [];
+  for (const item of trimmedHistory) {
+    const prev = contents[contents.length - 1];
+    if (prev && prev.role === item.role) {
+      prev.parts[0].text = `${prev.parts[0].text}\n${item.text.trim()}`;
+    } else {
+      contents.push({ role: item.role, parts: [{ text: item.text.trim() }] });
+    }
   }
+  const lastTurn = contents[contents.length - 1];
+  if (lastTurn && lastTurn.role === 'user') {
+    lastTurn.parts[0].text = `${lastTurn.parts[0].text}\n${message}`;
+  } else {
+    contents.push({ role: 'user', parts: [{ text: message }] });
+  }
+
+  const modelsToTry = getOrderedGeminiModels();
+  for (const modelName of modelsToTry) {
+    try {
+      const response = await withTimeout(
+        ai.models.generateContent({
+          model: modelName,
+          contents,
+          config: { systemInstruction },
+        }),
+        8500
+      );
+      const replyText = response.text?.trim();
+      if (replyText) {
+        res.json({ reply: replyText, model: modelName });
+        return;
+      }
+    } catch {
+      if (modelName === 'gemini-4-hydrogen') {
+        preferLiteModelUntil = Date.now() + 60_000;
+      }
+    }
+  }
+
+  // Guaranteed Arabic allergy-specialist fallback when external AI models experience demand spikes
+  res.json({
+    reply: buildLocalAllergyAssistantReply(message, profile),
+    source: 'fallback',
+  });
 });
 
 interface ProductErrorReport {

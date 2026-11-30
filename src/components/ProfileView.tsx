@@ -147,7 +147,7 @@ export function ProfileView({
             className="inline-flex items-center gap-2 rounded-xl border border-[#FF5E1A] bg-[#FFF5EA] px-4 py-2.5 text-xs sm:text-sm font-bold text-[#FF5E1A] hover:bg-[#FF5E1A] hover:text-white transition-colors min-h-[44px]"
           >
             <LayoutDashboard className="w-4 h-4" />
-            <span>لوحة تحكم الإدارة</span>
+            <span>إدارة المالك (بكلمة المرور)</span>
           </button>
 
           <button

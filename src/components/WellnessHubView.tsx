@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   Bot,
@@ -68,6 +68,13 @@ export function WellnessHubView({
   const [chatInput, setChatInput] = useState('');
   const [chatLoading, setChatLoading] = useState(false);
   const [chatError, setChatError] = useState<string | null>(null);
+  const chatScrollRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (section === 'assistant' && chatScrollRef.current) {
+      chatScrollRef.current.scrollTop = chatScrollRef.current.scrollHeight;
+    }
+  }, [messages, chatLoading, section]);
 
   const [reviewFilterAllergy, setReviewFilterAllergy] = useState<AllergyKey | 'all'>('all');
   const [reviewAuthor, setReviewAuthor] = useState(activeProfile.name);
@@ -93,6 +100,7 @@ export function WellnessHubView({
     if (!prompt || chatLoading) return;
 
     playHapticFeedback('tap');
+    const historyToSend = messages.slice(1);
     const nextHistory = [...messages, { role: 'user' as const, text: prompt }];
     setMessages(nextHistory);
     if (!textOverride) setChatInput('');
@@ -105,7 +113,7 @@ export function WellnessHubView({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           message: prompt,
-          history: messages,
+          history: historyToSend,
           profile: {
             name: activeProfile.name,
             age: activeProfile.age,
@@ -114,11 +122,11 @@ export function WellnessHubView({
           },
         }),
       });
-      const data = await res.json();
-      if (!res.ok) {
+      const data = (await res.json()) as { reply?: string; error?: string };
+      if (!res.ok || !data.reply) {
         throw new Error(data.error || 'تعذر الرد في الوقت الحالي.');
       }
-      setMessages((prev) => [...prev, { role: 'model', text: data.reply }]);
+      setMessages((prev) => [...prev, { role: 'model', text: data.reply! }]);
       playHapticFeedback('success');
     } catch (err) {
       playHapticFeedback('alert');
@@ -161,14 +169,14 @@ export function WellnessHubView({
           </p>
         </div>
 
-        <div className="inline-flex items-center gap-1 rounded-2xl bg-gradient-to-l from-[#FFF0DC] to-[#E6FBF3] border border-orange-200/80 p-1.5 self-start hm-shadow-card">
+        <div className="inline-flex flex-wrap sm:flex-nowrap items-center gap-1 rounded-2xl bg-gradient-to-l from-[#FFF0DC] to-[#E6FBF3] border border-orange-200/80 p-1.5 self-start hm-shadow-card max-w-full">
           <button
             type="button"
             onClick={() => {
               playHapticFeedback('tap');
               setSection('recipes');
             }}
-            className={`relative inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition-colors min-h-[40px] whitespace-nowrap shrink-0 ${
+            className={`relative inline-flex items-center gap-1.5 sm:gap-2 rounded-xl px-3 sm:px-4 py-2 text-xs sm:text-sm font-bold transition-colors min-h-[40px] whitespace-nowrap shrink-0 ${
               section === 'recipes'
                 ? 'text-[#FF5E1A]'
                 : 'text-slate-600 hover:text-[#0F4C5C]'
@@ -374,8 +382,8 @@ export function WellnessHubView({
             </div>
           </div>
 
-          <div className="lg:col-span-8 rounded-3xl border border-orange-200/80 bg-white flex flex-col h-[520px] hm-shadow-card">
-            <div className="flex-1 overflow-y-auto p-5 space-y-4">
+          <div className="lg:col-span-8 rounded-3xl border border-orange-200/80 bg-white flex flex-col h-[480px] sm:h-[520px] hm-shadow-card">
+            <div ref={chatScrollRef} className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
               {messages.map((msg, i) => (
                 <div
                   key={i}

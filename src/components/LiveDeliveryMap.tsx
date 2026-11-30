@@ -15,6 +15,7 @@ import {
 } from '@vis.gl/react-google-maps';
 import {
   Crosshair,
+  ExternalLink,
   Loader2,
   MapPin,
   Navigation,
@@ -179,10 +180,54 @@ function LiveMapCanvas({
   const [customerMarkerRef, customerMarker] = useAdvancedMarkerRef();
   const [courierMarkerRef, courierMarker] = useAdvancedMarkerRef();
 
+  const [authOrQuotaFailed, setAuthOrQuotaFailed] = useState(false);
+  const [loadTimedOut, setLoadTimedOut] = useState(false);
   const fullPolylinesRef = useRef<google.maps.Polyline[]>([]);
   const progressPolylineRef = useRef<google.maps.Polyline | null>(null);
   const geoWatchIdRef = useRef<number | null>(null);
   const lastStageSyncedRef = useRef<number>(activeOrder?.stageIndex ?? 0);
+  const mapWrapperRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const onQuotaOrAuth = () => setAuthOrQuotaFailed(true);
+    window.addEventListener('gmp-quota-exceeded', onQuotaOrAuth);
+    return () => window.removeEventListener('gmp-quota-exceeded', onQuotaOrAuth);
+  }, []);
+
+  useEffect(() => {
+    if (isLoaded) {
+      setLoadTimedOut(false);
+      return;
+    }
+    const t = window.setTimeout(() => {
+      if (!isLoaded) setLoadTimedOut(true);
+    }, 8500);
+    return () => window.clearTimeout(t);
+  }, [isLoaded]);
+
+  useEffect(() => {
+    if (!map) return;
+    const triggerResize = () => {
+      try {
+        google.maps.event.trigger(map, 'resize');
+      } catch {
+        // Ignore if maps event helper is unavailable
+      }
+    };
+    const t1 = window.setTimeout(triggerResize, 250);
+    const t2 = window.setTimeout(triggerResize, 800);
+    const el = mapWrapperRef.current;
+    let observer: ResizeObserver | null = null;
+    if (el && typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(() => triggerResize());
+      observer.observe(el);
+    }
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+      observer?.disconnect();
+    };
+  }, [map]);
 
   // Cleanup GPS watch on unmount
   useEffect(() => {
@@ -490,19 +535,41 @@ function LiveMapCanvas({
           ? 1
           : 0;
 
-  if (
+  const mapFailed =
+    authOrQuotaFailed ||
+    loadTimedOut ||
     loadingStatus === APILoadingStatus.FAILED ||
-    loadingStatus === APILoadingStatus.AUTH_FAILURE
-  ) {
+    loadingStatus === APILoadingStatus.AUTH_FAILURE;
+
+  if (mapFailed) {
+    const query = encodeURIComponent(branchSeed.searchQuery);
     return (
-      <div className="rounded-2xl border border-orange-200/70 bg-[#FFF9F2] p-8 text-center space-y-2">
-        <MapPin className="w-7 h-7 text-[#FF5E1A] mx-auto" />
-        <p className="font-display text-sm font-extrabold text-[#0F4C5C]">
-          تعذر تحميل خريطة التتبع الحية حالياً
-        </p>
-        <p className="text-xs text-slate-600">
-          يمكنك متابعة مراحل الطلب أدناه أو الاتصال بالخط الساخن 15260 لمعرفة موقع المندوب.
-        </p>
+      <div className="space-y-3">
+        <div className="relative h-[340px] md:h-[420px] w-full overflow-hidden rounded-2xl border border-orange-200/70 bg-[#FFF9F2]">
+          <iframe
+            title={`خريطة توصيل فرع ${branchSeed.name}`}
+            src={`https://maps.google.com/maps?q=${query}&hl=ar&z=13&output=embed`}
+            className="w-full h-full border-0"
+            loading="lazy"
+            referrerPolicy="no-referrer-when-downgrade"
+          />
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-orange-200/70 bg-[#FFF9F2] px-3.5 py-2.5 text-xs">
+          <span className="font-bold text-[#0F4C5C]">
+            فرع الانطلاق: {branchSeed.name} → {customerArea}
+          </span>
+          <a
+            href={`https://www.google.com/maps/dir/?api=1&origin=${query}&destination=${encodeURIComponent(
+              `${customerArea}, Alexandria, Egypt`
+            )}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 rounded-lg bg-[#0F4C5C] px-3 py-1.5 text-[11px] font-bold text-white"
+          >
+            <ExternalLink className="w-3.5 h-3.5" />
+            <span>عرض المسار في خرائط جوجل</span>
+          </a>
+        </div>
       </div>
     );
   }
@@ -623,7 +690,10 @@ function LiveMapCanvas({
       )}
 
       {/* Map Container with explicit non-zero height (CF2) */}
-      <div className="relative h-[380px] md:h-[440px] w-full overflow-hidden rounded-2xl border border-orange-200/70">
+      <div
+        ref={mapWrapperRef}
+        className="relative h-[360px] sm:h-[380px] md:h-[440px] w-full overflow-hidden rounded-2xl border border-orange-200/70 touch-pan-y"
+      >
         {!isLoaded && (
           <div className="absolute inset-0 z-10 flex items-center justify-center bg-[#FFF9F2]">
             <div className="flex items-center gap-2 text-sm font-semibold text-[#0F4C5C]">
@@ -640,7 +710,7 @@ function LiveMapCanvas({
           gestureHandling="greedy"
           internalUsageAttributionIds={['gmp_mcp_codeassist_v1_aistudio']}
           onClick={() => setOpenInfo(null)}
-          style={{ width: '100%', height: '100%' }}
+          style={{ width: '100%', height: '100%', minHeight: '360px' }}
         >
           {/* Branch Origin Marker */}
           {branchCoords && (
@@ -785,15 +855,34 @@ export function LiveDeliveryMap({
   onSyncOrderStage,
 }: LiveDeliveryMapProps) {
   if (!mapsApiKey) {
+    const query = encodeURIComponent(branchSeed.searchQuery);
     return (
-      <div className="rounded-2xl border border-neutral-200 bg-neutral-50 p-8 text-center space-y-2">
-        <MapPin className="w-7 h-7 text-[#E04F00] mx-auto" />
-        <p className="font-display text-sm font-bold text-neutral-900">
-          خريطة التتبع الحية للدليفري بانتظار مفتاح خرائط جوجل
-        </p>
-        <p className="text-xs text-neutral-600">
-          سيتم عرض مسار المندوب الحي من فرع {branchSeed.name} فور تفعيل مفتاح الخرائط.
-        </p>
+      <div className="space-y-3">
+        <div className="h-[340px] md:h-[420px] w-full overflow-hidden rounded-2xl border border-orange-200/70 bg-[#FFF9F2]">
+          <iframe
+            title={`خريطة توصيل فرع ${branchSeed.name}`}
+            src={`https://maps.google.com/maps?q=${query}&hl=ar&z=13&output=embed`}
+            className="w-full h-full border-0"
+            loading="lazy"
+            referrerPolicy="no-referrer-when-downgrade"
+          />
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-orange-200/70 bg-[#FFF9F2] px-3.5 py-2.5 text-xs">
+          <span className="font-bold text-[#0F4C5C]">
+            فرع الانطلاق: {branchSeed.name} → {customerArea}
+          </span>
+          <a
+            href={`https://www.google.com/maps/dir/?api=1&origin=${query}&destination=${encodeURIComponent(
+              `${customerArea}, Alexandria, Egypt`
+            )}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 rounded-lg bg-[#0F4C5C] px-3 py-1.5 text-[11px] font-bold text-white"
+          >
+            <ExternalLink className="w-3.5 h-3.5" />
+            <span>عرض المسار في خرائط جوجل</span>
+          </a>
+        </div>
       </div>
     );
   }

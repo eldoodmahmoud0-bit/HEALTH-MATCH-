@@ -4,7 +4,9 @@ import {
   ArrowLeft,
   Award,
   BellRing,
+  Check,
   CheckCircle2,
+  Copy,
   Download,
   Eye,
   EyeOff,
@@ -127,6 +129,7 @@ export function AdminDashboardView({
   const [loadingOverview, setLoadingOverview] = useState(false);
   const [regSearch, setRegSearch] = useState('');
   const [advancingOrderId, setAdvancingOrderId] = useState<string | null>(null);
+  const [copiedOwnerLink, setCopiedOwnerLink] = useState(false);
 
   // Add Promotion Form State
   const [selectedBrandId, setSelectedBrandId] = useState<string>(BRANDS_DIRECTORY[0].id);
@@ -617,6 +620,29 @@ export function AdminDashboardView({
           >
             <FileSpreadsheet className="w-4 h-4" />
             <span>تصدير شيت شامل بكل حاجة (Excel)</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              playHapticFeedback('tap');
+              const directUrl = `${window.location.origin}/#admin`;
+              void navigator.clipboard?.writeText(directUrl).catch(() => {});
+              setCopiedOwnerLink(true);
+              setFeedback({
+                type: 'ok',
+                text: 'تم نسخ رابط إدارة المالك المباشر — أي شخص يفتحه ويدخل كلمة المرور يتحكم فوراً.',
+              });
+              window.setTimeout(() => setCopiedOwnerLink(false), 2500);
+            }}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#0F4C5C]/25 bg-white px-3.5 py-2.5 text-xs font-bold text-[#0F4C5C] hover:border-[#0F4C5C] min-h-[44px]"
+          >
+            {copiedOwnerLink ? (
+              <Check className="w-4 h-4 text-[#059669]" />
+            ) : (
+              <Copy className="w-4 h-4 text-[#0F4C5C]" />
+            )}
+            <span>{copiedOwnerLink ? 'تم نسخ الرابط' : 'نسخ رابط الإدارة المباشر'}</span>
           </button>
 
           <button

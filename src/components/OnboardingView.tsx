@@ -128,23 +128,23 @@ export function OnboardingView({ initialProfile, onComplete, onSkip, onOpenAdmin
     <div className="min-h-screen text-[#17252A] flex flex-col bg-gradient-to-b from-[#FFF8EE] via-[#FFFCF7] to-[#F3FCF9]">
       {/* Refined Top Bar */}
       <header className="sticky top-0 z-30 border-b border-orange-200/70 bg-white/95 backdrop-blur-md">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <HealthMatchLogo className="w-10 h-10" />
-            <div>
-              <span className="font-display text-lg font-extrabold tracking-tight text-[#0F4C5C] block leading-none">
+        <div className="mx-auto max-w-6xl px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+            <HealthMatchLogo className="w-9 h-9 sm:w-10 sm:h-10 shrink-0" />
+            <div className="min-w-0">
+              <span className="font-display text-base sm:text-lg font-extrabold tracking-tight text-[#0F4C5C] block leading-none truncate">
                 HEALTH MATCH
               </span>
-              <span className="text-[11px] font-semibold text-slate-500">
+              <span className="hidden sm:block text-[11px] font-semibold text-slate-500">
                 منظومة التسوق الآمن والفحص الطبي للحساسية
               </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
             <a
               href="tel:15260"
-              className="hidden sm:inline-flex items-center gap-1.5 text-xs font-mono font-bold text-[#FF5E1A] hover:underline"
+              className="hidden md:inline-flex items-center gap-1.5 text-xs font-mono font-bold text-[#FF5E1A] hover:underline"
             >
               <Phone className="w-3.5 h-3.5" />
               <span>15260</span>
@@ -156,9 +156,9 @@ export function OnboardingView({ initialProfile, onComplete, onSkip, onOpenAdmin
                   playHapticFeedback('tap');
                   onOpenAdmin();
                 }}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#0F4C5C]/25 bg-[#F0FDFA] px-3 sm:px-3.5 py-2 text-xs font-extrabold text-[#0F4C5C] hover:border-[#0F4C5C] hover:bg-[#CCFBF1] transition-colors min-h-[40px]"
+                className="inline-flex items-center gap-1 rounded-xl border border-[#0F4C5C]/30 bg-[#F0FDFA] px-2.5 sm:px-3.5 py-2 text-[11px] sm:text-xs font-extrabold text-[#0F4C5C] hover:border-[#0F4C5C] hover:bg-[#CCFBF1] transition-colors min-h-[38px] whitespace-nowrap"
               >
-                <Lock className="w-3.5 h-3.5 text-[#0F4C5C]" />
+                <Lock className="w-3.5 h-3.5 text-[#0F4C5C] shrink-0" />
                 <span>إدارة المالك</span>
               </button>
             )}
@@ -169,9 +169,9 @@ export function OnboardingView({ initialProfile, onComplete, onSkip, onOpenAdmin
                   playHapticFeedback('tap');
                   onSkip();
                 }}
-                className="rounded-xl border border-orange-200/80 bg-white px-3 sm:px-4 py-2 text-xs sm:text-sm font-bold text-[#0F4C5C] hover:border-[#FF5E1A] hover:text-[#FF5E1A] transition-colors min-h-[40px]"
+                className="rounded-xl border border-orange-200/80 bg-white px-2.5 sm:px-4 py-2 text-[11px] sm:text-sm font-bold text-[#0F4C5C] hover:border-[#FF5E1A] hover:text-[#FF5E1A] transition-colors min-h-[38px] whitespace-nowrap"
               >
-                تخطي والبدء كضيف
+                تخطي كضيف
               </button>
             )}
           </div>
@@ -214,6 +214,28 @@ export function OnboardingView({ initialProfile, onComplete, onSkip, onOpenAdmin
             </span>
           </div>
         </motion.div>
+
+        {onOpenAdmin && (
+          <div className="mb-6 rounded-2xl border border-[#0F4C5C]/20 bg-gradient-to-l from-[#F0FDFA] via-white to-[#FFF7ED] px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+            <div className="flex items-center gap-2.5 text-xs sm:text-sm text-[#0F4C5C]">
+              <Lock className="w-4 h-4 text-[#0F4C5C] shrink-0" />
+              <span className="font-bold">
+                دخول المالك أو الإدارة: لا يلزم تسجيل حساب عميل — افتح لوحة التحكم مباشرة بكلمة المرور فقط.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                playHapticFeedback('tap');
+                onOpenAdmin();
+              }}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0F4C5C] px-4 py-2 text-xs font-extrabold text-white hover:bg-[#0B3945] transition-colors min-h-[40px] shrink-0"
+            >
+              <Lock className="w-3.5 h-3.5" />
+              <span>فتح إدارة المالك بكلمة المرور</span>
+            </button>
+          </div>
+        )}
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Registration Form Column */}

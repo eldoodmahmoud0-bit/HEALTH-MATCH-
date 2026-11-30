@@ -75,6 +75,8 @@ export function ScannerView({
   const streamRef = useRef<MediaStream | null>(null);
   const barcodeLoopRef = useRef<number | null>(null);
 
+  const resultSectionRef = useRef<HTMLDivElement | null>(null);
+
   const stopCamera = () => {
     if (barcodeLoopRef.current) {
       window.clearInterval(barcodeLoopRef.current);
@@ -84,6 +86,9 @@ export function ScannerView({
       streamRef.current.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
     }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
     setCameraActive(false);
   };
 
@@ -92,6 +97,38 @@ export function ScannerView({
       stopCamera();
     };
   }, []);
+
+  useEffect(() => {
+    if (!cameraActive || !streamRef.current || !videoRef.current) return;
+    const videoEl = videoRef.current;
+    videoEl.srcObject = streamRef.current;
+    void videoEl.play().catch(() => {
+      // Autoplay will be handled cleanly by muted + playsInline attributes
+    });
+  }, [cameraActive]);
+
+  const compressImageDataUrl = (dataUrl: string, maxDim = 1400): Promise<string> => {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+        const width = Math.max(1, Math.round((img.width || maxDim) * scale));
+        const height = Math.max(1, Math.round((img.height || maxDim) * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(dataUrl);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', 0.84));
+      };
+      img.onerror = () => resolve(dataUrl);
+      img.src = dataUrl;
+    });
+  };
 
   const handleEmergencyBarcodeLookup = (code: string): boolean => {
     const decoded = findEmergencyProfileByCode(
@@ -255,19 +292,27 @@ export function ScannerView({
   const startCamera = async () => {
     playHapticFeedback('tap');
     setCameraError(null);
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setCameraError(
+        'المتصفح الحالي لا يسمح بالوصول المباشر للكاميرا. اضغط على «رفع صورة من الجهاز» لالتقاط أو اختيار صورة المكونات.'
+      );
+      return;
+    }
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'environment' },
-        audio: false,
-      });
+      let stream: MediaStream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' } },
+          audio: false,
+        });
+      } catch {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: true,
+          audio: false,
+        });
+      }
       streamRef.current = stream;
       setCameraActive(true);
-      window.setTimeout(() => {
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          void videoRef.current.play();
-        }
-      }, 60);
 
       if (mode === 'barcode' && 'BarcodeDetector' in window) {
         const DetectorCtor = (
@@ -296,7 +341,7 @@ export function ScannerView({
       }
     } catch {
       setCameraError(
-        'تعذر الوصول إلى الكاميرا. يمكنك رفع صورة الباركود أو ملصق المكونات أو إدخال الرقم يدوياً بالأسفل.'
+        'تعذر فتح الكاميرا (تأكد من منح إذن الكاميرا للمتصفح أو HTTPS). يمكنك أيضاً رفع صورة من الجهاز أو إدخال الباركود/المكونات يدوياً.'
       );
       setCameraActive(false);
     }
@@ -306,13 +351,16 @@ export function ScannerView({
     if (!videoRef.current) return;
     playHapticFeedback('tap');
     const video = videoRef.current;
+    const rawW = video.videoWidth || 1280;
+    const rawH = video.videoHeight || 720;
+    const scale = Math.min(1, 1400 / Math.max(rawW, rawH));
     const canvas = document.createElement('canvas');
-    canvas.width = video.videoWidth || 1280;
-    canvas.height = video.videoHeight || 720;
+    canvas.width = Math.max(1, Math.round(rawW * scale));
+    canvas.height = Math.max(1, Math.round(rawH * scale));
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-    const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.84);
     setPreviewImage(dataUrl);
     stopCamera();
 
@@ -333,12 +381,14 @@ export function ScannerView({
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
     playHapticFeedback('tap');
     const reader = new FileReader();
     reader.onload = async () => {
-      const dataUrl = String(reader.result || '');
-      setPreviewImage(dataUrl);
+      const rawDataUrl = String(reader.result || '');
+      const compressedUrl = await compressImageDataUrl(rawDataUrl);
+      setPreviewImage(compressedUrl);
 
       if (mode === 'barcode' && 'createImageBitmap' in window) {
         try {
@@ -356,8 +406,8 @@ export function ScannerView({
 
       await runScan({
         mode,
-        imageBase64: dataUrl,
-        mimeType: file.type || 'image/jpeg',
+        imageBase64: compressedUrl,
+        mimeType: 'image/jpeg',
       });
     };
     reader.readAsDataURL(file);
@@ -391,26 +441,42 @@ export function ScannerView({
           },
         }),
       });
-      const data = await res.json();
+      const rawText = await res.text();
+      let data: Record<string, unknown> = {};
+      try {
+        data = rawText ? (JSON.parse(rawText) as Record<string, unknown>) : {};
+      } catch {
+        throw new Error('استجابة غير متوقعة من الخادم. تأكد من الاتصال بالإنترنت وحاول مرة أخرى.');
+      }
       if (!res.ok) {
-        throw new Error(data.error || 'تعذر تحليل ملصق المنتج.');
+        throw new Error(
+          typeof data.error === 'string' && data.error ? data.error : 'تعذر تحليل ملصق المنتج.'
+        );
       }
       const normalized: ScanResult = {
-        productName: data.productName || 'المنتج المفحوص',
-        brand: data.brand || 'تحليل الملصق',
+        productName: (typeof data.productName === 'string' && data.productName) || 'المنتج المفحوص',
+        brand: (typeof data.brand === 'string' && data.brand) || 'تحليل الملصق',
         alertLevel:
           data.alertLevel === 'red' || data.alertLevel === 'orange' ? data.alertLevel : 'safe',
-        alertHeadline: data.alertHeadline || 'اكتمل فحص المكونات',
-        detectedIngredients: Array.isArray(data.detectedIngredients) ? data.detectedIngredients : [],
-        matchedAllergens: Array.isArray(data.matchedAllergens) ? data.matchedAllergens : [],
-        benefits: Array.isArray(data.benefits) ? data.benefits : [],
-        summary: data.summary || '',
+        alertHeadline:
+          (typeof data.alertHeadline === 'string' && data.alertHeadline) || 'اكتمل فحص المكونات',
+        detectedIngredients: Array.isArray(data.detectedIngredients)
+          ? (data.detectedIngredients as string[])
+          : [],
+        matchedAllergens: Array.isArray(data.matchedAllergens)
+          ? (data.matchedAllergens as ScanResult['matchedAllergens'])
+          : [],
+        benefits: Array.isArray(data.benefits) ? (data.benefits as string[]) : [],
+        summary: typeof data.summary === 'string' ? data.summary : '',
         externalImageUrl: typeof data.externalImageUrl === 'string' ? data.externalImageUrl : undefined,
         externalSource: typeof data.externalSource === 'string' ? data.externalSource : undefined,
       };
       setResult(normalized);
       playHapticFeedback(normalized.alertLevel === 'safe' ? 'success' : 'alert');
       onPointsEarned(15, `فحص منتج: ${normalized.productName}`);
+      window.setTimeout(() => {
+        resultSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }, 120);
     } catch (err) {
       playHapticFeedback('alert');
       setError(err instanceof Error ? err.message : 'تعذر فحص المنتج في الوقت الحالي.');
@@ -533,6 +599,7 @@ export function ScannerView({
                 <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-[#0B3B49]">
                   <video
                     ref={videoRef}
+                    autoPlay
                     playsInline
                     muted
                     className="h-full w-full object-cover"
@@ -634,7 +701,6 @@ export function ScannerView({
                     <input
                       type="file"
                       accept="image/*"
-                      capture="environment"
                       onChange={handleFileUpload}
                       className="sr-only"
                     />
@@ -798,7 +864,7 @@ export function ScannerView({
         </div>
 
         {/* Output: Benefits + Orange/Red Alerts */}
-        <div className="lg:col-span-6">
+        <div ref={resultSectionRef} className="lg:col-span-6">
           <div className="rounded-3xl border border-orange-200/80 bg-white p-6 space-y-6 hm-shadow-card">
             <AnimatePresence mode="wait">
               {loading ? (

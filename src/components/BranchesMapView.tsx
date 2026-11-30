@@ -16,6 +16,7 @@ import {
   Bell,
   BellOff,
   Compass,
+  ExternalLink,
   Loader2,
   MapPin,
   Navigation,
@@ -132,8 +133,53 @@ function MapWorkspace({
   const [activeMarker, setActiveMarker] =
     useState<google.maps.marker.AdvancedMarkerElement | null>(null);
   const [infoOpen, setInfoOpen] = useState(false);
+  const [authOrQuotaFailed, setAuthOrQuotaFailed] = useState(false);
+  const [loadTimedOut, setLoadTimedOut] = useState(false);
   const hasResolvedRef = useRef(false);
   const polylinesRef = useRef<google.maps.Polyline[]>([]);
+  const mapWrapperRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const onQuotaOrAuth = () => setAuthOrQuotaFailed(true);
+    window.addEventListener('gmp-quota-exceeded', onQuotaOrAuth);
+    return () => window.removeEventListener('gmp-quota-exceeded', onQuotaOrAuth);
+  }, []);
+
+  useEffect(() => {
+    if (isLoaded) {
+      setLoadTimedOut(false);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      if (!isLoaded) setLoadTimedOut(true);
+    }, 8500);
+    return () => window.clearTimeout(timer);
+  }, [isLoaded]);
+
+  // Mobile WebKit/Blink inside animated containers needs an explicit resize trigger once visible
+  useEffect(() => {
+    if (!map) return;
+    const triggerResize = () => {
+      try {
+        google.maps.event.trigger(map, 'resize');
+      } catch {
+        // Ignore if maps event helper is unavailable
+      }
+    };
+    const t1 = window.setTimeout(triggerResize, 250);
+    const t2 = window.setTimeout(triggerResize, 800);
+    const el = mapWrapperRef.current;
+    let observer: ResizeObserver | null = null;
+    if (el && typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(() => triggerResize());
+      observer.observe(el);
+    }
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+      observer?.disconnect();
+    };
+  }, [map]);
 
   useEffect(() => {
     if (!placesLib || hasResolvedRef.current) return;
@@ -283,27 +329,60 @@ function MapWorkspace({
     };
   }, [routesLib, map, routeTargetId, userCoords, branches, onRouteComputed]);
 
-  const selectedBranch = branches.find((b) => b.id === selectedBranchId) || null;
-
-  if (
+  const selectedBranch = branches.find((b) => b.id === selectedBranchId) || branches[0];
+  const mapFailed =
+    authOrQuotaFailed ||
+    loadTimedOut ||
     loadingStatus === APILoadingStatus.FAILED ||
-    loadingStatus === APILoadingStatus.AUTH_FAILURE
-  ) {
+    loadingStatus === APILoadingStatus.AUTH_FAILURE;
+
+  if (mapFailed) {
+    const query = encodeURIComponent(selectedBranch?.searchQuery || 'Alexandria, Egypt');
     return (
-      <div className="h-[460px] md:h-[560px] w-full rounded-2xl border border-orange-200/70 bg-[#FFF9F2] flex flex-col items-center justify-center p-6 text-center space-y-2">
-        <MapPin className="w-8 h-8 text-[#FF5E1A]" />
-        <p className="font-display text-base font-extrabold text-[#0F4C5C]">
-          تعذر تهيئة خرائط جوجل حالياً
-        </p>
-        <p className="text-xs text-slate-600 max-w-md">
-          يمكنك اختيار أي فرع من القائمة الجانبية للطلب المباشر أو الاتصال على 15260.
-        </p>
+      <div className="space-y-3">
+        <div className="relative h-[360px] sm:h-[460px] md:h-[520px] w-full overflow-hidden rounded-2xl border border-orange-200/70 bg-[#FFF9F2] shadow-[0_8px_28px_-12px_rgba(15,76,92,0.14)]">
+          <iframe
+            title={`خريطة فرع ${selectedBranch?.name || 'الإسكندرية'}`}
+            src={`https://maps.google.com/maps?q=${query}&hl=ar&z=13&output=embed`}
+            className="w-full h-full border-0"
+            loading="lazy"
+            referrerPolicy="no-referrer-when-downgrade"
+          />
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-orange-200/80 bg-[#FFF9F2] px-3.5 py-2.5 text-xs">
+          <span className="font-bold text-[#0F4C5C]">
+            فرع {selectedBranch?.name} · {selectedBranch?.formattedAddress}
+          </span>
+          <div className="flex items-center gap-2">
+            <a
+              href={`https://www.google.com/maps/search/?api=1&query=${query}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 rounded-lg bg-[#0F4C5C] px-3 py-1.5 text-[11px] font-bold text-white"
+            >
+              <ExternalLink className="w-3.5 h-3.5" />
+              <span>فتح في خرائط جوجل</span>
+            </a>
+            <a
+              href={`https://www.google.com/maps/dir/?api=1&destination=${query}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 rounded-lg bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-3 py-1.5 text-[11px] font-bold text-white"
+            >
+              <Navigation className="w-3.5 h-3.5" />
+              <span>الاتجاهات GPS</span>
+            </a>
+          </div>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="relative h-[460px] md:h-[560px] w-full overflow-hidden rounded-2xl border border-orange-200/70 shadow-[0_8px_28px_-12px_rgba(15,76,92,0.14)]">
+    <div
+      ref={mapWrapperRef}
+      className="relative h-[360px] sm:h-[460px] md:h-[560px] w-full overflow-hidden rounded-2xl border border-orange-200/70 shadow-[0_8px_28px_-12px_rgba(15,76,92,0.14)] touch-pan-y"
+    >
       {!isLoaded && (
         <div className="absolute inset-0 z-10 flex items-center justify-center bg-[#FFF9F2]">
           <div className="flex items-center gap-2 text-sm font-semibold text-[#0F4C5C]">
@@ -320,7 +399,7 @@ function MapWorkspace({
         gestureHandling="greedy"
         internalUsageAttributionIds={['gmp_mcp_codeassist_v1_aistudio']}
         onClick={() => setInfoOpen(false)}
-        style={{ width: '100%', height: '100%' }}
+        style={{ width: '100%', height: '100%', minHeight: '360px' }}
       >
         {branches.map((branch, idx) => (
           <BranchMarker
@@ -438,9 +517,27 @@ export function BranchesMapView({
           typeof Notification !== 'undefined' &&
           Notification.permission === 'granted'
         ) {
-          new Notification(`فرع HEALTH MATCH ${closest.name} قريب منك`, {
-            body: `أنت على بُعد ${closest.km.toFixed(2)} كم. اضغط للطلب أو الاستلام السريع.`,
-          });
+          const title = `فرع HEALTH MATCH ${closest.name} قريب منك`;
+          const body = `أنت على بُعد ${closest.km.toFixed(2)} كم. اضغط للطلب أو الاستلام السريع.`;
+          if ('serviceWorker' in navigator) {
+            void navigator.serviceWorker
+              .getRegistration()
+              .then((reg) => {
+                if (reg) {
+                  return reg.showNotification(title, { body });
+                }
+                new Notification(title, { body });
+              })
+              .catch(() => {
+                // Ignore mobile notification constructor restrictions
+              });
+          } else {
+            try {
+              new Notification(title, { body });
+            } catch {
+              // Ignore mobile notification constructor restrictions
+            }
+          }
         }
       } else {
         setNearbyBranchAlert(null);
@@ -585,8 +682,34 @@ export function BranchesMapView({
         </p>
       )}
 
+      {/* Quick Mobile Branch Chips so user can switch branches right above the map */}
+      <div className="flex lg:hidden gap-2 overflow-x-auto pb-1">
+        {branches.map((branch) => {
+          const active = branch.id === selectedBranchId;
+          return (
+            <button
+              key={branch.id}
+              type="button"
+              onClick={() => {
+                playHapticFeedback('tap');
+                setSelectedBranchId(branch.id);
+                setRouteSummary(null);
+                setRouteError(null);
+              }}
+              className={`rounded-xl px-3.5 py-2 text-xs font-extrabold whitespace-nowrap shrink-0 min-h-[38px] transition-all ${
+                active
+                  ? 'bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] text-white shadow-xs'
+                  : 'border border-orange-200 bg-white text-[#0F4C5C]'
+              }`}
+            >
+              فرع {branch.name}
+            </button>
+          );
+        })}
+      </div>
+
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        <div className="lg:col-span-5 space-y-3">
+        <div className="order-2 lg:order-1 lg:col-span-5 space-y-3">
           {branches.map((branch) => {
             const isSelected = branch.id === selectedBranchId;
             const distanceKm =
@@ -662,6 +785,17 @@ export function BranchesMapView({
                     </button>
 
                     <a
+                      href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(branch.searchQuery)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => playHapticFeedback('tap')}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 bg-white px-3.5 py-2 text-xs font-bold text-[#0F4C5C] hover:border-[#0F4C5C] min-h-[40px]"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5 text-[#0F4C5C]" />
+                      <span>خرائط جوجل</span>
+                    </a>
+
+                    <a
                       href="tel:15260"
                       onClick={() => playHapticFeedback('tap')}
                       className="inline-flex items-center gap-1.5 rounded-xl border border-orange-200 bg-white px-3.5 py-2 text-xs font-mono font-bold text-[#0F4C5C] hover:border-[#FF5E1A] min-h-[40px]"
@@ -676,7 +810,7 @@ export function BranchesMapView({
           })}
         </div>
 
-        <div className="lg:col-span-7 space-y-4">
+        <div className="order-1 lg:order-2 lg:col-span-7 space-y-4">
           {mapsApiKey ? (
             <APIProvider
               apiKey={mapsApiKey}
@@ -696,14 +830,30 @@ export function BranchesMapView({
               />
             </APIProvider>
           ) : (
-            <div className="h-[460px] md:h-[560px] w-full rounded-2xl border border-orange-200/70 bg-[#FFF9F2] flex flex-col items-center justify-center p-8 text-center space-y-3">
-              <MapPin className="w-8 h-8 text-[#FF5E1A]" />
-              <h3 className="font-display text-lg font-extrabold text-[#0F4C5C]">
-                مفتاح خرائط جوجل قيد الإعداد
-              </h3>
-              <p className="text-sm text-slate-600 max-w-md">
-                يمكنك اختيار فرع {selectedBranch.name} أو أي من الفروع السبعة للطلب المباشر الآن.
-              </p>
+            <div className="space-y-3">
+              <div className="h-[360px] sm:h-[460px] md:h-[520px] w-full overflow-hidden rounded-2xl border border-orange-200/70 bg-[#FFF9F2]">
+                <iframe
+                  title={`خريطة فرع ${selectedBranch.name}`}
+                  src={`https://maps.google.com/maps?q=${encodeURIComponent(selectedBranch.searchQuery)}&hl=ar&z=13&output=embed`}
+                  className="w-full h-full border-0"
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                />
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-orange-200/70 bg-[#FFF9F2] px-3.5 py-2.5 text-xs">
+                <span className="font-bold text-[#0F4C5C]">
+                  فرع {selectedBranch.name} · {selectedBranch.formattedAddress}
+                </span>
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(selectedBranch.searchQuery)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 rounded-lg bg-[#0F4C5C] px-3 py-1.5 text-[11px] font-bold text-white"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  <span>فتح في تطبيق الخرائط</span>
+                </a>
+              </div>
             </div>
           )}
 
