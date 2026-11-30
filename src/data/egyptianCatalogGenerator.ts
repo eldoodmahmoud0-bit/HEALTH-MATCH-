@@ -13,6 +13,12 @@ export const EGYPTIAN_BRAND_IDS = new Set([
   'shaan',
   'bobai',
   'sanabel',
+  'labanita',
+  'hawa',
+  'domty',
+  'beyti',
+  'starville',
+  'alejon',
 ]);
 
 export const EXTRA_EGYPTIAN_BRANDS: Brand[] = [
@@ -116,6 +122,26 @@ export const EXTRA_EGYPTIAN_BRANDS: Brand[] = [
     reviewCount: 215,
     isEgyptian: true,
   },
+  {
+    id: 'starville',
+    name: 'Starville · ستارفيل الطبي',
+    origin: 'مصر · بارك فيل للأدوية والتجميل',
+    specialty: 'غسول وجل ومرطبات طبية للبشرة الحساسة والمعرضة للحبوب بدون عطور قاسية أو سلفات',
+    certifications: ['skin_allergies', 'gluten', 'nuts', 'soy'],
+    rating: 4.8,
+    reviewCount: 512,
+    isEgyptian: true,
+  },
+  {
+    id: 'alejon',
+    name: 'Alejon · أليجون ديرما',
+    origin: 'مصر · عناية طبية متطورة للبشرة والشعر',
+    specialty: 'لوشن وواقي شمس وغسول لطيف للبشرة شديدة الحساسية خالٍ من البارابين والعطور',
+    certifications: ['skin_allergies', 'nuts', 'soy', 'gluten'],
+    rating: 4.9,
+    reviewCount: 388,
+    isEgyptian: true,
+  },
 ];
 
 interface CategoryTemplate {
@@ -147,36 +173,62 @@ const BRANCH_ROTATIONS: string[][] = [
 
 const CATEGORY_IMAGE_POOLS: Record<AllergyKey, string[]> = {
   lactose: [
+    '/src/assets/images/brand_ad_almarai_labanita_1796060127303.jpg',
+    '/src/assets/images/prod_coconut_milk_1796062294688.jpg',
+    '/src/assets/images/prod_dairyfree_yogurt_1796062326015.jpg',
     '/src/assets/images/eg_oat_beverages_1795975765798.jpg',
     '/src/assets/images/eg_mango_juice_smoothie_1795978530887.jpg',
+    '/src/assets/images/brand_ad_juhayna_domty_beyti_1796060129523.jpg',
     '/src/assets/images/category_dairy_gluten_free_1795973252665.jpg',
   ],
   gluten: [
+    '/src/assets/images/prod_gf_corn_pasta_1796062387048.jpg',
+    '/src/assets/images/prod_gf_bread_1796062294588.jpg',
     '/src/assets/images/eg_gluten_free_bakery_1795975766040.jpg',
     '/src/assets/images/banner_safe_pantry_1795973251599.jpg',
+    '/src/assets/images/brand_ad_hawa_pasta_1796060127844.jpg',
     '/src/assets/images/eg_herbal_tea_ricecakes_1795978534400.jpg',
+    '/src/assets/images/prod_eggfree_cookies_1796062310789.jpg',
   ],
   nuts: [
+    '/src/assets/images/prod_sunflower_butter_1796062310627.jpg',
     '/src/assets/images/eg_tahini_halawa_honey_1795975766978.jpg',
     '/src/assets/images/category_nut_egg_free_1795973251972.jpg',
     '/src/assets/images/eg_cocoa_biscuits_dates_1795978531513.jpg',
+    '/src/assets/images/brand_ad_galaxy_chocolate_1796060127010.jpg',
+    '/src/assets/images/prod_eggfree_cookies_1796062310789.jpg',
   ],
   seafood: [
+    '/src/assets/images/prod_plant_protein_beans_1796062326037.jpg',
     '/src/assets/images/eg_koshary_lentil_meal_1795978531899.jpg',
     '/src/assets/images/recipe_mediterranean_bowl_1795973254567.jpg',
     '/src/assets/images/eg_pasta_sauce_olives_1795978532895.jpg',
+    '/src/assets/images/prod_olive_chia_pantry_1796062311643.jpg',
   ],
   soy: [
+    '/src/assets/images/prod_olive_chia_pantry_1796062311643.jpg',
+    '/src/assets/images/brand_ad_lipton_tea_1796060129051.jpg',
     '/src/assets/images/eg_egyptian_pantry_bowl_1795975765920.jpg',
     '/src/assets/images/eg_pasta_sauce_olives_1795978532895.jpg',
     '/src/assets/images/banner_wellness_delivery_1795973251952.jpg',
+    '/src/assets/images/prod_plant_protein_beans_1796062326037.jpg',
   ],
   eggs: [
+    '/src/assets/images/prod_eggfree_cookies_1796062310789.jpg',
     '/src/assets/images/eg_cocoa_biscuits_dates_1795978531513.jpg',
+    '/src/assets/images/prod_gf_bread_1796062294588.jpg',
     '/src/assets/images/eg_gluten_free_bakery_1795975766040.jpg',
-    '/src/assets/images/eg_herbal_tea_ricecakes_1795978534400.jpg',
+    '/src/assets/images/brand_ad_hawa_pasta_1796060127844.jpg',
+    '/src/assets/images/category_nut_egg_free_1795973251972.jpg',
   ],
   skin_allergies: [
+    '/src/assets/images/prod_cerave_cleanser_1796062293153.jpg',
+    '/src/assets/images/prod_starville_gel_1796062293720.jpg',
+    '/src/assets/images/prod_mustela_baby_1796062293972.jpg',
+    '/src/assets/images/prod_sunscreen_serum_1796062309993.jpg',
+    '/src/assets/images/prod_shampoo_bodywash_1796062310758.jpg',
+    '/src/assets/images/prod_skin_barrier_balm_1796062386879.jpg',
+    '/src/assets/images/brand_ad_skincare_derma_1796060130681.jpg',
     '/src/assets/images/eg_derma_skincare_1795975767343.jpg',
     '/src/assets/images/eg_aloe_sunscreen_baby_1795978533006.jpg',
     '/src/assets/images/category_skin_hypoallergenic_1795973253272.jpg',
@@ -192,75 +244,136 @@ function pickProductImage(
   const n = baseName;
   const pickFrom = (pool: string[]) => pool[rotIdx % pool.length];
 
-  if (/واقي شمس|شمس|ألوفيرا|صبار|أطفال|رضع|بعد الشمس/.test(n)) {
+  if (/واقي شمس|شمس|ألوفيرا|صبار|سيروم|فيتامين سي/.test(n)) {
     return pickFrom([
+      '/src/assets/images/prod_sunscreen_serum_1796062309993.jpg',
       '/src/assets/images/eg_aloe_sunscreen_baby_1795978533006.jpg',
+      '/src/assets/images/prod_starville_gel_1796062293720.jpg',
+    ]);
+  }
+  if (/أطفال|رضع|حفاض|ستيلاتوبيا/.test(n) || brandId === 'mustela') {
+    return pickFrom([
+      '/src/assets/images/prod_mustela_baby_1796062293972.jpg',
+      '/src/assets/images/eg_aloe_sunscreen_baby_1795978533006.jpg',
+      '/src/assets/images/category_skin_hypoallergenic_1795973253272.jpg',
+    ]);
+  }
+  if (/شامبو|بلسم|استحمام|شعر|مزيل عرق/.test(n)) {
+    return pickFrom([
+      '/src/assets/images/prod_shampoo_bodywash_1796062310758.jpg',
       '/src/assets/images/eg_derma_skincare_1795975767343.jpg',
+      '/src/assets/images/prod_starville_gel_1796062293720.jpg',
+    ]);
+  }
+  if (/سيكابلاست|بوم|ميسيلار|توليريان|مرمم|حاجز/.test(n)) {
+    return pickFrom([
+      '/src/assets/images/prod_skin_barrier_balm_1796062386879.jpg',
+      '/src/assets/images/brand_ad_skincare_derma_1796060130681.jpg',
+      '/src/assets/images/prod_cerave_cleanser_1796062293153.jpg',
     ]);
   }
   if (
-    /كريم|لوشن|غسول|شامبو|بلسم|صابون|صابونة|سيروم|مرطب|جوجوبا|بانثينول|مناديل|استحمام|تفتيح|مزيل عرق/.test(
-      n
-    ) ||
+    /كريم|لوشن|غسول|صابون|صابونة|مرطب|جوجوبا|بانثينول|مناديل|تفتيح/.test(n) ||
     brandId === 'eva' ||
     brandId === 'shaan' ||
-    brandId === 'bobai'
+    brandId === 'bobai' ||
+    brandId === 'laroche' ||
+    brandId === 'bioderma' ||
+    brandId === 'cerave' ||
+    brandId === 'starville' ||
+    brandId === 'alejon'
   ) {
     return pickFrom([
+      '/src/assets/images/prod_cerave_cleanser_1796062293153.jpg',
+      '/src/assets/images/prod_starville_gel_1796062293720.jpg',
+      '/src/assets/images/prod_skin_barrier_balm_1796062386879.jpg',
+      '/src/assets/images/prod_shampoo_bodywash_1796062310758.jpg',
+      '/src/assets/images/brand_ad_skincare_derma_1796060130681.jpg',
       '/src/assets/images/eg_derma_skincare_1795975767343.jpg',
       '/src/assets/images/category_skin_hypoallergenic_1795973253272.jpg',
-      '/src/assets/images/eg_aloe_sunscreen_baby_1795978533006.jpg',
+    ]);
+  }
+  if (/زبادي|جبنة|فيتا/.test(n)) {
+    return pickFrom([
+      '/src/assets/images/prod_dairyfree_yogurt_1796062326015.jpg',
+      '/src/assets/images/brand_ad_juhayna_domty_beyti_1796060129523.jpg',
+      '/src/assets/images/category_dairy_gluten_free_1795973252665.jpg',
+    ]);
+  }
+  if (/جوز الهند|لوز|أرز سائل/.test(n)) {
+    return pickFrom([
+      '/src/assets/images/prod_coconut_milk_1796062294688.jpg',
+      '/src/assets/images/eg_oat_beverages_1795975765798.jpg',
+      '/src/assets/images/category_dairy_gluten_free_1795973252665.jpg',
     ]);
   }
   if (/مانجو|سموثي|عصير|جوافة|برتقال|فواكه/.test(n)) {
     return pickFrom([
       '/src/assets/images/eg_mango_juice_smoothie_1795978530887.jpg',
-      '/src/assets/images/category_dairy_gluten_free_1795973252665.jpg',
+      '/src/assets/images/brand_ad_juhayna_domty_beyti_1796060129523.jpg',
+      '/src/assets/images/prod_dairyfree_yogurt_1796062326015.jpg',
     ]);
   }
   if (
-    /حليب|مشروب|شوفان سائل|زبادي|لاتيه|آيس كريم|كاكاو/.test(n) ||
+    /حليب|مشروب|شوفان سائل|لاتيه|آيس كريم/.test(n) ||
     brandId === 'juhayna' ||
-    brandId === 'lamar'
+    brandId === 'lamar' ||
+    brandId === 'almarai' ||
+    brandId === 'labanita'
   ) {
     return pickFrom([
+      '/src/assets/images/brand_ad_almarai_labanita_1796060127303.jpg',
+      '/src/assets/images/prod_coconut_milk_1796062294688.jpg',
       '/src/assets/images/eg_oat_beverages_1795975765798.jpg',
-      '/src/assets/images/category_dairy_gluten_free_1795973252665.jpg',
-      '/src/assets/images/eg_mango_juice_smoothie_1795978530887.jpg',
+      '/src/assets/images/prod_dairyfree_yogurt_1796062326015.jpg',
+      '/src/assets/images/brand_ad_juhayna_domty_beyti_1796060129523.jpg',
     ]);
   }
-  if (/كيك|كوكيز|بسكويت|كعك|بان كيك|وافل|تمر|بلح/.test(n)) {
+  if (/شوكولاتة|كاكاو|كيك|كوكيز|بسكويت|كعك|بان كيك|وافل|تمر|بلح/.test(n)) {
     return pickFrom([
+      '/src/assets/images/prod_eggfree_cookies_1796062310789.jpg',
+      '/src/assets/images/brand_ad_galaxy_chocolate_1796060127010.jpg',
       '/src/assets/images/eg_cocoa_biscuits_dates_1795978531513.jpg',
-      '/src/assets/images/eg_herbal_tea_ricecakes_1795978534400.jpg',
       '/src/assets/images/category_nut_egg_free_1795973251972.jpg',
     ]);
   }
   if (/أرز مقرمش|رايس كيك|شاي|أعشاب|خروب|كركديه|بابونج|ينسون/.test(n)) {
     return pickFrom([
+      '/src/assets/images/brand_ad_lipton_tea_1796060129051.jpg',
       '/src/assets/images/eg_herbal_tea_ricecakes_1795978534400.jpg',
       '/src/assets/images/eg_egyptian_pantry_bowl_1795975765920.jpg',
     ]);
   }
   if (/طحينة|حلاوة|عسل|مربى|زبدة|بذور|سمسم|دوار الشمس|حبة البركة/.test(n) || brandId === 'rashidi') {
     return pickFrom([
+      '/src/assets/images/prod_sunflower_butter_1796062310627.jpg',
       '/src/assets/images/eg_tahini_halawa_honey_1795975766978.jpg',
       '/src/assets/images/category_nut_egg_free_1795973251972.jpg',
       '/src/assets/images/eg_herbal_tea_ricecakes_1795978534400.jpg',
     ]);
   }
+  if (/مكرونة|لازانيا|شعيرية|سباجيتي|بيني/.test(n)) {
+    return pickFrom([
+      '/src/assets/images/prod_gf_corn_pasta_1796062387048.jpg',
+      '/src/assets/images/brand_ad_hawa_pasta_1796060127844.jpg',
+      '/src/assets/images/banner_safe_pantry_1795973251599.jpg',
+    ]);
+  }
   if (
-    /خبز|توست|مكرونة|لازانيا|دقيق|بقسماط|بيتزا|شعيرية|باتون|عجينة|مقرمشات/.test(n) ||
+    /خبز|توست|دقيق|بقسماط|بيتزا|باتون|عجينة|مقرمشات/.test(n) ||
     brandId === 'dobella' ||
     brandId === 'sanabel'
   ) {
     return pickFrom([
+      '/src/assets/images/prod_gf_bread_1796062294588.jpg',
       '/src/assets/images/eg_gluten_free_bakery_1795975766040.jpg',
       '/src/assets/images/banner_safe_pantry_1795973251599.jpg',
+      '/src/assets/images/prod_gf_corn_pasta_1796062387048.jpg',
     ]);
   }
   if (/كشري|عدس|فول|حمص|فاصوليا|شوربة|سلطة|برجر|مفتول|وجبة|طاجن/.test(n)) {
     return pickFrom([
+      '/src/assets/images/prod_plant_protein_beans_1796062326037.jpg',
       '/src/assets/images/eg_koshary_lentil_meal_1795978531899.jpg',
       '/src/assets/images/recipe_mediterranean_bowl_1795973254567.jpg',
     ]);
@@ -269,10 +382,12 @@ function pickProductImage(
     return pickFrom([
       '/src/assets/images/eg_pasta_sauce_olives_1795978532895.jpg',
       '/src/assets/images/banner_wellness_delivery_1795973251952.jpg',
+      '/src/assets/images/prod_olive_chia_pantry_1796062311643.jpg',
     ]);
   }
   if (/زيت|كينوا|مرقة|سائل غسيل|مسحوق/.test(n) || brandId === 'isis' || brandId === 'wadifood') {
     return pickFrom([
+      '/src/assets/images/prod_olive_chia_pantry_1796062311643.jpg',
       '/src/assets/images/eg_egyptian_pantry_bowl_1795975765920.jpg',
       '/src/assets/images/eg_pasta_sauce_olives_1795978532895.jpg',
       '/src/assets/images/banner_wellness_delivery_1795973251952.jpg',
@@ -1925,6 +2040,96 @@ const CATEGORY_TEMPLATES: Record<AllergyKey, CategoryTemplate[]> = {
       benefits: ['يبرد الجلد بعد شاطئ الإسكندرية والساحل الشمالي', 'خالٍ من الكحول والعطور'],
       extraAllergies: ALL_SEVEN_ALLERGIES,
     },
+    {
+      baseName: 'غسول ستارفيل الطبي اللطيف الخالي من العطور',
+      brandId: 'starville',
+      brandName: 'Starville · ستارفيل الطبي',
+      basePrice: 155,
+      baseIngredients: ['نياسيناميد 2%', 'بانثينول', 'خلاصة عرق السوس', 'بدون SLS/SLES'],
+      benefits: ['ينظف المسام بلطف دون التسبب في احمرار أو جفاف البشرة الحساسة', 'خالٍ من البارابين'],
+      extraAllergies: ALL_SEVEN_ALLERGIES,
+    },
+    {
+      baseName: 'كريم مرطب سيرافي بالسيراميد والهيالورونيك',
+      brandId: 'cerave',
+      brandName: 'CeraVe · سيرافي الطبي',
+      basePrice: 520,
+      baseIngredients: ['3 سيراميدات أساسية (1 و3 و6-II)', 'حمض الهيالورونيك', 'جلسرين'],
+      benefits: ['يعيد بناء الحاجز الواقي للبشرة التحسسية والجافة', '0% عطور ومختبر من أطباء الجلدية'],
+      extraAllergies: ALL_SEVEN_ALLERGIES,
+    },
+    {
+      baseName: 'غسول سيرافي المرطب للبشرة العادية إلى الجافة',
+      brandId: 'cerave',
+      brandName: 'CeraVe · سيرافي الطبي',
+      basePrice: 480,
+      baseIngredients: ['سيراميد NP و AP', 'حمض الهيالورونيك', 'منظف غير رغوي لطيف'],
+      benefits: ['ينظف بدون تجريد البشرة من الزيوت الطبيعية', 'خالٍ من العطور والصابون'],
+      extraAllergies: ALL_SEVEN_ALLERGIES,
+    },
+    {
+      baseName: 'لوشن أليجون الطبي المهدئ للجسم والبشرة الحساسة',
+      brandId: 'alejon',
+      brandName: 'Alejon · أليجون ديرما',
+      basePrice: 240,
+      baseIngredients: ['زبدة شيا نقية', 'بانثينول 5%', 'فيتامين E', 'آلانتوين'],
+      benefits: ['ترطيب مكثف طويل المفعول للبشرة المصابة بالإكزيما والجفاف', '0% عطور وبارابين'],
+      extraAllergies: ALL_SEVEN_ALLERGIES,
+    },
+    {
+      baseName: 'شامبو أليجون الطبي الخالي من السلفات والسيليكون',
+      brandId: 'alejon',
+      brandName: 'Alejon · أليجون ديرما',
+      basePrice: 225,
+      baseIngredients: ['بيوتين', 'بانثينول', 'خلاصة الصبار', 'منظفات نباتية لطيفة'],
+      benefits: ['يحمي فروة الرأس التحسسية من الحكة والقشرة', 'آمن للشعر المعالج'],
+      extraAllergies: ALL_SEVEN_ALLERGIES,
+    },
+    {
+      baseName: 'بلسم لاروش بوزيه سيكابلاست بوم B5+ المرمم',
+      brandId: 'laroche',
+      brandName: 'La Roche-Posay · لاروش بوزيه',
+      basePrice: 680,
+      baseIngredients: ['ماديكاسوسايد', 'بانثينول 5%', 'زنك ومنجنيز', 'تريبيوما'],
+      benefits: ['يصلح التهيج والاحمرار والتشققات الجلدية سريعاً', 'مناسب للوجه والجسم والأطفال'],
+      extraAllergies: ALL_SEVEN_ALLERGIES,
+    },
+    {
+      baseName: 'واقي شمس لاروش بوزيه أنثيليوس فلويد +SPF 50',
+      brandId: 'laroche',
+      brandName: 'La Roche-Posay · لاروش بوزيه',
+      basePrice: 790,
+      baseIngredients: ['فلاتر Mexoryl 400 الطبية', 'مياه حرارية مهدئة', 'خالٍ من العطور'],
+      benefits: ['أعلى حماية من الأشعة فوق البنفسجية دون تهيج العين أو البشرة', 'قوام خفيف غير دهني'],
+      extraAllergies: ALL_SEVEN_ALLERGIES,
+    },
+    {
+      baseName: 'كريم إكزيما ستيلاتوبيا من موستيلا للرضع',
+      brandId: 'mustela',
+      brandName: 'Mustela · موستيلا للأطفال',
+      basePrice: 610,
+      baseIngredients: ['زيت عباد الشمس المقطر', 'أفوكادو بيرسيوس', 'بدون عطور أو بارابين'],
+      benefits: ['مصمم خصيصاً لبشرة الرضع الأتوبية وشديدة التحسس من اليوم الأول', 'يهدئ الحكة فوراً'],
+      extraAllergies: ALL_SEVEN_ALLERGIES,
+    },
+    {
+      baseName: 'جل ستارفيل المهدئ بعد الحلاقة وإزالة الشعر',
+      brandId: 'starville',
+      brandName: 'Starville · ستارفيل الطبي',
+      basePrice: 135,
+      baseIngredients: ['خلاصة البابونج', 'بانثينول', 'ألوفيرا', '0% كحول وعطور'],
+      benefits: ['يمنع التهاب البصيلات واحمرار البشرة الحساسة فوراً', 'سريع الامتصاص'],
+      extraAllergies: ALL_SEVEN_ALLERGIES,
+    },
+    {
+      baseName: 'كريم عناية ليلي إيفا سينسيتيف بالنياسيناميد',
+      brandId: 'eva',
+      brandName: 'Eva Sensitive · إيفا سينسيتيف الطبي',
+      basePrice: 195,
+      baseIngredients: ['نياسيناميد 4%', 'سيراميد', 'حمض الهيالورونيك', 'بدون عطور'],
+      benefits: ['يوحد مظهر البشرة الحساسة ويرطبها أثناء النوم بدون أحماض مقشرة مهيجة', 'آمن 100%'],
+      extraAllergies: ALL_SEVEN_ALLERGIES,
+    },
   ],
 };
 
@@ -1953,10 +2158,11 @@ export function generateEgyptianCatalog(baseProducts: Product[]): Product[] {
 
   // Interleave across sizes -> variants -> templates -> categories so every grid row showcases varied Egyptian brands & photography
   const catCounters = categories.map(() => 0);
+  const maxTemplates = Math.max(...categories.map((c) => CATEGORY_TEMPLATES[c].length));
 
   for (let sIdx = 0; sIdx < 4; sIdx++) {
     for (let vIdx = 0; vIdx < 5; vIdx++) {
-      for (let tIdx = 0; tIdx < 25; tIdx++) {
+      for (let tIdx = 0; tIdx < maxTemplates; tIdx++) {
         for (let catIdx = 0; catIdx < categories.length; catIdx++) {
           const cat = categories[catIdx];
           const tpl = CATEGORY_TEMPLATES[cat][tIdx];

@@ -67,7 +67,7 @@ export async function subscribeToOfferPushNotifications(): Promise<{
       ok: true,
       permission: 'unsupported',
       webPushRegistered: false,
-      message: 'تم تفعيل التنبيهات الحية داخل التطبيق لإشعارك فور صدور عروض 25% أو أكثر.',
+      message: 'تم تفعيل التنبيهات الحية داخل التطبيق لإشعارك فور صدور إعلانات الشركات الجديدة.',
     };
   }
 
@@ -112,7 +112,7 @@ export async function subscribeToOfferPushNotifications(): Promise<{
             ok: true,
             permission,
             webPushRegistered: true,
-            message: 'تم تفعيل إشعارات الدفع (Push Notifications) لعروض 25%+ بنجاح!',
+            message: 'تم تفعيل إشعارات الدفع لإعلانات الشركات والعروض الجديدة بنجاح!',
           };
         }
       }
@@ -127,8 +127,8 @@ export async function subscribeToOfferPushNotifications(): Promise<{
     webPushRegistered: false,
     message:
       permission === 'granted'
-        ? 'تم تفعيل إشعارات المتصفح والتنبيهات الفورية لعروض 25% أو أكثر!'
-        : 'تم تفعيل التنبيهات الحية داخل التطبيق لعروض 25% أو أكثر.',
+        ? 'تم تفعيل إشعارات المتصفح والتنبيهات الفورية لإعلانات الشركات الجديدة!'
+        : 'تم تفعيل التنبيهات الحية داخل التطبيق لإعلانات الشركات الجديدة.',
   };
 }
 

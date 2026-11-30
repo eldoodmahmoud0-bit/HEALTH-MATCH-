@@ -1,0 +1,168 @@
+import { useMemo, useState } from 'react';
+import { Award, Check, Copy, Gift, ScanLine, Sparkles } from 'lucide-react';
+import { LOYALTY_REWARDS } from '../data/catalog';
+import type { FamilyProfile, Product } from '../types/healthMatch';
+import { encodeEan13Modules } from '../utils/emergencyBarcode';
+import { playHapticFeedback } from '../utils/haptics';
+import { computeLoyaltyBarcode } from '../utils/loyaltyBarcode';
+import { LoyaltySpinWheel } from './LoyaltySpinWheel';
+
+interface LoyaltyPointsCardProps {
+  profile: FamilyProfile;
+  healthPoints: number;
+  onScanLoyaltyCode?: (barcode: string) => void;
+  onPointsEarned?: (points: number, reason: string) => void;
+  onAddToCart?: (product: Product) => void;
+}
+
+export function LoyaltyPointsCard({
+  profile,
+  healthPoints,
+  onScanLoyaltyCode,
+  onPointsEarned,
+  onAddToCart,
+}: LoyaltyPointsCardProps) {
+  const [copied, setCopied] = useState(false);
+  const [wheelOpen, setWheelOpen] = useState(true);
+
+  const { ean13, loyaltyId } = useMemo(
+    () => computeLoyaltyBarcode(profile),
+    [profile]
+  );
+
+  const modules = useMemo(() => encodeEan13Modules(ean13), [ean13]);
+
+  const unlockedRewardsCount = useMemo(
+    () => LOYALTY_REWARDS.filter((r) => healthPoints >= r.pointsCost).length,
+    [healthPoints]
+  );
+
+  const handleCopy = async () => {
+    playHapticFeedback('success');
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(ean13);
+      }
+    } catch {
+      // Clipboard fallback
+    }
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 2000);
+  };
+
+  return (
+    <div className="rounded-3xl border border-amber-300/80 bg-gradient-to-br from-[#0F4C5C] via-[#135E6E] to-[#0B3945] text-white p-5 sm:p-6 shadow-[0_14px_34px_-14px_rgba(15,76,92,0.55)]">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+        {/* Member Loyalty Details */}
+        <div className="lg:col-span-7 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="inline-flex items-center gap-2 text-xs font-extrabold text-amber-300">
+              <Award className="w-4 h-4" />
+              <span>كرت نقاط صحتي الرقمي · باركود وعجلة حظ</span>
+            </div>
+            <span className="font-mono text-xs text-teal-200">{loyaltyId}</span>
+          </div>
+
+          <div className="flex flex-wrap items-baseline justify-between gap-4">
+            <div>
+              <p className="text-xs text-teal-100/85">صاحب الكرت</p>
+              <h3 className="font-display text-xl font-extrabold text-white">
+                {profile.name}
+              </h3>
+            </div>
+            <div className="text-right">
+              <p className="text-xs text-amber-200/90">رصيد النقاط الحالي</p>
+              <p className="font-display text-2xl sm:text-3xl font-extrabold text-amber-300 tabular-nums">
+                {healthPoints} نقطة
+              </p>
+            </div>
+          </div>
+
+          <p className="text-xs text-teal-50/90 leading-relaxed flex items-center gap-1.5">
+            <Sparkles className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+            <span>
+              {unlockedRewardsCount > 0
+                ? `متاح لديك حالياً ${unlockedRewardsCount} مكافآت جاهزة للاستبدال عند مسح الكرت في الكاشير أو الماسح.`
+                : `اكسب ${Math.max(0, 120 - healthPoints)} نقطة إضافية لفتح مكافأة التوصيل المجاني عبر 15260.`}
+            </span>
+          </p>
+
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => {
+                playHapticFeedback('tap');
+                setWheelOpen((v) => !v);
+              }}
+              aria-expanded={wheelOpen}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-amber-400 to-amber-300 px-4 py-2 text-xs font-extrabold text-[#093642] shadow-sm hover:from-amber-300 hover:to-amber-200 active:scale-[0.97] transition-all min-h-[40px]"
+            >
+              <Gift className="w-3.5 h-3.5" />
+              <span>{wheelOpen ? 'إخفاء عجلة الحظ' : 'العب عجلة الحظ الآن'}</span>
+            </button>
+
+            {onScanLoyaltyCode && (
+              <button
+                type="button"
+                onClick={() => {
+                  playHapticFeedback('tap');
+                  onScanLoyaltyCode(ean13);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF9500] px-4 py-2 text-xs font-bold text-white shadow-sm hover:from-[#E64D0D] hover:to-[#F57C00] active:scale-[0.97] transition-all min-h-[40px]"
+              >
+                <ScanLine className="w-3.5 h-3.5" />
+                <span>فحص وتفعيل الكرت بالماسح</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={handleCopy}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-3.5 py-2 text-xs font-bold text-white hover:bg-white/20 active:scale-[0.97] transition-all min-h-[40px]"
+            >
+              {copied ? <Check className="w-3.5 h-3.5 text-emerald-300" /> : <Copy className="w-3.5 h-3.5 text-amber-300" />}
+              <span>{copied ? 'تم نسخ رقم الكرت' : 'نسخ باركود النقاط'}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Scannable EAN-13 Sticker */}
+        <div className="lg:col-span-5 bg-white text-slate-900 rounded-2xl p-3.5 sm:p-4 flex flex-col items-center justify-center shadow-inner">
+          <div className="w-full flex items-center justify-between text-[10px] font-bold text-[#0F4C5C] mb-1.5 px-1">
+            <span>HEALTH MATCH LOYALTY</span>
+            <span className="font-mono text-[#FF5E1A]">{healthPoints} PTS</span>
+          </div>
+          <svg
+            viewBox={`0 0 ${modules.length} 46`}
+            className="w-full max-w-[230px] h-14"
+            role="img"
+            aria-label={`باركود كرت نقاط صحتي ${ean13}`}
+          >
+            <rect width={modules.length} height="46" fill="#FFFFFF" />
+            {Array.from(modules).map((bit, idx) =>
+              bit === '1' ? (
+                <rect key={idx} x={idx} y="2" width="1" height="42" fill="#0F172A" />
+              ) : null
+            )}
+          </svg>
+          <p className="font-mono text-xs font-bold tracking-[0.22em] text-slate-900 mt-1.5 tabular-nums">
+            {ean13}
+          </p>
+          <span className="text-[10px] text-slate-500 mt-0.5">
+            امسح هذا الباركود بماسح التطبيق أو في الفروع
+          </span>
+        </div>
+      </div>
+
+      {/* Built-in Lucky Wheel Game */}
+      {wheelOpen && onPointsEarned && onAddToCart && (
+        <LoyaltySpinWheel
+          profile={profile}
+          healthPoints={healthPoints}
+          onPointsEarned={onPointsEarned}
+          onAddToCart={onAddToCart}
+        />
+      )}
+    </div>
+  );
+}

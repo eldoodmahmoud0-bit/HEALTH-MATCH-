@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
+  Award,
   Bell,
   BellRing,
   Bot,
@@ -20,6 +21,7 @@ import { CartDrawer } from './components/CartDrawer';
 import { DeliveryView } from './components/DeliveryView';
 import { HomeView } from './components/HomeView';
 import { HealthMatchLogo } from './components/Logo';
+import { LoyaltyPointsTabView } from './components/LoyaltyPointsTabView';
 import { OnboardingView } from './components/OnboardingView';
 import { ProfileView } from './components/ProfileView';
 import { ScannerView } from './components/ScannerView';
@@ -49,8 +51,8 @@ const STORAGE_KEYS = {
   profiles: 'health_match_profiles_v2',
   activeProfileId: 'health_match_active_profile_v2',
   onboardingDone: 'health_match_onboarding_done_v2',
-  points: 'health_match_points_v2',
-  pointsHistory: 'health_match_points_history_v2',
+  points: 'health_match_points_v3',
+  pointsHistory: 'health_match_points_history_v3',
   reviews: 'health_match_reviews_v2',
   deliveryOrders: 'health_match_delivery_orders_v1',
 };
@@ -104,15 +106,11 @@ export default function App() {
   );
 
   const [healthPoints, setHealthPoints] = useState<number>(() =>
-    readStorage(STORAGE_KEYS.points, 160)
+    readStorage(STORAGE_KEYS.points, 0)
   );
   const [pointsHistory, setPointsHistory] = useState<
     Array<{ id: string; label: string; delta: number }>
-  >(() =>
-    readStorage(STORAGE_KEYS.pointsHistory, [
-      { id: 'init-1', label: 'مكافأة التسجيل الترحيبية', delta: 160 },
-    ])
-  );
+  >(() => readStorage(STORAGE_KEYS.pointsHistory, []));
   const [activeReward, setActiveReward] = useState<LoyaltyReward | null>(null);
 
   const [reviews, setReviews] = useState<CommunityReview[]>(() =>
@@ -131,6 +129,7 @@ export default function App() {
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [adminToken, setAdminToken] = useState<string | null>(null);
   const [promotionsRefreshKey, setPromotionsRefreshKey] = useState(0);
+  const [focusAllergySignal, setFocusAllergySignal] = useState(0);
 
   // Push Notifications & Real-Time Offer Alerts State
   const [pushEnabled, setPushEnabled] = useState(false);
@@ -225,7 +224,7 @@ export default function App() {
     if (pushEnabled) {
       await unsubscribeFromOfferPushNotifications();
       setPushEnabled(false);
-      showToast('تم إيقاف اشتراك إشعارات الدفع لعروض 25%+');
+      showToast('تم إيقاف اشتراك إشعارات الشركات والعروض');
       return;
     }
     await handleEnablePush();
@@ -321,7 +320,7 @@ export default function App() {
 
   const handlePointsEarned = useCallback(
     (points: number, reason: string) => {
-      setHealthPoints((prev) => prev + points);
+      setHealthPoints((prev) => Math.max(0, prev + points));
       setPointsHistory((prev) => [
         { id: `pt-${Date.now()}`, label: reason, delta: points },
         ...prev,
@@ -445,6 +444,33 @@ export default function App() {
     }
   };
 
+  const handleClearAllLocalData = useCallback(() => {
+    try {
+      Object.values(STORAGE_KEYS).forEach((k) => window.localStorage.removeItem(k));
+      window.localStorage.removeItem('health_match_points_v2');
+      window.localStorage.removeItem('health_match_points_history_v2');
+      for (let i = window.localStorage.length - 1; i >= 0; i--) {
+        const key = window.localStorage.key(i);
+        if (key && (key.startsWith('hm_wheel_free_') || key.startsWith('health_match_'))) {
+          window.localStorage.removeItem(key);
+        }
+      }
+    } catch {
+      // Ignore storage cleanup errors
+    }
+    setProfiles(DEFAULT_PROFILES);
+    setActiveProfileId(DEFAULT_PROFILES[0].id);
+    setHealthPoints(0);
+    setPointsHistory([]);
+    setReviews(INITIAL_REVIEWS);
+    setDeliveryOrders([]);
+    setCart([]);
+    setActiveReward(null);
+    setOnboardingComplete(false);
+    setActiveTab('home');
+    showToast('تم مسح جميع بياناتك من الجهاز بنجاح');
+  }, [showToast]);
+
   if (!onboardingComplete) {
     return (
       <OnboardingView
@@ -452,6 +478,7 @@ export default function App() {
         onComplete={(updatedProfile) => {
           handleSaveProfile(updatedProfile, true);
           setActiveTab('home');
+          setFocusAllergySignal((s) => s + 1);
         }}
         onSkip={() => {
           setOnboardingComplete(true);
@@ -466,6 +493,7 @@ export default function App() {
   const navItems: Array<{ id: AppTab; label: string }> = [
     { id: 'home', label: 'الرئيسية' },
     { id: 'scanner', label: 'الماسح' },
+    { id: 'points', label: 'كرت النقاط' },
     { id: 'branches', label: 'الفروع' },
     { id: 'wellness', label: 'ركن الصحة' },
     { id: 'profile', label: 'حسابي' },
@@ -508,8 +536,8 @@ export default function App() {
             </span>
           </button>
 
-          {/* Zone 2: 5 Single-line Navigation Links */}
-          <nav className="hidden md:flex items-center gap-7" aria-label="التنقل الرئيسي">
+          {/* Zone 2: Single-line Navigation Links */}
+          <nav className="hidden md:flex items-center gap-5 lg:gap-7" aria-label="التنقل الرئيسي">
             {navItems.map((item) => {
               const isActive = activeTab === item.id;
               return (
@@ -572,10 +600,7 @@ export default function App() {
               <HomeView
                 activeProfile={activeProfile}
                 refreshKey={promotionsRefreshKey}
-                pushEnabled={pushEnabled}
-                unreadNotifications={unreadNotifications}
-                onEnablePush={() => void handleEnablePush()}
-                onOpenNotifications={handleOpenNotificationsModal}
+                focusAllergySignal={focusAllergySignal}
                 onNavigate={(tab) => setActiveTab(tab)}
                 onAddToCart={handleAddToCart}
                 onQuickScanProduct={handleQuickScanProduct}
@@ -587,12 +612,27 @@ export default function App() {
               <ScannerView
                 activeProfile={activeProfile}
                 profiles={profiles}
+                healthPoints={healthPoints}
                 initialProductToScan={productToScan}
                 onClearInitialProduct={() => setProductToScan(null)}
                 initialBarcodeToScan={emergencyBarcodeToScan}
                 onClearInitialBarcode={() => setEmergencyBarcodeToScan(null)}
                 onPointsEarned={handlePointsEarned}
                 onAddToCart={handleAddToCart}
+              />
+            )}
+
+            {activeTab === 'points' && (
+              <LoyaltyPointsTabView
+                activeProfile={activeProfile}
+                healthPoints={healthPoints}
+                pointsHistory={pointsHistory}
+                activeReward={activeReward}
+                onRedeemReward={handleRedeemReward}
+                onScanLoyaltyCode={handleScanEmergencyCode}
+                onPointsEarned={handlePointsEarned}
+                onAddToCart={handleAddToCart}
+                onNavigate={(tab) => setActiveTab(tab)}
               />
             )}
 
@@ -627,6 +667,9 @@ export default function App() {
                 onReopenOnboarding={() => setOnboardingComplete(false)}
                 onOpenAdmin={() => setActiveTab('admin')}
                 onScanEmergencyCode={handleScanEmergencyCode}
+                onScanLoyaltyCode={handleScanEmergencyCode}
+                onPointsEarned={handlePointsEarned}
+                onAddToCart={handleAddToCart}
                 healthPoints={healthPoints}
                 pointsHistory={pointsHistory}
                 activeReward={activeReward}
@@ -638,6 +681,7 @@ export default function App() {
                 unreadNotifications={unreadNotifications}
                 onTogglePush={() => void handleTogglePush()}
                 onOpenNotifications={handleOpenNotificationsModal}
+                onClearAllData={handleClearAllLocalData}
               />
             )}
 
@@ -704,13 +748,14 @@ export default function App() {
       {/* Mobile Bottom Thumb Navigation (<= 64px height) */}
       <nav
         aria-label="التنقل السفلي للجوال"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-16 bg-white/95 backdrop-blur-md border-t border-orange-200/70 grid grid-cols-5 items-center shadow-[0_-8px_24px_-8px_rgba(255,94,26,0.16)]"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-16 bg-white/95 backdrop-blur-md border-t border-orange-200/70 grid grid-cols-6 items-center shadow-[0_-8px_24px_-8px_rgba(255,94,26,0.16)]"
       >
         {[
           { id: 'home' as const, label: 'الرئيسية', Icon: Home },
           { id: 'scanner' as const, label: 'الماسح', Icon: ScanLine },
+          { id: 'points' as const, label: 'النقاط', Icon: Award },
           { id: 'branches' as const, label: 'الفروع', Icon: MapPin },
-          { id: 'wellness' as const, label: 'ركن الصحة', Icon: Bot },
+          { id: 'wellness' as const, label: 'الصحة', Icon: Bot },
           { id: 'profile' as const, label: 'حسابي', Icon: User },
         ].map(({ id, label, Icon }) => {
           const active = activeTab === id;
@@ -751,7 +796,7 @@ export default function App() {
         onOpenDeliveryPage={() => setActiveTab('delivery')}
       />
 
-      {/* Live Server-Pushed 25%+ Offer Alert Card */}
+      {/* Live Server-Pushed Company Alert Card */}
       <AnimatePresence>
         {livePushAlert && (
           <motion.aside
@@ -791,7 +836,7 @@ export default function App() {
                     }}
                     className="rounded-lg bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-3 py-1.5 text-[11px] font-bold text-white"
                   >
-                    تسوق قبل نفاذ الكمية
+                    استعراض الإعلان
                   </button>
                   <button
                     type="button"
@@ -812,7 +857,7 @@ export default function App() {
         )}
       </AnimatePresence>
 
-      {/* Offer Notifications Inbox Modal */}
+      {/* Company & Notifications Inbox Modal */}
       <AnimatePresence>
         {notificationsModalOpen && (
           <motion.div
@@ -823,7 +868,7 @@ export default function App() {
             className="fixed inset-0 z-50 flex items-center justify-center bg-[#093642]/55 backdrop-blur-xs p-4 overflow-y-auto"
             role="dialog"
             aria-modal="true"
-            aria-label="إشعارات عروض 25% أو أكثر"
+            aria-label="إشعارات الشركات والعروض"
             onClick={() => setNotificationsModalOpen(false)}
           >
             <motion.div
@@ -838,7 +883,7 @@ export default function App() {
                 <div className="flex items-center gap-2">
                   <Bell className="w-5 h-5 text-[#FF5E1A]" />
                   <h2 className="font-display text-lg font-extrabold text-[#0F4C5C]">
-                    إشعارات عروض الـ 25%+ الحصرية
+                    إشعارات الشركات والعروض
                   </h2>
                 </div>
                 <button
@@ -854,8 +899,8 @@ export default function App() {
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-orange-200/70 bg-gradient-to-l from-[#FFF5EA] to-[#ECFDF5] p-3.5">
                 <div className="text-xs text-[#0F4C5C] font-semibold">
                   {pushEnabled
-                    ? 'إشعارات الدفع الفورية مفعلة لعروض 25% أو أكثر'
-                    : 'فعّل إشعارات الدفع لتصلك تنبيهات عروض 25%+ فور صدورها'}
+                    ? 'إشعارات الدفع الفورية مفعلة لتنبيهات الشركات'
+                    : 'فعّل إشعارات الدفع لتصلك أخبار الشركات وإعلاناتها فور صدورها'}
                 </div>
                 <button
                   type="button"

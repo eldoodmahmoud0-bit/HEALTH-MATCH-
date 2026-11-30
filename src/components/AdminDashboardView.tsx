@@ -36,28 +36,28 @@ interface AdminStatusResponse {
 
 const CURATED_ASSET_IMAGES = [
   {
-    label: 'أخصائية تغذية (عرض حي 25%)',
-    url: '/src/assets/images/ad_spokesperson_offer_hero_1795980837644.jpg',
+    label: 'شركة جلاكسي للشوكولاتة',
+    url: '/src/assets/images/brand_ad_galaxy_chocolate_1796060127010.jpg',
   },
   {
-    label: 'متسوقة بسلة عروض 25%',
-    url: '/src/assets/images/ad_shopper_limited_basket_1795980837311.jpg',
+    label: 'المراعي ولبنيتا للألبان',
+    url: '/src/assets/images/brand_ad_almarai_labanita_1796060127303.jpg',
   },
   {
-    label: 'صيدلانية العناية بالبشرة',
-    url: '/src/assets/images/ad_derma_specialist_25_1795980890808.jpg',
+    label: 'شركة مكرونة حواء',
+    url: '/src/assets/images/brand_ad_hawa_pasta_1796060127844.jpg',
   },
   {
-    label: 'مخبوزات وبدائل جلوتين وألبان',
-    url: '/src/assets/images/banner_safe_pantry_1795973251599.jpg',
+    label: 'شركة شاي ليبتون',
+    url: '/src/assets/images/brand_ad_lipton_tea_1796060129051.jpg',
   },
   {
-    label: 'باقة التوصيل والمنتجات العضوية',
-    url: '/src/assets/images/banner_wellness_delivery_1795973251952.jpg',
+    label: 'جهينة ودومتي وبيتي',
+    url: '/src/assets/images/brand_ad_juhayna_domty_beyti_1796060129523.jpg',
   },
   {
-    label: 'حليب الشوفان والبدائل النباتية',
-    url: '/src/assets/images/category_dairy_gluten_free_1795973252665.jpg',
+    label: 'العناية الطبية للبشرة',
+    url: '/src/assets/images/brand_ad_skincare_derma_1796060130681.jpg',
   },
 ];
 
@@ -79,13 +79,13 @@ export function AdminDashboardView({
   // Add Promotion Form State
   const [selectedBrandId, setSelectedBrandId] = useState<string>(BRANDS_DIRECTORY[0].id);
   const [customCompanyName, setCustomCompanyName] = useState('');
-  const [discountPercent, setDiscountPercent] = useState<number>(25);
-  const [seasonLabel, setSeasonLabel] = useState('عرض حصري · خصم 25% قبل نفاذ الكمية');
+  const [discountPercent, setDiscountPercent] = useState<number>(0);
+  const [seasonLabel, setSeasonLabel] = useState('إعلان شركة معتمد · منتجات مختارة');
   const [headline, setHeadline] = useState('');
   const [subtext, setSubtext] = useState('');
   const [voiceScript, setVoiceScript] = useState('');
   const [promoCode, setPromoCode] = useState('');
-  const [ctaLabel, setCtaLabel] = useState('اشتري قبل نفاذ الكمية');
+  const [ctaLabel, setCtaLabel] = useState('تسوق منتجات الشركة');
   const [targetTab, setTargetTab] = useState<AppTab>('home');
   const [imageMode, setImageMode] = useState<'preset' | 'custom'>('preset');
   const [selectedPresetImage, setSelectedPresetImage] = useState(CURATED_ASSET_IMAGES[0].url);
@@ -540,10 +540,10 @@ export function AdminDashboardView({
           <div className="space-y-2 rounded-2xl border border-orange-200/80 bg-gradient-to-l from-[#FFF5EA] to-white p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label className="text-xs font-extrabold text-[#0F4C5C]">
-                نسبة الخصم (%)
+                نسبة الخصم (%) — اختياري
               </label>
               <div className="flex flex-wrap items-center gap-1.5">
-                {[15, 20, 25, 30, 40].map((pct) => (
+                {[0, 10, 15, 20, 30].map((pct) => (
                   <button
                     key={pct}
                     type="button"
@@ -551,9 +551,9 @@ export function AdminDashboardView({
                       playHapticFeedback('tap');
                       setDiscountPercent(pct);
                       setSeasonLabel(
-                        pct >= 25
-                          ? `كمية محدودة · خصم ${pct}% اشتري قبل نفاذ الكمية`
-                          : `عرض موسمي حصري · خصم ${pct}%`
+                        pct > 0
+                          ? `عرض ترويجي حصري · خصم ${pct}%`
+                          : 'إعلان شركة معتمد · منتجات مختارة'
                       );
                     }}
                     className={`rounded-lg px-2.5 py-1 text-xs font-bold tabular-nums transition-all ${
@@ -562,7 +562,7 @@ export function AdminDashboardView({
                         : 'border border-orange-200 bg-white text-[#0F4C5C] hover:border-[#FF5E1A]'
                     }`}
                   >
-                    {pct}%
+                    {pct === 0 ? 'بدون خصم' : `${pct}%`}
                   </button>
                 ))}
               </div>
@@ -582,11 +582,11 @@ export function AdminDashboardView({
               <p className="text-xs font-semibold leading-relaxed text-slate-700">
                 {discountPercent >= 25 ? (
                   <span className="text-[#059669] font-bold">
-                    سيتم إرسال إشعار دفع (Push Notification) فوري لجميع المستخدمين تلقائياً فور نشر العرض.
+                    سيتم إرسال إشعار دفع (Push Notification) فوري للمستخدمين عند النشر.
                   </span>
                 ) : (
                   <span>
-                    إشعارات الدفع الفورية تُرسل تلقائياً عند ضبط الخصم على 25% أو أكثر.
+                    يمكنك نشر إعلان شركة مباشر أو تحديد نسبة خصم اختيارية.
                   </span>
                 )}
               </p>
@@ -595,13 +595,13 @@ export function AdminDashboardView({
 
           <div>
             <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
-              وسم الموسم / نسبة الخصم
+              وسم الإعلان / الفئة
             </label>
             <input
               type="text"
               value={seasonLabel}
               onChange={(e) => setSeasonLabel(e.target.value)}
-              placeholder="مثال: عروض الشتاء · خصم 25%"
+              placeholder="مثال: تشكيلة المراعي ولبنيتا الطازجة"
               className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm min-h-[44px]"
             />
           </div>
@@ -615,21 +615,21 @@ export function AdminDashboardView({
               required
               value={headline}
               onChange={(e) => setHeadline(e.target.value)}
-              placeholder="مثال: خصم 25% على جميع منتجات بيوديرما للبشرة الحساسة"
+              placeholder="مثال: منتجات شركة المراعي الخالية من اللاكتوز متوفرة الآن"
               className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm min-h-[44px]"
             />
           </div>
 
           <div>
             <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
-              وصف العرض وتفاصيله
+              وصف الإعلان وتفاصيله
             </label>
             <textarea
               required
               rows={3}
               value={subtext}
               onChange={(e) => setSubtext(e.target.value)}
-              placeholder="اكتب تفاصيل العرض والشروط وميزة التوصيل السريع من الفروع..."
+              placeholder="اكتب تفاصيل منتجات الشركة وميزة التوصيل السريع من الفروع..."
               className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm leading-relaxed"
             />
           </div>
@@ -642,7 +642,7 @@ export function AdminDashboardView({
               type="text"
               value={voiceScript}
               onChange={(e) => setVoiceScript(e.target.value)}
-              placeholder="مثال: عرض عليه خصم 25% لفترة محدودة — اشتري قبل نفاذ الكمية!"
+              placeholder="مثال: إعلان شركة المراعي في هيلث ماتش..."
               className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm min-h-[44px]"
             />
           </div>

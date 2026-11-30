@@ -7,8 +7,10 @@ import {
   BellRing,
   CheckCircle2,
   LayoutDashboard,
+  Lock,
   Plus,
   RotateCcw,
+  ShieldAlert,
   Trash2,
   UserPlus,
   Users,
@@ -25,9 +27,11 @@ import type {
   FamilyProfile,
   GenderOption,
   LoyaltyReward,
+  Product,
 } from '../types/healthMatch';
 import { playHapticFeedback } from '../utils/haptics';
 import { EmergencyAllergyCard } from './EmergencyAllergyCard';
+import { LoyaltyPointsCard } from './LoyaltyPointsCard';
 
 interface ProfileViewProps {
   profiles: FamilyProfile[];
@@ -39,6 +43,9 @@ interface ProfileViewProps {
   onReopenOnboarding: () => void;
   onOpenAdmin: () => void;
   onScanEmergencyCode?: (barcode: string) => void;
+  onScanLoyaltyCode?: (barcode: string) => void;
+  onPointsEarned?: (points: number, reason: string) => void;
+  onAddToCart?: (product: Product) => void;
   healthPoints: number;
   pointsHistory: Array<{ id: string; label: string; delta: number }>;
   activeReward: LoyaltyReward | null;
@@ -50,6 +57,7 @@ interface ProfileViewProps {
   unreadNotifications?: number;
   onTogglePush?: () => void;
   onOpenNotifications?: () => void;
+  onClearAllData?: () => void;
 }
 
 const GENDERS: GenderOption[] = ['أنثى', 'ذكر', 'أفضل عدم التحديد'];
@@ -64,6 +72,9 @@ export function ProfileView({
   onReopenOnboarding,
   onOpenAdmin,
   onScanEmergencyCode,
+  onScanLoyaltyCode,
+  onPointsEarned,
+  onAddToCart,
   healthPoints,
   pointsHistory,
   activeReward,
@@ -75,10 +86,12 @@ export function ProfileView({
   unreadNotifications = 0,
   onTogglePush,
   onOpenNotifications,
+  onClearAllData,
 }: ProfileViewProps) {
   const activeProfile = profiles.find((p) => p.id === activeProfileId) || profiles[0];
 
   const [showNewForm, setShowNewForm] = useState(false);
+  const [confirmClearData, setConfirmClearData] = useState(false);
   const [newName, setNewName] = useState('');
   const [newAge, setNewAge] = useState('');
   const [newGender, setNewGender] = useState<GenderOption>('أنثى');
@@ -182,10 +195,10 @@ export function ProfileView({
               )}
               <span>
                 {pushEnabled
-                  ? 'إشعارات عروض 25%+: مفعّلة'
+                  ? 'إشعارات الشركات: مفعّلة'
                   : pushPermission === 'denied'
                     ? 'إشعارات المتصفح محظورة'
-                    : 'تفعيل إشعارات عروض 25%+'}
+                    : 'تفعيل إشعارات الشركات'}
               </span>
             </button>
           )}
@@ -472,7 +485,7 @@ export function ProfileView({
                 برنامج نقاط صحتي والمكافآت
               </h2>
               <p className="text-xs text-slate-600">
-                اكسب نقاطاً عند فحص المنتجات (+15)، إضافة تقييم مجتمعي (+25)، أو الطلب من الفروع.
+                يبدأ الرصيد بـ 0 نقطة عند التسجيل — وتُضاف النقاط عند مسح منتج (+15)، الشراء من الفرع، أو طلب الدليفري.
               </p>
             </div>
           </div>
@@ -484,6 +497,14 @@ export function ProfileView({
             </p>
           </div>
         </div>
+
+        <LoyaltyPointsCard
+          profile={activeProfile}
+          healthPoints={healthPoints}
+          onScanLoyaltyCode={onScanLoyaltyCode}
+          onPointsEarned={onPointsEarned}
+          onAddToCart={onAddToCart}
+        />
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {LOYALTY_REWARDS.map((reward) => {
@@ -554,6 +575,71 @@ export function ProfileView({
                 </div>
               ))}
             </div>
+          </div>
+        )}
+      </section>
+
+      {/* Section 3: Local-Only Privacy & Clear My Data */}
+      <section
+        aria-label="الخصوصية ومسح البيانات"
+        className="rounded-3xl border border-teal-200/80 bg-gradient-to-l from-[#F4FCFA] via-white to-[#FFF7EC] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hm-shadow-card"
+      >
+        <div className="space-y-1">
+          <div className="inline-flex items-center gap-2 text-xs font-extrabold text-[#059669]">
+            <Lock className="w-4 h-4 shrink-0" />
+            <span>الخصوصية وأمان بياناتك</span>
+          </div>
+          <h2 className="font-display text-lg font-extrabold text-[#0F4C5C]">
+            بياناتك على موبايلك بس، ولا نشاركها مع أي جهة
+          </h2>
+          <p className="text-xs text-slate-600 leading-relaxed">
+            ملفات العائلة، الحساسيات، الطلبات، ورصيد النقاط محفوظة محلياً على جهازك فقط. يمكنك مسح كل بياناتك بضغطة واحدة في أي وقت.
+          </p>
+        </div>
+
+        {onClearAllData && (
+          <div className="shrink-0">
+            {!confirmClearData ? (
+              <button
+                type="button"
+                onClick={() => {
+                  playHapticFeedback('alert');
+                  setConfirmClearData(true);
+                }}
+                className="inline-flex items-center gap-2 rounded-xl border border-rose-300 bg-rose-50 px-4 py-2.5 text-xs sm:text-sm font-bold text-rose-800 hover:bg-rose-600 hover:text-white transition-colors min-h-[44px] whitespace-nowrap"
+              >
+                <Trash2 className="w-4 h-4" />
+                <span>مسح جميع بياناتي</span>
+              </button>
+            ) : (
+              <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-rose-300 bg-rose-50 p-3">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-rose-900 pl-2">
+                  <ShieldAlert className="w-4 h-4 text-rose-600 shrink-0" />
+                  <span>هل تريد مسح كل بياناتك من الجهاز؟</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    playHapticFeedback('alert');
+                    setConfirmClearData(false);
+                    onClearAllData();
+                  }}
+                  className="rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-rose-700 min-h-[38px]"
+                >
+                  نعم، امسح بياناتي
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    playHapticFeedback('tap');
+                    setConfirmClearData(false);
+                  }}
+                  className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 min-h-[38px]"
+                >
+                  إلغاء
+                </button>
+              </div>
+            )}
           </div>
         )}
       </section>

@@ -2,9 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertTriangle,
+  Award,
   Barcode,
   Camera,
   CheckCircle2,
+  Flag,
   Loader2,
   ScanLine,
   ShieldAlert,
@@ -12,18 +14,29 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import { PRODUCTS_CATALOG, formatAllergyLabel } from '../data/catalog';
+import {
+  LOYALTY_REWARDS,
+  PRODUCTS_CATALOG,
+  PRODUCT_DATA_LAST_UPDATED,
+  formatAllergyLabel,
+} from '../data/catalog';
 import type { FamilyProfile, Product, ScanResult } from '../types/healthMatch';
 import {
   computeEmergencyBarcode,
   findEmergencyProfileByCode,
 } from '../utils/emergencyBarcode';
 import { playHapticFeedback } from '../utils/haptics';
+import {
+  computeLoyaltyBarcode,
+  findLoyaltyProfileByCode,
+} from '../utils/loyaltyBarcode';
 import { ProductStudioImage } from './ProductStudioImage';
+import { ReportErrorModal } from './ReportErrorModal';
 
 interface ScannerViewProps {
   activeProfile: FamilyProfile;
   profiles?: FamilyProfile[];
+  healthPoints?: number;
   initialProductToScan: Product | null;
   onClearInitialProduct: () => void;
   initialBarcodeToScan?: string | null;
@@ -37,6 +50,7 @@ type ScanMode = 'barcode' | 'ocr';
 export function ScannerView({
   activeProfile,
   profiles,
+  healthPoints = 0,
   initialProductToScan,
   onClearInitialProduct,
   initialBarcodeToScan,
@@ -53,6 +67,9 @@ export function ScannerView({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<ScanResult | null>(null);
+  const [reportTarget, setReportTarget] = useState<{ itemName: string; barcode?: string } | null>(
+    null
+  );
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -122,6 +139,72 @@ export function ScannerView({
     return true;
   };
 
+  const handleLoyaltyBarcodeLookup = (code: string): boolean => {
+    const decoded = findLoyaltyProfileByCode(
+      code,
+      profiles && profiles.length > 0 ? profiles : [activeProfile]
+    );
+    if (!decoded) return false;
+
+    const owner = decoded.profile || activeProfile;
+    const totalPoints = healthPoints;
+    const unlockedRewards = LOYALTY_REWARDS.filter((r) => totalPoints >= r.pointsCost);
+    const nextReward = LOYALTY_REWARDS.find((r) => totalPoints < r.pointsCost);
+
+    setError(null);
+    setLoading(false);
+    setResult({
+      productName: `كرت نقاط صحتي: ${owner.name}`,
+      brand: `HEALTH MATCH · كود العضوية ${decoded.loyaltyId} (${decoded.ean13})`,
+      alertLevel: 'safe',
+      alertHeadline: `كرت نقاط صحتي مفعّل وصالح · الرصيد الحالي: ${totalPoints} نقطة`,
+      detectedIngredients: [
+        `رقم العضوية: ${decoded.loyaltyId}`,
+        `EAN-13: ${decoded.ean13}`,
+        `الرصيد الحالي: ${totalPoints} نقطة`,
+        `المكافآت المتاحة الآن: ${unlockedRewards.length}`,
+      ],
+      matchedAllergens: [],
+      benefits: [
+        unlockedRewards.length > 0
+          ? `المكافآت المتاحة للاستبدال فوراً: ${unlockedRewards.map((r) => r.title).join(' · ')}`
+          : 'تُجمع النقاط عند مسح المنتجات (+15)، الشراء من الفروع، أو طلب الدليفري 15260.',
+        nextReward
+          ? `متبقي ${Math.max(0, nextReward.pointsCost - totalPoints)} نقطة للوصول إلى: ${nextReward.title}`
+          : 'أنت مؤهل لجميع مستويات مكافآت HEALTH MATCH الذهبية!',
+        'يعمل الكرت في الكاشير أو عند الاستبدال أونلاين مع خط 15260.',
+      ],
+      summary: `تم التحقق من باركود كرت نقاط صحتي للعضو ${owner.name}. يبدأ الرصيد من 0 نقطة ويزيد مع مسح المنتجات أو الشراء أو طلب الدليفري.`,
+      externalSource: 'نظام نقاط HEALTH MATCH المعتمد',
+    });
+    playHapticFeedback('success');
+    return true;
+  };
+
+  const processDetectedBarcode = (rawCode: string) => {
+    const code = rawCode.trim();
+    if (!code) return;
+    setBarcodeInput(code);
+    if (handleEmergencyBarcodeLookup(code)) {
+      return;
+    }
+    if (handleLoyaltyBarcodeLookup(code)) {
+      return;
+    }
+    const matched = PRODUCTS_CATALOG.find((p) => p.barcode === code);
+    void runScan({
+      mode: 'barcode',
+      barcode: code,
+      productHint: matched
+        ? {
+            name: matched.name,
+            brand: matched.brandName,
+            ingredients: matched.ingredients,
+          }
+        : undefined,
+    });
+  };
+
   useEffect(() => {
     if (initialProductToScan) {
       setMode('barcode');
@@ -142,24 +225,32 @@ export function ScannerView({
   useEffect(() => {
     if (initialBarcodeToScan) {
       setMode('barcode');
-      setBarcodeInput(initialBarcodeToScan);
-      if (!handleEmergencyBarcodeLookup(initialBarcodeToScan)) {
-        const matched = PRODUCTS_CATALOG.find((p) => p.barcode === initialBarcodeToScan);
-        void runScan({
-          mode: 'barcode',
-          barcode: initialBarcodeToScan,
-          productHint: matched
-            ? {
-                name: matched.name,
-                brand: matched.brandName,
-                ingredients: matched.ingredients,
-              }
-            : undefined,
-        });
-      }
+      processDetectedBarcode(initialBarcodeToScan);
       onClearInitialBarcode?.();
     }
   }, [initialBarcodeToScan]);
+
+  const tryDetectBarcodeFromSource = async (
+    source: HTMLCanvasElement | ImageBitmap
+  ): Promise<string | null> => {
+    if (!('BarcodeDetector' in window)) return null;
+    try {
+      const DetectorCtor = (
+        window as unknown as {
+          BarcodeDetector: new (opts: { formats: string[] }) => {
+            detect: (src: CanvasImageSource) => Promise<Array<{ rawValue: string }>>;
+          };
+        }
+      ).BarcodeDetector;
+      const detector = new DetectorCtor({
+        formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'qr_code'],
+      });
+      const codes = await detector.detect(source);
+      return codes[0]?.rawValue?.trim() || null;
+    } catch {
+      return null;
+    }
+  };
 
   const startCamera = async () => {
     playHapticFeedback('tap');
@@ -187,7 +278,7 @@ export function ScannerView({
           }
         ).BarcodeDetector;
         const detector = new DetectorCtor({
-          formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'],
+          formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'qr_code'],
         });
         barcodeLoopRef.current = window.setInterval(async () => {
           if (!videoRef.current || videoRef.current.readyState < 2) return;
@@ -195,32 +286,17 @@ export function ScannerView({
             const codes = await detector.detect(videoRef.current);
             if (codes.length > 0 && codes[0].rawValue) {
               const code = codes[0].rawValue;
-              setBarcodeInput(code);
               stopCamera();
-              if (handleEmergencyBarcodeLookup(code)) {
-                return;
-              }
-              const matched = PRODUCTS_CATALOG.find((p) => p.barcode === code);
-              await runScan({
-                mode: 'barcode',
-                barcode: code,
-                productHint: matched
-                  ? {
-                      name: matched.name,
-                      brand: matched.brandName,
-                      ingredients: matched.ingredients,
-                    }
-                  : undefined,
-              });
+              processDetectedBarcode(code);
             }
           } catch {
             // Continue polling
           }
-        }, 500);
+        }, 450);
       }
     } catch {
       setCameraError(
-        'تعذر الوصول إلى الكاميرا. يمكنك رفع صورة ملصق المكونات أو إدخال الباركود يدوياً بالأسفل.'
+        'تعذر الوصول إلى الكاميرا. يمكنك رفع صورة الباركود أو ملصق المكونات أو إدخال الرقم يدوياً بالأسفل.'
       );
       setCameraActive(false);
     }
@@ -239,8 +315,17 @@ export function ScannerView({
     const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
     setPreviewImage(dataUrl);
     stopCamera();
+
+    if (mode === 'barcode') {
+      const detected = await tryDetectBarcodeFromSource(canvas);
+      if (detected) {
+        processDetectedBarcode(detected);
+        return;
+      }
+    }
+
     await runScan({
-      mode: 'ocr',
+      mode,
       imageBase64: dataUrl,
       mimeType: 'image/jpeg',
     });
@@ -254,8 +339,23 @@ export function ScannerView({
     reader.onload = async () => {
       const dataUrl = String(reader.result || '');
       setPreviewImage(dataUrl);
+
+      if (mode === 'barcode' && 'createImageBitmap' in window) {
+        try {
+          const bitmap = await createImageBitmap(file);
+          const detected = await tryDetectBarcodeFromSource(bitmap);
+          bitmap.close();
+          if (detected) {
+            processDetectedBarcode(detected);
+            return;
+          }
+        } catch {
+          // Fallback to server-side vision reading
+        }
+      }
+
       await runScan({
-        mode: 'ocr',
+        mode,
         imageBase64: dataUrl,
         mimeType: file.type || 'image/jpeg',
       });
@@ -305,6 +405,8 @@ export function ScannerView({
         matchedAllergens: Array.isArray(data.matchedAllergens) ? data.matchedAllergens : [],
         benefits: Array.isArray(data.benefits) ? data.benefits : [],
         summary: data.summary || '',
+        externalImageUrl: typeof data.externalImageUrl === 'string' ? data.externalImageUrl : undefined,
+        externalSource: typeof data.externalSource === 'string' ? data.externalSource : undefined,
       };
       setResult(normalized);
       playHapticFeedback(normalized.alertLevel === 'safe' ? 'success' : 'alert');
@@ -322,21 +424,7 @@ export function ScannerView({
     const code = barcodeInput.trim();
     if (!code) return;
     playHapticFeedback('tap');
-    if (handleEmergencyBarcodeLookup(code)) {
-      return;
-    }
-    const matched = PRODUCTS_CATALOG.find((p) => p.barcode === code);
-    void runScan({
-      mode: 'barcode',
-      barcode: code,
-      productHint: matched
-        ? {
-            name: matched.name,
-            brand: matched.brandName,
-            ingredients: matched.ingredients,
-          }
-        : undefined,
-    });
+    processDetectedBarcode(code);
   };
 
   const handleIngredientTextSubmit = (e: React.FormEvent) => {
@@ -423,6 +511,19 @@ export function ScannerView({
         </div>
       </div>
 
+      {/* Prominent Medical Advisory & Packaging Check Banner */}
+      <div className="rounded-2xl border border-amber-300 bg-gradient-to-l from-amber-50 via-[#FFFBF0] to-white px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs font-bold text-amber-950">
+        <div className="flex items-start sm:items-center gap-2">
+          <ShieldAlert className="w-4 h-4 text-[#FF5E1A] shrink-0 mt-0.5 sm:mt-0" />
+          <span>
+            النتيجة دي إرشاد بس، اقري العبوة واسألي دكتور · أي منتج مكتوب عليه «خالي من...» لازم تتأكدي من العبوة بنفسك قبل الاستخدام.
+          </span>
+        </div>
+        <span className="text-[11px] font-semibold text-[#0F4C5C] whitespace-nowrap shrink-0">
+          آخر تحديث: {PRODUCT_DATA_LAST_UPDATED}
+        </span>
+      </div>
+
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Input / Camera Surface */}
         <div className="lg:col-span-6 space-y-6">
@@ -441,16 +542,18 @@ export function ScannerView({
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  {mode === 'ocr' && (
-                    <button
-                      type="button"
-                      onClick={capturePhotoFromCamera}
-                      className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-[#FF5E1A] via-[#FF7715] to-[#FF9800] px-5 py-2.5 text-sm font-bold text-white shadow-[0_10px_22px_-8px_rgba(255,94,26,0.48)] hover:-translate-y-0.5 active:scale-[0.97] transition-all min-h-[44px]"
-                    >
-                      <ScanLine className="w-4 h-4" />
-                      <span>التقاط الصورة وتحليل المكونات</span>
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    onClick={capturePhotoFromCamera}
+                    className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-[#FF5E1A] via-[#FF7715] to-[#FF9800] px-5 py-2.5 text-sm font-bold text-white shadow-[0_10px_22px_-8px_rgba(255,94,26,0.48)] hover:-translate-y-0.5 active:scale-[0.97] transition-all min-h-[44px]"
+                  >
+                    <ScanLine className="w-4 h-4" />
+                    <span>
+                      {mode === 'ocr'
+                        ? 'التقاط الصورة وتحليل المكونات'
+                        : 'التقاط صورة الباركود وفحصه'}
+                    </span>
+                  </button>
                   <button
                     type="button"
                     onClick={() => {
@@ -466,11 +569,11 @@ export function ScannerView({
               </div>
             ) : (
               <div className="space-y-4">
-                {previewImage && mode === 'ocr' ? (
+                {previewImage ? (
                   <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-orange-200/70 bg-gradient-to-br from-[#FFF9F2] to-[#F0FDFA]">
                     <img
                       src={previewImage}
-                      alt="صورة ملصق المكونات"
+                      alt={mode === 'ocr' ? 'صورة ملصق المكونات' : 'صورة الباركود'}
                       className="h-full w-full object-contain"
                     />
                     {loading && (
@@ -499,12 +602,12 @@ export function ScannerView({
                     <h2 className="font-display text-lg font-extrabold text-[#0F4C5C]">
                       {mode === 'ocr'
                         ? 'صوّر أو ارفع صورة مكونات المنتج'
-                        : 'امسح باركود المنتج (EAN / UPC)'}
+                        : 'امسح أي باركود داخل أو خارج التطبيق (EAN / UPC / كرت النقاط)'}
                     </h2>
                     <p className="text-xs text-slate-600 max-w-sm mx-auto leading-relaxed">
                       {mode === 'ocr'
                         ? 'يقرأ الذكاء الاصطناعي المكونات بالعربية والإنجليزية ويكشف فوراً وجود اللاكتوز أو الجلوتين أو المكسرات أو مهيجات البشرة.'
-                        : 'وجّه الكاميرا نحو الباركود أو اختر أحد المنتجات التجريبية بالأسفل لاختبار التنبيهات البرتقالية والحمراء.'}
+                        : 'يدعم مسح أي منتج من السوبر ماركت خارج التطبيق عبر قاعدة البيانات العالمية المفتوحة، بالإضافة لمسح كرت نقاط صحتي وكرت الطوارئ.'}
                     </p>
                   </div>
                 )}
@@ -525,19 +628,17 @@ export function ScannerView({
                     <span>{mode === 'ocr' ? 'فتح كاميرا المكونات' : 'فتح كاميرا الباركود'}</span>
                   </button>
 
-                  {mode === 'ocr' && (
-                    <label className="inline-flex items-center gap-2 rounded-xl border border-teal-200 bg-gradient-to-l from-[#F0FDFA] to-white px-5 py-2.5 text-sm font-bold text-[#0F4C5C] hover:border-[#FF5E1A] active:scale-[0.97] cursor-pointer transition-all min-h-[44px]">
-                      <Upload className="w-4 h-4 text-[#FF5E1A]" />
-                      <span>رفع صورة من الجهاز</span>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        capture="environment"
-                        onChange={handleFileUpload}
-                        className="sr-only"
-                      />
-                    </label>
-                  )}
+                  <label className="inline-flex items-center gap-2 rounded-xl border border-teal-200 bg-gradient-to-l from-[#F0FDFA] to-white px-5 py-2.5 text-sm font-bold text-[#0F4C5C] hover:border-[#FF5E1A] active:scale-[0.97] cursor-pointer transition-all min-h-[44px]">
+                    <Upload className="w-4 h-4 text-[#FF5E1A]" />
+                    <span>{mode === 'ocr' ? 'رفع صورة من الجهاز' : 'رفع صورة باركود خارجي'}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      capture="environment"
+                      onChange={handleFileUpload}
+                      className="sr-only"
+                    />
+                  </label>
                 </div>
               </div>
             )}
@@ -549,7 +650,7 @@ export function ScannerView({
                     type="text"
                     value={barcodeInput}
                     onChange={(e) => setBarcodeInput(e.target.value)}
-                    placeholder="أدخل رقم الباركود (مثال: 6221048009999)"
+                    placeholder="أدخل أي رقم باركود خارجي أو محلي (مثال: 3017620422003)"
                     className="flex-1 rounded-xl border border-orange-200 bg-white px-4 py-2.5 text-sm font-mono tabular-nums focus:border-[#FF5E1A] focus:outline-none min-h-[44px]"
                   />
                   <button
@@ -563,52 +664,95 @@ export function ScannerView({
 
                 <div className="space-y-2.5">
                   <p className="text-xs font-bold text-[#0F4C5C]">
-                    باركودات سريعة للتجربة (منتجات + كرت الطوارئ)
+                    باركودات سريعة: كرت النقاط + الطوارئ + منتجات عالمية خارج التطبيق
                   </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const loyaltyInfo = computeLoyaltyBarcode(activeProfile);
+                        processDetectedBarcode(loyaltyInfo.ean13);
+                      }}
+                      className="text-right rounded-xl border border-amber-300 bg-gradient-to-l from-amber-50 to-white px-3.5 py-2.5 hover:border-[#FF5E1A] transition-colors"
+                    >
+                      <div className="flex items-center gap-1.5 text-xs font-bold text-[#0F4C5C]">
+                        <Award className="w-3.5 h-3.5 text-[#FF5E1A] shrink-0" />
+                        <span>مسح كرت نقاط صحتي</span>
+                      </div>
+                      <div className="font-mono text-[11px] text-[#FF5E1A] tabular-nums mt-0.5">
+                        {computeLoyaltyBarcode(activeProfile).ean13} · {computeLoyaltyBarcode(activeProfile).loyaltyId}
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const info = computeEmergencyBarcode(activeProfile);
+                        processDetectedBarcode(info.ean13);
+                      }}
+                      className="text-right rounded-xl border border-rose-200 bg-rose-50/80 px-3.5 py-2.5 hover:border-rose-400 hover:bg-rose-50 transition-colors"
+                    >
+                      <div className="text-xs font-bold text-rose-900">
+                        مسح كرت الطوارئ لـ {activeProfile.name}
+                      </div>
+                      <div className="font-mono text-[11px] text-rose-700 tabular-nums mt-0.5">
+                        {computeEmergencyBarcode(activeProfile).ean13} · {computeEmergencyBarcode(activeProfile).medicalId}
+                      </div>
+                    </button>
+                  </div>
+
                   <button
                     type="button"
                     onClick={() => {
-                      const info = computeEmergencyBarcode(activeProfile);
-                      setBarcodeInput(info.ean13);
-                      handleEmergencyBarcodeLookup(info.ean13);
+                      playHapticFeedback('tap');
+                      processDetectedBarcode('3017620422003');
                     }}
-                    className="w-full text-right rounded-xl border border-rose-200 bg-rose-50/80 px-3.5 py-2.5 hover:border-rose-400 hover:bg-rose-50 transition-colors"
+                    className="w-full text-right rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 hover:border-emerald-400 transition-colors"
                   >
-                    <div className="text-xs font-bold text-rose-900">
-                      قراءة باركود كرت الطوارئ لـ {activeProfile.name}
+                    <div className="text-xs font-bold text-emerald-900">
+                      تجربة منتج عالمي خارج التطبيق (Open Food Facts): نوتيلا 3017620422003
                     </div>
-                    <div className="font-mono text-[11px] text-rose-700 tabular-nums mt-0.5">
-                      {computeEmergencyBarcode(activeProfile).ean13} · {computeEmergencyBarcode(activeProfile).medicalId}
+                    <div className="text-[11px] text-emerald-700 mt-0.5">
+                      جلب المكونات والصورة الحقيقية من قاعدة البيانات العالمية ومطابقتها لحساسيتك فوراً
                     </div>
                   </button>
+
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {PRODUCTS_CATALOG.slice(0, 4).concat(PRODUCTS_CATALOG[7]).map((item) => (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => {
-                          playHapticFeedback('tap');
-                          setBarcodeInput(item.barcode);
-                          void runScan({
-                            mode: 'barcode',
-                            barcode: item.barcode,
-                            productHint: {
-                              name: item.name,
-                              brand: item.brandName,
-                              ingredients: item.ingredients,
-                            },
-                          });
-                        }}
-                        className="text-right rounded-xl border border-orange-200/70 bg-[#FFFCF7] px-3.5 py-2.5 hover:border-[#FF5E1A] hover:bg-[#FFF5EA] transition-colors"
-                      >
-                        <div className="text-xs font-bold text-[#0F4C5C] truncate">
-                          {item.name}
-                        </div>
-                        <div className="font-mono text-[11px] text-slate-500 tabular-nums mt-0.5">
-                          {item.barcode}
-                        </div>
-                      </button>
-                    ))}
+                    {[
+                      '5000159461122',
+                      '6281007043528',
+                      '6223000318843',
+                      '6221155081014',
+                    ]
+                      .map((code) => PRODUCTS_CATALOG.find((p) => p.barcode === code))
+                      .filter((p): p is Product => Boolean(p))
+                      .map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => {
+                            playHapticFeedback('tap');
+                            setBarcodeInput(item.barcode);
+                            void runScan({
+                              mode: 'barcode',
+                              barcode: item.barcode,
+                              productHint: {
+                                name: item.name,
+                                brand: item.brandName,
+                                ingredients: item.ingredients,
+                              },
+                            });
+                          }}
+                          className="text-right rounded-xl border border-orange-200/70 bg-[#FFFCF7] px-3.5 py-2.5 hover:border-[#FF5E1A] hover:bg-[#FFF5EA] transition-colors"
+                        >
+                          <div className="text-xs font-bold text-[#0F4C5C] truncate">
+                            {item.name}
+                          </div>
+                          <div className="font-mono text-[11px] text-slate-500 tabular-nums mt-0.5">
+                            {item.barcode}
+                          </div>
+                        </button>
+                      ))}
                   </div>
                 </div>
               </div>
@@ -742,12 +886,32 @@ export function ScannerView({
                     </div>
                   )}
 
-                <div>
-                  <p className="text-xs font-bold text-[#FF5E1A]">{result.brand}</p>
-                  <h3 className="font-display text-2xl font-extrabold text-[#0F4C5C] mt-0.5">
-                    {result.productName}
-                  </h3>
-                  <p className="text-sm text-slate-600 mt-2 leading-relaxed">{result.summary}</p>
+                <div className="flex items-start gap-4">
+                  {result.externalImageUrl && (
+                    <img
+                      src={result.externalImageUrl}
+                      alt={result.productName}
+                      referrerPolicy="no-referrer"
+                      className="h-20 w-20 rounded-2xl object-contain bg-[#FFF9F2] border border-orange-200/70 p-1.5 shrink-0"
+                    />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-bold">
+                      <span className="text-[#FF5E1A]">{result.brand}</span>
+                      {result.externalSource && (
+                        <>
+                          <span className="text-slate-300" aria-hidden="true">
+                            ·
+                          </span>
+                          <span className="text-[#059669]">{result.externalSource}</span>
+                        </>
+                      )}
+                    </div>
+                    <h3 className="font-display text-2xl font-extrabold text-[#0F4C5C] mt-0.5">
+                      {result.productName}
+                    </h3>
+                    <p className="text-sm text-slate-600 mt-2 leading-relaxed">{result.summary}</p>
+                  </div>
                 </div>
 
                 {result.matchedAllergens.length > 0 && (
@@ -833,12 +997,41 @@ export function ScannerView({
                     </button>
                   </div>
                 )}
+
+                {/* Result Safety Reminder + Last Updated + Report Error Button */}
+                <div className="border-t border-orange-100 pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="text-[11px] text-amber-900 font-semibold leading-relaxed">
+                    النتيجة دي إرشاد بس، اقري العبوة واسألي دكتور · تأكدي من العبوة بنفسك · آخر تحديث للبيانات:{' '}
+                    <span className="text-[#0F4C5C] font-bold">{PRODUCT_DATA_LAST_UPDATED}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playHapticFeedback('tap');
+                      setReportTarget({
+                        itemName: result.productName,
+                        barcode: barcodeInput.trim() || undefined,
+                      });
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-bold text-rose-800 hover:bg-rose-600 hover:text-white transition-colors min-h-[38px] whitespace-nowrap shrink-0 self-start sm:self-auto"
+                  >
+                    <Flag className="w-3.5 h-3.5" />
+                    <span>بلّغ عن غلط</span>
+                  </button>
+                </div>
                 </motion.div>
               )}
             </AnimatePresence>
           </div>
         </div>
       </div>
+
+      <ReportErrorModal
+        open={Boolean(reportTarget)}
+        itemName={reportTarget?.itemName || ''}
+        barcode={reportTarget?.barcode}
+        onClose={() => setReportTarget(null)}
+      />
     </div>
   );
 }

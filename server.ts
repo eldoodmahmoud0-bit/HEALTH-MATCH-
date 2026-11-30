@@ -2,10 +2,14 @@ import 'dotenv/config';
 import express from 'express';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GoogleGenAI, Type } from '@google/genai';
-import webpush from 'web-push';
+import type webpushTypes from 'web-push';
+
+const require = createRequire(import.meta.url);
+const webpush = require('web-push') as typeof webpushTypes;
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -121,100 +125,104 @@ interface StoredOfferNotification {
 
 const DEFAULT_PROMOTIONS: StoredPromotion[] = [
   {
-    id: 'ad-save25-limited',
-    sponsorLabel: 'توصية د. هبة للتغذية · خصم 25% حصري',
-    seasonLabel: 'كمية محدودة · اشتري قبل نفاذ الكمية',
-    headline: '«عرض عليه 25% لفترة محدودة — اشتري باقة الحماية الكاملة قبل نفاذ الكمية!»',
+    id: 'ad-galaxy-chocolate',
+    sponsorLabel: 'شركة جلاكسي للشوكولاتة · Galaxy Chocolate',
+    seasonLabel: 'شوكولاتة سموث بالحليب ودارك كاكاو 70%',
+    headline: 'تشكيلة شوكولاتة جلاكسي الناعمة والداكنة متوفرة الآن مع فحص فوري لمسببات الحساسية.',
     subtext:
-      'تقول د. هبة من فرع فلمنج: وفّر 25% فوراً على مخبوزات شار الخالية من الجلوتين ومشروبات ألبرو النباتية وسناكس أبو عوف. العرض سارٍ حتى نفاذ الكمية في فروع الإسكندرية والساحل.',
-    promoCode: 'SAVE25',
-    discountPercent: 25,
+      'استكشف جلاكسي سموث بالحليب وريتش فيلفيت الداكنة 70% كاكاو مع تنبيهات دقيقة لمحتوى الألبان والصويا قبل الإضافة للسلة.',
+    promoCode: 'GALAXYHM',
+    discountPercent: 0,
     voiceScript:
-      'أهلاً بكم في هيلث ماتش! معكم الدكتورة هبة من فرع فلمنج. عرض عليه خصم خمسة وعشرين في المية لفترة محدودة! اشتري باقة الحماية الكاملة قبل نفاذ الكمية، واستخدم كود SAVE25 الآن!',
-    ctaLabel: 'اشتري قبل نفاذ الكمية',
-    brandId: 'all',
+      'أهلاً بكم في هيلث ماتش! تشكيلة شوكولاتة جلاكسي سموث وريتش فيلفيت الداكنة متوفرة الآن. افحص الباركود لمعرفة مدى ملاءمتها لملف حساسيتك فوراً واطلب عبر 15260.',
+    ctaLabel: 'تسوق منتجات جلاكسي',
+    brandId: 'galaxy',
     targetTab: 'home',
-    safeForAllergies: ['gluten', 'lactose', 'nuts', 'soy', 'eggs'],
-    image: '/src/assets/images/ad_spokesperson_offer_hero_1795980837644.jpg',
-    alt: 'أخصائية تغذية تقدم سلة منتجات خالية من مسببات الحساسية بخصم 25% قبل نفاذ الكمية',
+    safeForAllergies: ['gluten', 'eggs', 'seafood'],
+    image: '/src/assets/images/brand_ad_galaxy_chocolate_1796060127010.jpg',
+    alt: 'ألواح شوكولاتة جلاكسي بالحليب والداكنة مع حبوب الكاكاو',
     active: true,
-    createdAt: '2026-11-29T19:30:00.000Z',
+    createdAt: '2026-11-30T10:00:00.000Z',
   },
   {
-    id: 'ad-alpro-schar',
-    sponsorLabel: 'شريك معتمد · ألبرو وشار (Alpro & Dr. Schär)',
-    seasonLabel: 'عروض موسم الخريف والشتاء · خصم 25%',
-    headline: 'منتجات ألبرو النباتية وخبز شار الخالي من الجلوتين بخصم 25% في الإسكندرية.',
+    id: 'ad-almarai-labanita',
+    sponsorLabel: 'شركة المراعي ولبنيتا · Almarai & Labanita',
+    seasonLabel: 'ألبان طازجة وخيارات خالية من اللاكتوز',
+    headline: 'منتجات المراعي ولبنيتا الطازجة وخط الحليب الخالي من اللاكتوز في فروع الإسكندرية.',
     subtext:
-      'استمتع بمشروبات الشوفان الخالية من اللاكتوز ومخبوزات شار الأوروبية المعتمدة لمرضى السيلياك مع توصيل مباشر خلال 30 دقيقة عبر 15260.',
-    promoCode: 'SCHAR25',
-    discountPercent: 25,
+      'تشكيلة متكاملة من حليب المراعي الخالي من اللاكتوز، زبادي لبنيتا الطبيعي، والألبان المبردة تصلك خلال 30 دقيقة عبر 15260.',
+    promoCode: 'DAIRYSAFE',
+    discountPercent: 0,
     voiceScript:
-      'عرض خاص من ألبرو ودكتور شار في هيلث ماتش! خصم خمسة وعشرين في المية على مشروبات الشوفان الخالية من اللاكتوز وخبز شار الخالي من الجلوتين. اطلب بكود SCHAR25 قبل نفاذ الكمية!',
-    ctaLabel: 'تسوق منتجات العرض',
-    brandId: 'schar',
+      'من شركتي المراعي ولبنيتا في هيلث ماتش: ألبان طازجة وحليب خالٍ تماماً من اللاكتوز متوفر الآن في جميع فروع الإسكندرية والساحل الشمالي.',
+    ctaLabel: 'استكشف المراعي ولبنيتا',
+    brandId: 'almarai',
     targetTab: 'home',
-    safeForAllergies: ['gluten', 'lactose', 'eggs', 'soy'],
-    image: '/src/assets/images/banner_safe_pantry_1795973251599.jpg',
-    alt: 'مشروبات نباتية خالية من اللاكتوز وخبز خالٍ من الجلوتين',
+    safeForAllergies: ['lactose', 'gluten', 'nuts', 'eggs', 'seafood'],
+    image: '/src/assets/images/brand_ad_almarai_labanita_1796060127303.jpg',
+    alt: 'عبوات حليب وزبادي المراعي ولبنيتا الطازجة والخالية من اللاكتوز',
     active: true,
-    createdAt: '2026-11-01T10:00:00.000Z',
+    createdAt: '2026-11-30T09:00:00.000Z',
   },
   {
-    id: 'ad-imtenan-abuauf',
-    sponsorLabel: 'تعاون محلي معتمد · امتنان وأبو عوف (Imtenan & Abu Auf)',
-    seasonLabel: 'باقة المناعة والعودة للمدارس · خصم 15%',
-    headline: 'باقة الفطور الصحي الخالي من المكسرات والجلوتين تصلك طازجة لباب البيت.',
+    id: 'ad-hawa-pasta',
+    sponsorLabel: 'شركة مكرونة حواء · Hawa Pasta',
+    seasonLabel: 'مكرونة الديورم وبدائل الذرة الخالية من الجلوتين',
+    headline: 'مكرونة حواء المصرية الأصيلة وخط مكرونة الذرة الخالية من الجلوتين والبيض.',
     subtext:
-      'كينوا عضوية معتمدة وزبدة بذور عباد الشمس الآمنة تماماً للمدارس تصلك طازجة من فروعنا السبعة في الإسكندرية والساحل الشمالي.',
-    promoCode: 'AUF15',
-    discountPercent: 15,
-    ctaLabel: 'استعراض منتجات أبو عوف',
-    brandId: 'abuauf',
-    targetTab: 'home',
-    safeForAllergies: ['nuts', 'gluten', 'lactose', 'soy', 'eggs'],
-    image: '/src/assets/images/banner_wellness_delivery_1795973251952.jpg',
-    alt: 'صندوق توصيل منتجات امتنان وأبو عوف العضوية الخالية من مسببات الحساسية',
-    active: true,
-    createdAt: '2026-11-01T09:00:00.000Z',
-  },
-  {
-    id: 'ad-laroche-bioderma',
-    sponsorLabel: 'عناية جلدية طبية · لاروش بوزيه وبيوديرما (La Roche-Posay & Bioderma)',
-    seasonLabel: 'حماية البشرة في الشتاء · خصم 25%',
-    headline: 'عناية طبية خالية من العطور والبارابين للبشرة التحسسية والإكزيما.',
-    subtext:
-      'روتين ترميم الحاجز الجلدي المختبر طبياً للبشرة الجافة والحساسة، متوفر الآن بخصم موسمي مع فحص فوري للمكونات بالكاميرا.',
-    promoCode: 'DERM25',
-    discountPercent: 25,
+      'اختر بين مكرونة حواء بالقمح الفاخر أو مكرونة الذرة الذهبية المخصصة لحساسية الجلوتين والسيلياك مع صوصات وادي فود الطبيعية.',
+    promoCode: 'HAWAPASTA',
+    discountPercent: 0,
     voiceScript:
-      'ترشيح الصيدلانية في هيلث ماتش: خصم خمسة وعشرين في المية على منتجات لاروش بوزيه وبيوديرما الطبية الخالية من العطور للبشرة الحساسة. استخدم كود DERM25 قبل نفاذ الكمية!',
-    ctaLabel: 'تسوق عناية البشرة',
-    brandId: 'laroche',
+      'مكرونة حواء في هيلث ماتش تقدم لكم التشكيلة الكاملة من المكرونة المصرية وبدائل الذرة الخالية من الجلوتين والبيض لكل أفراد العائلة.',
+    ctaLabel: 'تسوق مكرونة حواء',
+    brandId: 'hawa',
     targetTab: 'home',
-    safeForAllergies: ['skin_allergies', 'nuts', 'gluten', 'soy'],
-    image: '/src/assets/images/ad_derma_specialist_25_1795980890808.jpg',
-    alt: 'صيدلانية ترشح مستحضرات طبية خالية من العطور للبشرة الحساسة بخصم 25%',
+    safeForAllergies: ['gluten', 'lactose', 'nuts', 'eggs', 'soy', 'seafood'],
+    image: '/src/assets/images/brand_ad_hawa_pasta_1796060127844.jpg',
+    alt: 'عبوات مكرونة حواء بيني وفوسيلي واسباجتي مع الطماطم وزيت الزيتون',
     active: true,
-    createdAt: '2026-11-01T08:00:00.000Z',
+    createdAt: '2026-11-30T08:00:00.000Z',
   },
   {
-    id: 'ad-alpro-barista-branches',
-    sponsorLabel: 'عروض القهوة الصباحية · Alpro Barista',
-    seasonLabel: 'مشروبات الشوفان الموسمية · توصيل مجاني فوق 500 ج.م',
-    headline: 'حليب ألبرو الشوفان الباريستا متوفر طازجاً في فروع الإسكندرية والساحل.',
+    id: 'ad-lipton-tea',
+    sponsorLabel: 'شركة شاي ليبتون · Lipton Tea',
+    seasonLabel: 'شاي ليبتون الأصفر والأخضر بالنعناع',
+    headline: 'شاي ليبتون الأصفر والشاي الأخضر النقي — مشروبات دافئة ومثلجة خالية من الحساسية.',
     subtext:
-      'اطلبه الآن من أقرب فرع في فلمنج أو ستانلي أو الإبراهيمية أو الساحل الشمالي مع ضمان الخلو التام من اللاكتوز والصويا.',
-    promoCode: 'ALPRO15',
-    discountPercent: 15,
-    ctaLabel: 'استكشف أقرب فرع',
-    brandId: 'alpro',
-    targetTab: 'branches',
-    safeForAllergies: ['lactose', 'soy', 'nuts', 'eggs', 'gluten'],
-    image: '/src/assets/images/category_dairy_gluten_free_1795973252665.jpg',
-    alt: 'حليب شوفان ألبرو باريستا خالي من اللاكتوز',
+      'استمتع بنكهة شاي ليبتون الأصلية والنعناع الطبيعي الخالي تماماً من اللاكتوز والجلوتين والمكسرات والصويا.',
+    promoCode: 'LIPTONTEA',
+    discountPercent: 0,
+    voiceScript:
+      'شاي ليبتون الأصفر والشاي الأخضر بالنعناع متوفر الآن في هيلث ماتش، مشروب نقي وخالٍ تماماً من مسببات الحساسية الشائعة.',
+    ctaLabel: 'تسوق شاي ليبتون',
+    brandId: 'lipton',
+    targetTab: 'home',
+    safeForAllergies: ['lactose', 'gluten', 'nuts', 'seafood', 'soy', 'eggs'],
+    image: '/src/assets/images/brand_ad_lipton_tea_1796060129051.jpg',
+    alt: 'علب شاي ليبتون الأصفر والأخضر مع إبريق شاي زجاجي وشاي مثلج بالنعناع',
     active: true,
-    createdAt: '2026-11-01T07:00:00.000Z',
+    createdAt: '2026-11-30T07:00:00.000Z',
+  },
+  {
+    id: 'ad-juhayna-domty-beyti',
+    sponsorLabel: 'جهينة · دومتي · بيتي (Juhayna, Domty & Beyti)',
+    seasonLabel: 'شركات الأغذية والمشروبات المصرية المعتمدة',
+    headline: 'مشروبات الشوفان من جهينة وعصائر بيتي الطبيعية وأجبان دومتي في مكان واحد.',
+    subtext:
+      'تشكيلة يومية طازجة من كبرى الشركات المصرية مع تصنيف دقيق حسب نوع الحساسية وتوصيل سريع من 7 فروع.',
+    promoCode: 'EGYPTSAFE',
+    discountPercent: 0,
+    voiceScript:
+      'تعاون جهينة ودومتي وبيتي في هيلث ماتش يوفر لك مشروبات الشوفان والعصائر الطبيعية والأجبان بتوصيل مباشر عبر 15260.',
+    ctaLabel: 'تصفح الشركات المصرية',
+    brandId: 'juhayna',
+    targetTab: 'home',
+    safeForAllergies: ['gluten', 'nuts', 'eggs', 'seafood'],
+    image: '/src/assets/images/brand_ad_juhayna_domty_beyti_1796060129523.jpg',
+    alt: 'منتجات جهينة شوفان وعصائر بيتي والمراعي وأجبان على طاولة مطبخ مشرقة',
+    active: true,
+    createdAt: '2026-11-30T06:00:00.000Z',
   },
 ];
 
@@ -315,15 +323,15 @@ function readNotificationsStore(): StoredOfferNotification[] {
   if (!fs.existsSync(NOTIFICATIONS_FILE)) {
     const initial: StoredOfferNotification[] = [
       {
-        id: 'notif-seed-save25',
-        promotionId: 'ad-save25-limited',
-        title: '🔥 عرض خصم 25% الآن — اشتري قبل نفاذ الكمية!',
-        body: 'توصية د. هبة: خصم 25% على باقة الحماية الكاملة (شار، ألبرو، أبو عوف) · كود: SAVE25',
-        discountPercent: 25,
-        promoCode: 'SAVE25',
-        brandId: 'all',
-        image: '/src/assets/images/ad_spokesperson_offer_hero_1795980837644.jpg',
-        createdAt: '2026-11-29T19:30:00.000Z',
+        id: 'notif-seed-brands',
+        promotionId: 'ad-almarai-labanita',
+        title: 'وصول تشكيلة المراعي ولبنيتا وجلاكسي ومكرونة حواء وليبتون',
+        body: 'تمت إضافة منتجات المراعي ولبنيتا الخالية من اللاكتوز، ومكرونة حواء الذرة، وشاي ليبتون، وشوكولاتة جلاكسي للفحص الفوري.',
+        discountPercent: 0,
+        promoCode: 'DAIRYSAFE',
+        brandId: 'almarai',
+        image: '/src/assets/images/brand_ad_almarai_labanita_1796060127303.jpg',
+        createdAt: '2026-11-30T10:00:00.000Z',
       },
     ];
     fs.writeFileSync(NOTIFICATIONS_FILE, JSON.stringify(initial, null, 2), 'utf-8');
@@ -355,8 +363,11 @@ async function dispatchOfferPushNotification(promotion: StoredPromotion): Promis
   const notification: StoredOfferNotification = {
     id: `notif-${crypto.randomUUID().slice(0, 8)}`,
     promotionId: promotion.id,
-    title: `🔥 عرض خصم ${discount}% الآن — اشتري قبل نفاذ الكمية!`,
-    body: `${promotion.sponsorLabel}: ${promotion.headline} · كود الخصم: ${promotion.promoCode}`,
+    title:
+      discount > 0
+        ? `عرض جديد من ${promotion.sponsorLabel} بخصم ${discount}%`
+        : `إعلان جديد من ${promotion.sponsorLabel}`,
+    body: `${promotion.headline} · كود العرض: ${promotion.promoCode}`,
     discountPercent: discount,
     promoCode: promotion.promoCode,
     brandId: promotion.brandId,
@@ -800,10 +811,6 @@ app.post('/api/promotions/:id/notify', requireAdmin, async (req, res) => {
     return;
   }
   const discount = extractDiscountPercent(found);
-  if (discount < 25) {
-    res.status(400).json({ error: 'إشعارات الدفع الفورية مخصصة للعروض بخصم 25% أو أكثر فقط.' });
-    return;
-  }
   const result = await dispatchOfferPushNotification({ ...found, discountPercent: discount });
   res.json({
     ok: true,
@@ -880,7 +887,7 @@ app.post('/api/ads/voice', async (req, res) => {
             {
               text: script,
               speechMetadata: {
-                style: 'Warm, enthusiastic Egyptian Arabic commercial presenter announcing a 25% discount offer',
+                style: 'Clear, warm, professional Egyptian Arabic corporate brand commercial presenter',
               },
             },
           ],
@@ -935,6 +942,104 @@ interface ScanRequestBody {
   };
 }
 
+interface ExternalBarcodeRecord {
+  source: 'Open Food Facts' | 'Open Beauty Facts';
+  name: string;
+  brand: string;
+  ingredientsText: string;
+  allergensTags: string[];
+  tracesTags: string[];
+  imageUrl?: string;
+}
+
+function isSafeHttpsUrl(raw: unknown): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  try {
+    const parsed = new URL(raw.trim());
+    if (parsed.protocol === 'https:') {
+      return parsed.toString();
+    }
+  } catch {
+    return undefined;
+  }
+  return undefined;
+}
+
+async function lookupExternalBarcodeProduct(rawBarcode: string): Promise<ExternalBarcodeRecord | null> {
+  const cleanDigits = rawBarcode.replace(/\D/g, '');
+  if (!/^\d{8,14}$/.test(cleanDigits)) {
+    return null;
+  }
+
+  const hosts: Array<{ origin: string; source: ExternalBarcodeRecord['source'] }> = [
+    { origin: 'https://world.openfoodfacts.org', source: 'Open Food Facts' },
+    { origin: 'https://world.openbeautyfacts.org', source: 'Open Beauty Facts' },
+  ];
+
+  const fields =
+    'product_name,product_name_ar,product_name_en,generic_name,brands,ingredients_text,ingredients_text_ar,ingredients_text_en,allergens_tags,traces_tags,image_front_small_url,image_front_url';
+
+  for (const host of hosts) {
+    try {
+      const res = await fetch(
+        `${host.origin}/api/v2/product/${cleanDigits}.json?fields=${fields}`,
+        {
+          headers: {
+            'User-Agent': 'HEALTH-MATCH-Egypt/1.0',
+          },
+          signal: AbortSignal.timeout(4500),
+        }
+      );
+      if (!res.ok) continue;
+      const data = (await res.json()) as {
+        status?: number;
+        product?: {
+          product_name?: string;
+          product_name_ar?: string;
+          product_name_en?: string;
+          generic_name?: string;
+          brands?: string;
+          ingredients_text?: string;
+          ingredients_text_ar?: string;
+          ingredients_text_en?: string;
+          allergens_tags?: string[];
+          traces_tags?: string[];
+          image_front_small_url?: string;
+          image_front_url?: string;
+        };
+      };
+      if (data.status === 1 && data.product) {
+        const p = data.product;
+        const name =
+          p.product_name_ar?.trim() ||
+          p.product_name?.trim() ||
+          p.product_name_en?.trim() ||
+          p.generic_name?.trim() ||
+          '';
+        const ingredientsText =
+          p.ingredients_text_ar?.trim() ||
+          p.ingredients_text?.trim() ||
+          p.ingredients_text_en?.trim() ||
+          '';
+        if (!name && !ingredientsText) continue;
+
+        return {
+          source: host.source,
+          name: name || `منتج باركود ${cleanDigits}`,
+          brand: p.brands?.trim() || 'منتج خارجي مسجل',
+          ingredientsText,
+          allergensTags: Array.isArray(p.allergens_tags) ? p.allergens_tags : [],
+          tracesTags: Array.isArray(p.traces_tags) ? p.traces_tags : [],
+          imageUrl: isSafeHttpsUrl(p.image_front_small_url || p.image_front_url),
+        };
+      }
+    } catch {
+      // Fall through cleanly to next database or Gemini fallback
+    }
+  }
+  return null;
+}
+
 app.post('/api/scan', async (req, res) => {
   const ai = createGeminiClient();
   if (!ai) {
@@ -954,8 +1059,25 @@ app.post('/api/scan', async (req, res) => {
   }
 
   try {
+    let externalRecord: ExternalBarcodeRecord | null = null;
+    const cleanBarcode = typeof body.barcode === 'string' ? body.barcode.replace(/\D/g, '') : '';
+    if (cleanBarcode && !body.productHint) {
+      externalRecord = await lookupExternalBarcodeProduct(cleanBarcode);
+    }
+
+    const externalSection = externalRecord
+      ? `بيانات المنتج من قاعدة البيانات العالمية (${externalRecord.source}):
+- الاسم: ${externalRecord.name}
+- الشركة المصنعة: ${externalRecord.brand}
+- المكونات المسجلة: ${externalRecord.ingredientsText || 'غير مدرجة نصياً بالكامل'}
+- وسوم مسببات الحساسية الرسمية: ${externalRecord.allergensTags.join(', ') || 'لا يوجد'}
+- آثار محتملة (May contain): ${externalRecord.tracesTags.join(', ') || 'لا يوجد'}`
+      : cleanBarcode && !body.productHint && !body.imageBase64
+        ? `ملاحظة هامة: الباركود (${cleanBarcode}) لمنتج خارج التطبيق ولم يُعثر له على سجل مكونات كامل في قاعدة البيانات المفتوحة. إذا كنت تعرف المنتج التجاري الشهير المرتبط بهذا الباركود بدقة يقينية فاذكره، وإلا فوضح بوضوح أن الباركود خارجي ولم ترد مكوناته تلقائياً واضبط alertLevel على "orange" مع نصيحة المستخدم بتصوير جدول المكونات في الخلف عبر كاميرا OCR للتحقق 100%.`
+        : '';
+
     const promptText = `أنت محلل المكونات والحساسية المعتمد في تطبيق HEALTH MATCH.
-قم بتحليل صورة ملصق المكونات أو الباركود أو قائمة المكونات للمستخدم "${profileName}" (العمر: ${body.profile?.age || 'غير محدد'}، النوع: ${body.profile?.gender || 'غير محدد'}).
+قم بتحليل صورة ملصق المكونات أو صورة الباركود أو رقم الباركود أو قائمة المكونات للمستخدم "${profileName}" (العمر: ${body.profile?.age || 'غير محدد'}، النوع: ${body.profile?.gender || 'غير محدد'}).
 الحساسيات المختارة في ملف المستخدم: ${userAllergies.length > 0 ? userAllergies.join(', ') : 'غير محددة (وضح مسببات الحساسية الشائعة ومهيجات البشرة)'}.
 
 تعريفات مسببات الحساسية:
@@ -969,11 +1091,12 @@ app.post('/api/scan', async (req, res) => {
 
 قواعد مستوى التنبيه (alertLevel):
 - "red": وجود مؤكد لأحد مسببات الحساسية المختارة في ملف المستخدم.
-- "orange": احتمال تلوث متبادل ("قد يحتوي على آثار من...") أو مكون غير واضح مثل (نكهات طبيعية / ليسيثين غير محدد) أو تحذير عام للبشرة الحساسة.
+- "orange": احتمال تلوث متبادل ("قد يحتوي على آثار من...") أو مكون غير واضح أو باركود خارجي لم تكتمل مكوناته.
 - "safe": آمن وخالٍ تماماً من جميع الحساسيات المختارة للمستخدم.
 
 ${body.barcode ? `الباركود الممسوح: ${body.barcode}` : ''}
 ${body.productHint ? `بيانات المنتج: ${body.productHint.name || ''} من ${body.productHint.brand || ''}. المكونات: ${(body.productHint.ingredients || []).join('، ')}` : ''}
+${externalSection}
 ${body.ingredientsText ? `نص المكونات:\n${body.ingredientsText}` : ''}
 
 أعد النتيجة باللغة العربية الواضحة (باستثناء alertLevel و severity فيجب أن يبقيا بالإنجليزية: red أو orange أو safe).`;
@@ -1040,7 +1163,15 @@ ${body.ingredientsText ? `نص المكونات:\n${body.ingredientsText}` : ''}
     });
 
     const raw = (response.text || '{}').trim();
-    const parsed = JSON.parse(raw);
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    if (externalRecord) {
+      if (externalRecord.imageUrl) {
+        parsed.externalImageUrl = externalRecord.imageUrl;
+      }
+      parsed.externalSource = externalRecord.source;
+    } else if (cleanBarcode && !body.productHint) {
+      parsed.externalSource = 'External Barcode Lookup';
+    }
     res.json(parsed);
   } catch (err) {
     const mapped = mapGeminiError(err);
@@ -1111,6 +1242,70 @@ app.post('/api/assistant', async (req, res) => {
     const mapped = mapGeminiError(err);
     res.status(mapped.status).json({ error: mapped.error });
   }
+});
+
+interface ProductErrorReport {
+  id: string;
+  itemName: string;
+  barcode?: string;
+  reason: string;
+  details: string;
+  createdAt: string;
+}
+
+const REPORTS_FILE = path.join(DATA_DIR, 'reports.json');
+
+function readReportsStore(): ProductErrorReport[] {
+  try {
+    ensureDataDir();
+    if (!fs.existsSync(REPORTS_FILE)) return [];
+    const parsed = JSON.parse(fs.readFileSync(REPORTS_FILE, 'utf8'));
+    return Array.isArray(parsed) ? (parsed as ProductErrorReport[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+app.post('/api/reports', (req, res) => {
+  const body = (req.body || {}) as {
+    itemName?: unknown;
+    barcode?: unknown;
+    reason?: unknown;
+    details?: unknown;
+  };
+  const itemName = typeof body.itemName === 'string' ? body.itemName.trim().slice(0, 140) : '';
+  const barcode = typeof body.barcode === 'string' ? body.barcode.trim().slice(0, 40) : '';
+  const reason = typeof body.reason === 'string' ? body.reason.trim().slice(0, 80) : '';
+  const details = typeof body.details === 'string' ? body.details.trim().slice(0, 600) : '';
+
+  if (!itemName || !reason) {
+    res.status(400).json({ error: 'يرجى تحديد اسم المنتج وسبب البلاغ.' });
+    return;
+  }
+
+  const report: ProductErrorReport = {
+    id: `RPT-${Date.now().toString(36).toUpperCase()}`,
+    itemName,
+    barcode: barcode || undefined,
+    reason,
+    details,
+    createdAt: new Date().toISOString(),
+  };
+
+  try {
+    const existing = readReportsStore();
+    existing.unshift(report);
+    ensureDataDir();
+    fs.writeFileSync(REPORTS_FILE, JSON.stringify(existing.slice(0, 200), null, 2), 'utf8');
+  } catch {
+    // Allow non-blocking response even if filesystem write fails
+  }
+
+  res.status(201).json({ ok: true, reportId: report.id });
+});
+
+app.get('/api/reports', requireAdmin, (_req, res) => {
+  res.json({ reports: readReportsStore() });
 });
 
 async function startServer() {

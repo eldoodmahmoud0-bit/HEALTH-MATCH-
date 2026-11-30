@@ -89,9 +89,11 @@ export function buildAdVoiceScript(input: {
   if (input.voiceScript && input.voiceScript.trim()) {
     return input.voiceScript.trim();
   }
-  const discount = input.discountPercent && input.discountPercent > 0 ? input.discountPercent : 25;
-  const sponsorPart = input.sponsor ? `عرض من ${input.sponsor}. ` : '';
-  return `أهلاً بكم في هيلث ماتش! ${sponsorPart}${input.headline}. خصم ${discount} في المية لفترة محدودة — اشتري قبل نفاذ الكمية واستخدم كود ${input.promoCode}!`;
+  const sponsorPart = input.sponsor ? `إعلان ${input.sponsor}. ` : '';
+  if (input.discountPercent && input.discountPercent > 0) {
+    return `أهلاً بكم في هيلث ماتش! ${sponsorPart}${input.headline}. استفد من خصم ${input.discountPercent} في المية باستخدام كود ${input.promoCode}.`;
+  }
+  return `أهلاً بكم في هيلث ماتش! ${sponsorPart}${input.headline}. استخدم كود ${input.promoCode} عند الطلب.`;
 }
 
 export async function toggleAdVoicePlayback(options: {

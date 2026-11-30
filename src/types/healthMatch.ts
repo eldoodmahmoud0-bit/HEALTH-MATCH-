@@ -15,6 +15,9 @@ export interface FamilyProfile {
   age: string;
   gender: GenderOption;
   relation: string;
+  phone?: string;
+  governorate?: string;
+  preferredBranch?: string;
   allergies: AllergyKey[];
   emergencyNote?: string;
 }
@@ -42,6 +45,31 @@ export interface PartnerAd {
   targetAllergies: AllergyKey[];
   image: string;
   ctaText: string;
+}
+
+export interface CategoryFixedAd {
+  categoryId: AllergyKey;
+  companyName: string;
+  sponsorTag: string;
+  headline: string;
+  offerText: string;
+  promoCode: string;
+  image: string;
+  brandId: string;
+  voiceScript: string;
+}
+
+export interface CategoryBrandAd {
+  id: string;
+  categoryId: AllergyKey;
+  brandId: string;
+  companyName: string;
+  sponsorTag: string;
+  headline: string;
+  offerText: string;
+  promoCode: string;
+  image: string;
+  voiceScript: string;
 }
 
 export interface SeasonalBannerSlide {
@@ -93,6 +121,7 @@ export interface Product {
   image?: string;
   availableBranches: string[];
   isEgyptian?: boolean;
+  lastUpdated?: string;
 }
 
 export interface Brand {
@@ -165,6 +194,8 @@ export interface ScanResult {
   }>;
   benefits: string[];
   summary: string;
+  externalImageUrl?: string;
+  externalSource?: string;
 }
 
 export interface CartItem {
@@ -203,5 +234,13 @@ export interface DeliveryOrder {
   stageIndex: number; // 0: استلام الطلب, 1: تجهيز وفحص الحساسية, 2: مع المندوب, 3: تم التسليم
 }
 
-export type AppTab = 'home' | 'scanner' | 'branches' | 'wellness' | 'profile' | 'admin' | 'delivery';
+export type AppTab =
+  | 'home'
+  | 'scanner'
+  | 'points'
+  | 'branches'
+  | 'wellness'
+  | 'profile'
+  | 'admin'
+  | 'delivery';
 

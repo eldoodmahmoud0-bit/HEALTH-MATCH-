@@ -1,15 +1,14 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertTriangle,
   Barcode,
-  Bell,
-  BellRing,
+  Flag,
   Loader2,
-  MapPin,
   Megaphone,
   Phone,
   Plus,
+  ScanBarcode,
   Search,
   ShieldAlert,
   ShieldCheck,
@@ -22,9 +21,12 @@ import {
 import {
   ALLERGY_CATEGORIES,
   BRANDS_DIRECTORY,
+  CATEGORY_BRAND_ADS,
+  CATEGORY_FIXED_ADS,
   HERO_BANNERS,
   PARTNER_AD_CAMPAIGNS,
   PRODUCTS_CATALOG,
+  PRODUCT_DATA_LAST_UPDATED,
   formatAllergyLabel,
 } from '../data/catalog';
 import type {
@@ -43,14 +45,12 @@ import { buildNonRepeatingMediaMap } from '../utils/productVisuals';
 import { EmergencyAllergyCard } from './EmergencyAllergyCard';
 import { ProductStudioImage } from './ProductStudioImage';
 import { PromotionalBanner } from './PromotionalBanner';
+import { ReportErrorModal } from './ReportErrorModal';
 
 interface HomeViewProps {
   activeProfile: FamilyProfile;
   refreshKey?: number;
-  pushEnabled?: boolean;
-  unreadNotifications?: number;
-  onEnablePush?: () => void;
-  onOpenNotifications?: () => void;
+  focusAllergySignal?: number;
   onNavigate: (tab: AppTab) => void;
   onAddToCart: (product: Product) => void;
   onQuickScanProduct: (product: Product) => void;
@@ -94,32 +94,50 @@ const PAGE_SIZE = 24;
 export function HomeView({
   activeProfile,
   refreshKey = 0,
-  pushEnabled = false,
-  unreadNotifications = 0,
-  onEnablePush,
-  onOpenNotifications,
+  focusAllergySignal = 0,
   onNavigate,
   onAddToCart,
   onQuickScanProduct,
   onScanEmergencyCode,
 }: HomeViewProps) {
-  const [selectedCategory, setSelectedCategory] = useState<AllergyKey | 'all'>('all');
-  const [brandFilter, setBrandFilter] = useState<string>('all');
+  const [selectedCategory, setSelectedCategory] = useState<AllergyKey | 'my_allergies' | 'all'>(() =>
+    activeProfile.allergies.length === 1
+      ? activeProfile.allergies[0]
+      : activeProfile.allergies.length > 1
+        ? 'my_allergies'
+        : 'all'
+  );
+  const [selectedBrandId, setSelectedBrandId] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [safeMatchOnly, setSafeMatchOnly] = useState(false);
-  const [egyptianOnly, setEgyptianOnly] = useState(false);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [emergencyModalOpen, setEmergencyModalOpen] = useState(false);
   const [previewProduct, setPreviewProduct] = useState<Product | null>(null);
-  const [showOfferStrip, setShowOfferStrip] = useState(true);
+  const [reportProduct, setReportProduct] = useState<Product | null>(null);
   const catalogSectionRef = useRef<HTMLElement | null>(null);
   const adsSectionRef = useRef<HTMLElement | null>(null);
   const voiceState = useAdVoicePlayer();
 
+  const activeAllergiesKey = activeProfile.allergies.join(',');
+
+  useEffect(() => {
+    if (activeProfile.allergies.length === 1) {
+      setSelectedCategory(activeProfile.allergies[0]);
+    } else if (activeProfile.allergies.length > 1) {
+      setSelectedCategory('my_allergies');
+    } else {
+      setSelectedCategory('all');
+    }
+    setSelectedBrandId('all');
+    setSearchQuery('');
+    setVisibleCount(PAGE_SIZE);
+    if (focusAllergySignal > 0) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, [focusAllergySignal, activeProfile.id, activeAllergiesKey, activeProfile.allergies.length, activeProfile.allergies]);
+
   const handleBrandAdClick = (brandId: string) => {
     playHapticFeedback('tap');
-    setBrandFilter(brandId);
-    setEgyptianOnly(false);
+    setSelectedBrandId(brandId);
     setSelectedCategory('all');
     setVisibleCount(PAGE_SIZE);
     catalogSectionRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -136,34 +154,29 @@ export function HomeView({
       skin_allergies: 0,
     };
     for (const p of PRODUCTS_CATALOG) {
-      if (p.category !== 'all') {
+      if (p.category !== 'all' && !p.contains.includes(p.category)) {
         counts[p.category] += 1;
       }
     }
     return counts;
   }, []);
 
-  const visibleBrands = useMemo(
-    () => (egyptianOnly ? BRANDS_DIRECTORY.filter((b) => b.isEgyptian) : BRANDS_DIRECTORY),
-    [egyptianOnly]
-  );
-
   const filteredProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return PRODUCTS_CATALOG.filter((p) => {
-      const matchesCat =
-        selectedCategory === 'all' ||
-        p.category === selectedCategory ||
-        p.freeFrom.includes(selectedCategory);
-      if (!matchesCat) return false;
-      if (egyptianOnly && !p.isEgyptian) return false;
-      if (brandFilter !== 'all' && p.brandId !== brandFilter) return false;
-      if (safeMatchOnly && activeProfile.allergies.length > 0) {
-        const hasAllergen = activeProfile.allergies.some(
-          (a) => p.contains.includes(a) || (p.mayContain || []).includes(a) || !p.freeFrom.includes(a)
+      if (selectedCategory === 'my_allergies') {
+        const matchesAnyUserCat =
+          p.category !== 'all' && activeProfile.allergies.includes(p.category);
+        const safeForAllUserAllergies = activeProfile.allergies.every(
+          (a) => !p.contains.includes(a) && !(p.mayContain || []).includes(a)
         );
-        if (hasAllergen) return false;
+        if (!matchesAnyUserCat || !safeForAllUserAllergies) return false;
+      } else if (selectedCategory !== 'all') {
+        if (p.category !== selectedCategory || p.contains.includes(selectedCategory)) {
+          return false;
+        }
       }
+      if (selectedBrandId !== 'all' && p.brandId !== selectedBrandId) return false;
       if (!q) return true;
       return (
         p.name.toLowerCase().includes(q) ||
@@ -172,7 +185,34 @@ export function HomeView({
         p.ingredients.some((i) => i.toLowerCase().includes(q))
       );
     });
-  }, [selectedCategory, brandFilter, searchQuery, safeMatchOnly, egyptianOnly, activeProfile.allergies]);
+  }, [selectedCategory, selectedBrandId, searchQuery, activeProfile.allergies]);
+
+  const activeCategoryFixedAd =
+    selectedCategory !== 'all' && selectedCategory !== 'my_allergies'
+      ? CATEGORY_FIXED_ADS[selectedCategory]
+      : selectedCategory === 'my_allergies' && activeProfile.allergies.length > 0
+        ? CATEGORY_FIXED_ADS[activeProfile.allergies[0]]
+        : null;
+
+  const activeCategoryBrandAds = useMemo(() => {
+    if (selectedCategory !== 'all' && selectedCategory !== 'my_allergies') {
+      return CATEGORY_BRAND_ADS[selectedCategory] || [];
+    }
+    if (selectedCategory === 'my_allergies' && activeProfile.allergies.length > 0) {
+      const seenBrands = new Set<string>();
+      const combined = [];
+      for (const allergyKey of activeProfile.allergies) {
+        for (const ad of CATEGORY_BRAND_ADS[allergyKey] || []) {
+          if (!seenBrands.has(ad.brandId)) {
+            seenBrands.add(ad.brandId);
+            combined.push(ad);
+          }
+        }
+      }
+      return combined.slice(0, 6);
+    }
+    return [];
+  }, [selectedCategory, activeProfile.allergies]);
 
   const displayedProducts = useMemo(
     () => filteredProducts.slice(0, visibleCount),
@@ -180,7 +220,7 @@ export function HomeView({
   );
 
   const resolvedMediaMap = useMemo(
-    () => buildNonRepeatingMediaMap(displayedProducts, 2),
+    () => buildNonRepeatingMediaMap(displayedProducts, 8),
     [displayedProducts]
   );
 
@@ -207,191 +247,96 @@ export function HomeView({
     return { status: 'safe' as const, hits: [] };
   };
 
-  return (
-    <div className="space-y-10 pb-16">
-      {/* Slim Dismissible 25% Limited-Stock Announcement Strip */}
-      <AnimatePresence>
-        {showOfferStrip && (
-          <motion.div
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, height: 0, marginBottom: 0 }}
-            transition={{ duration: 0.2 }}
-            className="rounded-2xl bg-gradient-to-l from-[#FF5E1A] via-[#FF7715] to-[#FF9800] text-white px-4 py-2 min-h-[40px] flex flex-wrap items-center justify-between gap-2.5 shadow-[0_8px_22px_-8px_rgba(255,94,26,0.45)]"
-          >
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-bold">
-              <span>توصية د. هبة: عرض عليه خصم 25% الآن — اشتري قبل نفاذ الكمية!</span>
-              <span className="hidden sm:inline text-white/60" aria-hidden="true">
-                ·
-              </span>
-              <span className="font-mono text-amber-100">كود: SAVE25</span>
-            </div>
-            <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                onClick={() => {
-                  playHapticFeedback('tap');
-                  void toggleAdVoicePlayback({
-                    adId: 'strip-save25',
-                    script: HERO_BANNERS[0].voiceScript || HERO_BANNERS[0].headline,
-                    voiceName: 'Kore',
-                  });
-                }}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-white/20 hover:bg-white/30 px-2.5 py-1 text-[11px] font-extrabold text-white transition-colors whitespace-nowrap"
-              >
-                {voiceState.activeAdId === 'strip-save25' && voiceState.status === 'loading' ? (
-                  <Loader2 className="w-3 h-3 animate-spin" />
-                ) : voiceState.activeAdId === 'strip-save25' && voiceState.status === 'playing' ? (
-                  <Square className="w-3 h-3 fill-current" />
-                ) : (
-                  <Volume2 className="w-3.5 h-3.5" />
-                )}
-                <span>
-                  {voiceState.activeAdId === 'strip-save25' && voiceState.status === 'playing'
-                    ? 'إيقاف الصوت'
-                    : 'اسمع العرض'}
-                </span>
-              </button>
+  const isFocusedAllergyMode = selectedCategory !== 'all';
 
-              {onEnablePush && !pushEnabled && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    playHapticFeedback('tap');
-                    onEnablePush();
-                  }}
-                  className="inline-flex items-center gap-1 rounded-lg bg-[#0F4C5C] hover:bg-[#0B3D4B] px-2.5 py-1 text-[11px] font-extrabold text-amber-200 transition-colors whitespace-nowrap"
-                >
-                  <BellRing className="w-3 h-3" />
-                  <span>فعّل إشعارات 25%+</span>
-                </button>
-              )}
-
-              {onOpenNotifications && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    playHapticFeedback('tap');
-                    onOpenNotifications();
-                  }}
-                  className="inline-flex items-center gap-1 rounded-lg bg-white/20 hover:bg-white/30 px-2.5 py-1 text-[11px] font-extrabold text-white transition-colors whitespace-nowrap"
-                >
-                  <Bell className="w-3 h-3" />
-                  <span>
-                    تنبيهات العروض{unreadNotifications > 0 ? ` (${unreadNotifications})` : ''}
-                  </span>
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={() => {
-                  playHapticFeedback('tap');
-                  adsSectionRef.current?.scrollIntoView({ behavior: 'smooth' });
-                }}
-                className="rounded-lg bg-white/20 hover:bg-white/30 px-2.5 py-1 text-[11px] font-extrabold text-white transition-colors whitespace-nowrap"
-              >
-                الإعلانات الحية
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowOfferStrip(false)}
-                aria-label="إغلاق شريط العرض"
-                className="flex h-6 w-6 items-center justify-center rounded-lg hover:bg-white/20 text-white"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Section 1: Curated Partner Brands Promotional Slider */}
-      <PromotionalBanner
-        fallbackSlides={HERO_BANNERS}
-        refreshKey={refreshKey}
-        activeProfile={activeProfile}
-        onSelectBrand={handleBrandAdClick}
-        onNavigate={onNavigate}
-      />
-
-      {/* Section 2: Active Allergy Profile Strip */}
-      <section
-        aria-label="ملف الحساسية النشط"
-        className="rounded-3xl border border-orange-200/80 bg-gradient-to-l from-[#FFEDD6] via-[#FFF9F0] to-[#DFF9EE] p-5 md:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 hm-shadow-card"
-      >
-        <div className="space-y-1">
-          <div className="flex items-center gap-2 text-xs font-extrabold text-[#FF5E1A]">
-            <UserCheck className="w-4 h-4" />
-            <span>ملف الحساسية النشط</span>
-          </div>
-          <h2 className="font-display text-lg md:text-xl font-extrabold text-[#0F4C5C]">
-            {activeProfile.name} · {activeProfile.age} سنة · {activeProfile.gender}
-          </h2>
-          <p className="text-xs sm:text-sm text-slate-700">
-            {activeProfile.allergies.length > 0
-              ? `يتم الفحص والتنبيه لـ: ${activeProfile.allergies.map(formatAllergyLabel).join(' · ')}`
-              : 'لم يتم تحديد حساسيات — يمكنك التخصيص من صفحة الملف الشخصي.'}
-          </p>
+  const profileStripSection = (
+    <section
+      aria-label="ملف الحساسية النشط"
+      className="rounded-3xl border border-orange-200/80 bg-gradient-to-l from-[#FFEDD6] via-[#FFF9F0] to-[#DFF9EE] p-5 md:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 hm-shadow-card"
+    >
+      <div className="space-y-1">
+        <div className="flex items-center gap-2 text-xs font-extrabold text-[#FF5E1A]">
+          <UserCheck className="w-4 h-4" />
+          <span>ملف الحساسية النشط</span>
         </div>
+        <h2 className="font-display text-lg md:text-xl font-extrabold text-[#0F4C5C]">
+          {activeProfile.name} · {activeProfile.age} سنة · {activeProfile.gender}
+        </h2>
+        <p className="text-xs sm:text-sm text-slate-700">
+          {activeProfile.allergies.length > 0
+            ? `يتم الفحص والتنبيه لـ: ${activeProfile.allergies.map(formatAllergyLabel).join(' · ')}`
+            : 'لم يتم تحديد حساسيات — يمكنك التخصيص من صفحة الملف الشخصي.'}
+        </p>
+      </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 self-start md:self-auto">
-          <button
-            type="button"
-            onClick={() => {
-              playHapticFeedback('tap');
-              onNavigate('delivery');
-            }}
-            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-[#FF5E1A] via-[#FF7715] to-[#FF9800] px-4 py-2.5 text-xs sm:text-sm font-bold text-white shadow-[0_10px_22px_-8px_rgba(255,94,26,0.48)] hover:-translate-y-0.5 active:scale-[0.97] transition-all min-h-[44px] whitespace-nowrap shrink-0"
-          >
-            <Truck className="w-4 h-4 shrink-0" />
-            <span>خانة الدليفري 15260</span>
-          </button>
+      <div className="flex flex-wrap items-center gap-2.5 self-start md:self-auto">
+        <button
+          type="button"
+          onClick={() => {
+            playHapticFeedback('tap');
+            onNavigate('delivery');
+          }}
+          className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-[#FF5E1A] via-[#FF7715] to-[#FF9800] px-4 py-2.5 text-xs sm:text-sm font-bold text-white shadow-[0_10px_22px_-8px_rgba(255,94,26,0.48)] hover:-translate-y-0.5 active:scale-[0.97] transition-all min-h-[44px] whitespace-nowrap shrink-0"
+        >
+          <Truck className="w-4 h-4 shrink-0" />
+          <span>خانة الدليفري 15260</span>
+        </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              playHapticFeedback('tap');
-              setEmergencyModalOpen(true);
-            }}
-            className="inline-flex items-center gap-2 rounded-xl border border-rose-300 bg-gradient-to-l from-white to-rose-50 px-4 py-2.5 text-xs sm:text-sm font-bold text-rose-700 shadow-xs hover:-translate-y-0.5 hover:border-rose-400 active:scale-[0.97] transition-all min-h-[44px] whitespace-nowrap shrink-0"
-          >
-            <Barcode className="w-4 h-4 shrink-0" />
-            <span>كرت الطوارئ بالباركود</span>
-          </button>
+        <button
+          type="button"
+          onClick={() => {
+            playHapticFeedback('tap');
+            setEmergencyModalOpen(true);
+          }}
+          className="inline-flex items-center gap-2 rounded-xl border border-rose-300 bg-gradient-to-l from-white to-rose-50 px-4 py-2.5 text-xs sm:text-sm font-bold text-rose-700 shadow-xs hover:-translate-y-0.5 hover:border-rose-400 active:scale-[0.97] transition-all min-h-[44px] whitespace-nowrap shrink-0"
+        >
+          <Barcode className="w-4 h-4 shrink-0" />
+          <span>كرت الطوارئ بالباركود</span>
+        </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              playHapticFeedback('tap');
-              onNavigate('profile');
-            }}
-            className="rounded-xl bg-gradient-to-l from-[#0F4C5C] to-[#13697A] px-5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-[0_8px_20px_-8px_rgba(15,76,92,0.4)] hover:-translate-y-0.5 active:scale-[0.97] transition-all min-h-[44px] whitespace-nowrap shrink-0"
-          >
-            تعديل الحساسية · ملفات العائلة
-          </button>
-        </div>
-      </section>
+        <button
+          type="button"
+          onClick={() => {
+            playHapticFeedback('tap');
+            onNavigate('profile');
+          }}
+          className="rounded-xl bg-gradient-to-l from-[#0F4C5C] to-[#13697A] px-5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-[0_8px_20px_-8px_rgba(15,76,92,0.4)] hover:-translate-y-0.5 active:scale-[0.97] transition-all min-h-[44px] whitespace-nowrap shrink-0"
+        >
+          تعديل الحساسية · ملفات العائلة
+        </button>
+      </div>
+    </section>
+  );
 
-      {/* Section 3: Live Photo Partner Advertisements (25% Off Limited Stock) */}
+  const promotionalSection = (
+    <PromotionalBanner
+      fallbackSlides={HERO_BANNERS}
+      refreshKey={refreshKey}
+      activeProfile={activeProfile}
+      onSelectBrand={handleBrandAdClick}
+      onNavigate={onNavigate}
+    />
+  );
+
+  const partnerAdsSection = (
       <section
         ref={adsSectionRef}
-        aria-label="إعلانات حية وعروض 25% قبل نفاذ الكمية"
+        aria-label="إعلانات الشركات والعلامات التجارية"
         className="space-y-5"
       >
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div>
             <div className="flex items-center gap-2 text-xs font-extrabold text-[#FF5E1A]">
               <Megaphone className="w-4 h-4" />
-              <span>إعلانات مصورة حية · خصم 25%</span>
+              <span>حملات وإعلانات الشركات المعتمدة</span>
             </div>
             <h2 className="font-display text-2xl md:text-3xl font-extrabold text-[#0F4C5C] mt-0.5">
-              عروض الـ 25% — اشتري قبل نفاذ الكمية
+              إعلانات كبرى الشركات المصرية والعالمية
             </h2>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <p className="text-xs text-slate-600">
-              ترشيحات حية من خبرائنا وعملائنا عبر فروع الإسكندرية والساحل
+              جلاكسي · المراعي · لبنيتا · مكرونة حواء · شاي ليبتون · جهينة · دومتي · بيتي
             </p>
             <button
               type="button"
@@ -401,7 +346,7 @@ export function HomeView({
               }}
               className="rounded-xl border border-orange-200 bg-white px-3.5 py-2 text-xs font-bold text-[#0F4C5C] shadow-xs hover:border-[#FF5E1A] hover:text-[#FF5E1A] active:scale-[0.97] transition-all min-h-[38px] whitespace-nowrap"
             >
-              إدارة العروض (الإدارة)
+              إدارة الإعلانات (الإدارة)
             </button>
           </div>
         </div>
@@ -420,7 +365,7 @@ export function HomeView({
               discountPercent: ad.discountPercent,
               voiceScript: ad.voiceScript,
             });
-            const voiceName = ad.id === 'camp-alpro' ? 'Puck' : 'Kore';
+            const voiceName = ad.id === 'camp-almarai' || ad.id === 'camp-hawa' ? 'Puck' : 'Kore';
 
             return (
               <article
@@ -438,11 +383,13 @@ export function HomeView({
                       }`}
                     />
                     <div
-                      className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#093642]/55 to-transparent"
+                      className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#093642]/60 to-transparent"
                       aria-hidden="true"
                     />
                     <span className="pointer-events-none absolute bottom-2.5 right-3 text-[11px] font-extrabold text-amber-200 drop-shadow-xs">
-                      خصم {ad.discountPercent || 25}% · كمية محدودة
+                      {ad.discountPercent && ad.discountPercent > 0
+                        ? `خصم ${ad.discountPercent}% · ${ad.sponsorTag}`
+                        : ad.sponsorTag}
                     </span>
                     <button
                       type="button"
@@ -529,8 +476,9 @@ export function HomeView({
           })}
         </div>
       </section>
+  );
 
-      {/* Section 4: Allergy Categories with Images */}
+  const allergyCategoriesSection = (
       <section aria-label="أقسام الحساسية بالصور" className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
@@ -561,14 +509,22 @@ export function HomeView({
             const isSelected = selectedCategory === cat.id;
             const isUserAllergy = activeProfile.allergies.includes(cat.id);
             const catCount = categoryCounts[cat.id];
+            const catAd = CATEGORY_FIXED_ADS[cat.id];
             return (
               <button
                 key={cat.id}
                 type="button"
                 onClick={() => {
                   playHapticFeedback('tap');
-                  setSelectedCategory((prev) => (prev === cat.id ? 'all' : cat.id));
+                  const nextCat = selectedCategory === cat.id ? 'all' : cat.id;
+                  setSelectedCategory(nextCat);
+                  setSelectedBrandId('all');
                   setVisibleCount(PAGE_SIZE);
+                  if (nextCat !== 'all') {
+                    window.setTimeout(() => {
+                      catalogSectionRef.current?.scrollIntoView({ behavior: 'smooth' });
+                    }, 80);
+                  }
                 }}
                 style={{
                   backgroundImage: `linear-gradient(155deg, ${cat.accentTint} 0%, #FFFFFF 100%)`,
@@ -606,8 +562,11 @@ export function HomeView({
                     <p className="text-xs text-slate-700 mt-1 line-clamp-2 leading-relaxed">
                       {cat.description}
                     </p>
-                    <p className="text-xs font-extrabold text-[#059669] mt-2 tabular-nums">
-                      {catCount} صنف مصري ومعتمد
+                    <p className="text-[11px] font-bold text-[#FF5E1A] mt-2 truncate">
+                      إعلان ثابت: {catAd.companyName}
+                    </p>
+                    <p className="text-xs font-extrabold text-[#059669] mt-0.5 tabular-nums">
+                      {catCount} منتج بالصور جاهز فوراً
                     </p>
                   </div>
                 </div>
@@ -616,99 +575,19 @@ export function HomeView({
           })}
         </div>
       </section>
+  );
 
-      {/* Section 5: Real Brands Directory & Safe Product Shelf */}
-      <section
-        ref={catalogSectionRef}
-        aria-label="دليل الشركات والمنتجات الآمنة"
-        className="space-y-8"
-      >
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-orange-200/70 pb-6">
-          <div>
-            <h2 className="font-display text-2xl md:text-3xl font-extrabold text-[#0F4C5C]">
-              دليل الشركات والعلامات التجارية
-            </h2>
-            <p className="text-sm text-slate-600 mt-1">
-              شركات غذائية وطبية حقيقية متوفرة في فروع الإسكندرية والساحل الشمالي.
-            </p>
-          </div>
-
-          <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 w-full md:w-auto">
-            <button
-              type="button"
-              onClick={() => {
-                playHapticFeedback('tap');
-                const next = !egyptianOnly;
-                setEgyptianOnly(next);
-                if (next && brandFilter !== 'all') {
-                  const selectedBrand = BRANDS_DIRECTORY.find((b) => b.id === brandFilter);
-                  if (selectedBrand && !selectedBrand.isEgyptian) {
-                    setBrandFilter('all');
-                  }
-                }
-                setVisibleCount(PAGE_SIZE);
-              }}
-              aria-pressed={egyptianOnly}
-              className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold transition-all min-h-[44px] whitespace-nowrap ${
-                egyptianOnly
-                  ? 'bg-gradient-to-l from-[#059669] to-[#10B981] text-white shadow-sm shadow-emerald-500/25'
-                  : 'border border-emerald-300 bg-[#ECFDF5] text-emerald-800 hover:border-emerald-500'
-              }`}
-            >
-              <MapPin className="w-4 h-4 shrink-0" />
-              <span>المنتجات المصرية فقط</span>
-            </button>
-
-            {activeProfile.allergies.length > 0 && (
-              <button
-                type="button"
-                onClick={() => {
-                  playHapticFeedback('tap');
-                  setSafeMatchOnly((v) => !v);
-                  setVisibleCount(PAGE_SIZE);
-                }}
-                aria-pressed={safeMatchOnly}
-                className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-bold transition-all min-h-[44px] whitespace-nowrap ${
-                  safeMatchOnly
-                    ? 'bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] text-white shadow-sm shadow-orange-500/25'
-                    : 'border border-orange-200 bg-[#FFF5EA] text-[#FF5E1A] hover:border-[#FF5E1A]'
-                }`}
-              >
-                <ShieldCheck className="w-4 h-4 shrink-0" />
-                <span>
-                  {safeMatchOnly
-                    ? `مطابق 100% لملف ${activeProfile.name}`
-                    : 'تصفية: المطابق لحساسيتي فقط'}
-                </span>
-              </button>
-            )}
-
-            <div className="relative w-full md:w-72">
-              <Search className="w-4 h-4 text-orange-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => {
-                  setSearchQuery(e.target.value);
-                  setVisibleCount(PAGE_SIZE);
-                }}
-                placeholder="ابحث باسم الشركة، المنتج، أو الباركود..."
-                className="w-full rounded-xl border border-orange-200 bg-white pr-10 pl-4 py-2.5 text-sm text-slate-900 focus:border-[#FF5E1A] focus:outline-none min-h-[44px]"
-              />
-            </div>
-          </div>
-        </div>
-
+  const brandsDirectoryBlock = (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {visibleBrands.map((brand) => {
-            const active = brandFilter === brand.id;
+          {BRANDS_DIRECTORY.map((brand) => {
+            const active = selectedBrandId === brand.id;
             return (
               <button
                 key={brand.id}
                 type="button"
                 onClick={() => {
                   playHapticFeedback('tap');
-                  setBrandFilter((prev) => (prev === brand.id ? 'all' : brand.id));
+                  setSelectedBrandId((prev) => (prev === brand.id ? 'all' : brand.id));
                   setVisibleCount(PAGE_SIZE);
                 }}
                 className={`text-right rounded-2xl border p-5 transition-all duration-200 active:scale-[0.98] ${
@@ -727,7 +606,7 @@ export function HomeView({
                     </p>
                   </div>
                   <span className="text-xs font-extrabold text-[#FF5E1A] whitespace-nowrap">
-                    {active ? 'مُصفّى' : 'تصفية'}
+                    {active ? 'منتجات الشركة' : 'عرض المنتجات'}
                   </span>
                 </div>
                 <p className="text-xs text-slate-600 mt-3 leading-relaxed">
@@ -740,34 +619,438 @@ export function HomeView({
             );
           })}
         </div>
+  );
+
+  const catalogSection = (
+      <section
+        ref={catalogSectionRef}
+        aria-label="المنتجات والإعلانات الثابتة لكل فئة حساسية"
+        className="space-y-6"
+      >
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-orange-200/70 pb-5">
+          <div className="space-y-2">
+            <h2 className="font-display text-2xl md:text-3xl font-extrabold text-[#0F4C5C]">
+              {selectedCategory === 'all'
+                ? 'دليل الشركات والمنتجات الآمنة بالصور'
+                : selectedCategory === 'my_allergies'
+                  ? `منتجات مخصصة لحساسيتك المختارة (${activeProfile.allergies.map(formatAllergyLabel).join(' · ')})`
+                  : `قسم: ${ALLERGY_CATEGORIES.find((c) => c.id === selectedCategory)?.label}`}
+            </h2>
+            <p className="text-sm text-slate-600">
+              {isFocusedAllergyMode
+                ? 'تظهر لك الآن منتجات حساسيتك المختارة بالصور فقط — ويمكنك التبديل لأي قسم آخر بالأسفل.'
+                : 'اختاري أي حساسية بالأعلى لعرض إعلانها الثابت ومنتجاتها المصوّرة مباشرة.'}
+            </p>
+            {activeProfile.allergies.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                {activeProfile.allergies.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playHapticFeedback('tap');
+                      setSelectedCategory('my_allergies');
+                      setSelectedBrandId('all');
+                      setVisibleCount(PAGE_SIZE);
+                    }}
+                    className={`rounded-xl px-3 py-1.5 text-xs font-bold transition-all min-h-[34px] ${
+                      selectedCategory === 'my_allergies'
+                        ? 'bg-[#FF5E1A] text-white'
+                        : 'border border-orange-200 bg-white text-[#0F4C5C] hover:border-[#FF5E1A]'
+                    }`}
+                  >
+                    كل حساسياتي المختارة
+                  </button>
+                )}
+                {activeProfile.allergies.map((allergyKey) => (
+                  <button
+                    key={allergyKey}
+                    type="button"
+                    onClick={() => {
+                      playHapticFeedback('tap');
+                      setSelectedCategory(allergyKey);
+                      setSelectedBrandId('all');
+                      setVisibleCount(PAGE_SIZE);
+                    }}
+                    className={`rounded-xl px-3 py-1.5 text-xs font-bold transition-all min-h-[34px] ${
+                      selectedCategory === allergyKey
+                        ? 'bg-[#0F4C5C] text-white'
+                        : 'border border-orange-200 bg-white text-[#0F4C5C] hover:border-[#0F4C5C]'
+                    }`}
+                  >
+                    {formatAllergyLabel(allergyKey)}
+                  </button>
+                ))}
+                {isFocusedAllergyMode && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playHapticFeedback('tap');
+                      setSelectedCategory('all');
+                      setSelectedBrandId('all');
+                      setVisibleCount(PAGE_SIZE);
+                    }}
+                    className="text-xs font-bold text-[#FF5E1A] hover:underline px-2 py-1.5"
+                  >
+                    تصفح جميع الأقسام والشركات
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div className="relative w-full md:w-80">
+            <Search className="w-4 h-4 text-orange-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setVisibleCount(PAGE_SIZE);
+              }}
+              placeholder="ابحث باسم الشركة، المنتج، أو الباركود..."
+              className="w-full rounded-xl border border-orange-200 bg-white pr-10 pl-4 py-2.5 text-sm text-slate-900 focus:border-[#FF5E1A] focus:outline-none min-h-[44px]"
+            />
+          </div>
+        </div>
+
+        {/* Fixed Ad for Selected Allergy Category OR All-Categories Fixed Ads Strip */}
+        {activeCategoryFixedAd ? (
+          <div className="rounded-3xl overflow-hidden border border-orange-300/80 bg-gradient-to-l from-[#093D4A] via-[#0F4C5C] to-[#FF6A1A] text-white grid grid-cols-1 md:grid-cols-12 items-center hm-shadow-hero">
+            <div className="md:col-span-5 aspect-[16/10] md:aspect-auto md:h-full overflow-hidden bg-[#093642]">
+              <img
+                src={activeCategoryFixedAd.image}
+                alt={activeCategoryFixedAd.companyName}
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover hm-live-photo-a"
+              />
+            </div>
+            <div className="md:col-span-7 p-6 sm:p-8 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-extrabold text-amber-300">
+                <span className="inline-flex items-center gap-1.5">
+                  <Megaphone className="w-4 h-4" />
+                  <span>{activeCategoryFixedAd.sponsorTag}</span>
+                </span>
+                <span className="font-mono text-teal-100">كود: {activeCategoryFixedAd.promoCode}</span>
+              </div>
+              <p className="text-xs font-bold text-teal-100">{activeCategoryFixedAd.companyName}</p>
+              <h3 className="font-display text-xl sm:text-2xl font-extrabold leading-snug">
+                {activeCategoryFixedAd.headline}
+              </h3>
+              <p className="text-xs sm:text-sm text-teal-50/95 leading-relaxed">
+                {activeCategoryFixedAd.offerText}
+              </p>
+              <div className="pt-2 flex flex-wrap items-center gap-3">
+                {(() => {
+                  const fixedKey = `fixed-${activeCategoryFixedAd.categoryId}`;
+                  const isPlaying =
+                    voiceState.activeAdId === fixedKey && voiceState.status === 'playing';
+                  const isLoading =
+                    voiceState.activeAdId === fixedKey && voiceState.status === 'loading';
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playHapticFeedback('tap');
+                        void toggleAdVoicePlayback({
+                          adId: fixedKey,
+                          script: activeCategoryFixedAd.voiceScript,
+                          voiceName: 'Kore',
+                        });
+                      }}
+                      className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-all min-h-[40px] ${
+                        isPlaying
+                          ? 'bg-[#059669] text-white'
+                          : 'bg-white text-[#0F4C5C] hover:bg-amber-100'
+                      }`}
+                    >
+                      {isLoading ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : isPlaying ? (
+                        <Square className="w-3.5 h-3.5 fill-current" />
+                      ) : (
+                        <Volume2 className="w-4 h-4 text-[#FF5E1A]" />
+                      )}
+                      <span>{isLoading ? 'جاري التحميل...' : isPlaying ? 'إيقاف الصوت' : 'اسمع إعلان القسم'}</span>
+                    </button>
+                  );
+                })()}
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <div className="flex items-center gap-2 text-xs font-extrabold text-[#FF5E1A]">
+              <Megaphone className="w-4 h-4" />
+              <span>إعلانات ثابتة لكل فئة حساسية</span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {ALLERGY_CATEGORIES.map((cat) => {
+                const fixedAd = CATEGORY_FIXED_ADS[cat.id];
+                const fixedKey = `fixed-strip-${cat.id}`;
+                const isPlaying =
+                  voiceState.activeAdId === fixedKey && voiceState.status === 'playing';
+                const isLoading =
+                  voiceState.activeAdId === fixedKey && voiceState.status === 'loading';
+                return (
+                  <div
+                    key={cat.id}
+                    className="rounded-2xl border border-orange-200/80 bg-white overflow-hidden flex flex-col justify-between hm-shadow-card"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playHapticFeedback('tap');
+                        setSelectedCategory(cat.id);
+                        setSelectedBrandId('all');
+                        setVisibleCount(PAGE_SIZE);
+                      }}
+                      className="text-right block w-full group"
+                    >
+                      <div className="relative aspect-[16/10] w-full overflow-hidden bg-orange-50">
+                        <img
+                          src={fixedAd.image}
+                          alt={fixedAd.companyName}
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        />
+                        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-[#093642]/75 to-transparent" />
+                        <span className="pointer-events-none absolute bottom-2 right-2.5 text-[11px] font-extrabold text-amber-200">
+                          {fixedAd.sponsorTag}
+                        </span>
+                      </div>
+                      <div className="p-3.5 space-y-1">
+                        <p className="text-[11px] font-extrabold text-[#FF5E1A] truncate">
+                          {fixedAd.companyName}
+                        </p>
+                        <h3 className="font-display text-xs font-extrabold text-[#0F4C5C] line-clamp-2 leading-snug">
+                          {fixedAd.headline}
+                        </h3>
+                      </div>
+                    </button>
+                    <div className="px-3.5 pb-3 pt-2 border-t border-orange-100 flex items-center justify-between gap-2">
+                      <span className="font-mono text-[10px] font-bold text-[#059669]">
+                        {fixedAd.promoCode}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          playHapticFeedback('tap');
+                          void toggleAdVoicePlayback({
+                            adId: fixedKey,
+                            script: fixedAd.voiceScript,
+                            voiceName: 'Kore',
+                          });
+                        }}
+                        className="inline-flex items-center gap-1 rounded-lg border border-teal-200 bg-[#F0FDFA] px-2.5 py-1 text-[11px] font-bold text-[#0F4C5C] hover:border-[#FF5E1A]"
+                      >
+                        {isLoading ? (
+                          <Loader2 className="w-3 h-3 animate-spin" />
+                        ) : isPlaying ? (
+                          <Square className="w-3 h-3 fill-current text-[#059669]" />
+                        ) : (
+                          <Volume2 className="w-3 h-3 text-[#FF5E1A]" />
+                        )}
+                        <span>{isPlaying ? 'إيقاف' : 'صوت'}</span>
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Professional Ads Showcase for Companies Available Inside This Allergy Section */}
+        {activeCategoryBrandAds.length > 0 && (
+          <div className="space-y-4 rounded-3xl border border-orange-200/80 bg-gradient-to-br from-[#FFF9F2] via-white to-[#F2FBF8] p-5 sm:p-6 hm-shadow-card">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="flex items-center gap-2 text-xs font-extrabold text-[#FF5E1A]">
+                  <Megaphone className="w-4 h-4" />
+                  <span>إعلانات الشركات الموجودة داخل القسم</span>
+                </div>
+                <h3 className="font-display text-lg sm:text-xl font-extrabold text-[#0F4C5C] mt-0.5">
+                  عروض وحملات الشركات المعتمدة في هذا القسم
+                </h3>
+              </div>
+              {selectedBrandId !== 'all' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    playHapticFeedback('tap');
+                    setSelectedBrandId('all');
+                    setVisibleCount(PAGE_SIZE);
+                  }}
+                  className="rounded-xl border border-orange-200 bg-white px-3.5 py-2 text-xs font-bold text-[#FF5E1A] hover:border-[#FF5E1A] transition-colors min-h-[38px]"
+                >
+                  عرض كل شركات القسم
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {activeCategoryBrandAds.map((brandAd) => {
+                const isBrandActive = selectedBrandId === brandAd.brandId;
+                const voiceKey = `cat-brand-${brandAd.id}`;
+                const isPlaying =
+                  voiceState.activeAdId === voiceKey && voiceState.status === 'playing';
+                const isLoading =
+                  voiceState.activeAdId === voiceKey && voiceState.status === 'loading';
+
+                return (
+                  <article
+                    key={brandAd.id}
+                    className={`group rounded-2xl border overflow-hidden flex flex-col justify-between bg-white transition-all duration-300 ${
+                      isBrandActive
+                        ? 'border-[#FF5E1A] ring-2 ring-[#FF5E1A]/25 hm-shadow-card-hover'
+                        : 'border-orange-100/90 hm-shadow-card hover:-translate-y-1 hover:border-orange-300'
+                    }`}
+                  >
+                    <div>
+                      <div className="relative aspect-[16/10] w-full overflow-hidden bg-orange-50">
+                        <img
+                          src={brandAd.image}
+                          alt={brandAd.companyName}
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+                        />
+                        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#093642]/80 to-transparent" />
+                        <span className="pointer-events-none absolute bottom-2.5 right-3 text-[11px] font-extrabold text-amber-200">
+                          {brandAd.sponsorTag}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            playHapticFeedback('tap');
+                            void toggleAdVoicePlayback({
+                              adId: voiceKey,
+                              script: brandAd.voiceScript,
+                              voiceName: 'Kore',
+                            });
+                          }}
+                          aria-label={isPlaying ? `إيقاف صوت إعلان ${brandAd.companyName}` : `استمع لإعلان ${brandAd.companyName}`}
+                          className={`absolute top-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[11px] font-bold backdrop-blur-md transition-all shadow-sm ${
+                            isPlaying
+                              ? 'bg-[#059669] text-white'
+                              : 'bg-[#093642]/75 text-amber-100 hover:bg-[#FF5E1A] hover:text-white'
+                          }`}
+                        >
+                          {isLoading ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : isPlaying ? (
+                            <Square className="w-3 h-3 fill-current" />
+                          ) : (
+                            <Volume2 className="w-3.5 h-3.5" />
+                          )}
+                          <span>{isLoading ? 'جاري...' : isPlaying ? 'إيقاف' : 'صوت'}</span>
+                        </button>
+                      </div>
+
+                      <div className="p-4 space-y-1.5">
+                        <div className="flex items-center justify-between gap-2 text-[11px]">
+                          <span className="font-extrabold text-[#FF5E1A] truncate">
+                            {brandAd.companyName}
+                          </span>
+                          <span className="font-mono font-bold text-[#059669] shrink-0">
+                            {brandAd.promoCode}
+                          </span>
+                        </div>
+                        <h4 className="font-display text-sm font-extrabold text-[#0F4C5C] leading-snug line-clamp-2">
+                          {brandAd.headline}
+                        </h4>
+                        <p className="text-xs text-slate-600 leading-relaxed line-clamp-2">
+                          {brandAd.offerText}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="px-4 pb-3.5 pt-2 border-t border-orange-50">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          playHapticFeedback('tap');
+                          setSelectedBrandId((prev) =>
+                            prev === brandAd.brandId ? 'all' : brandAd.brandId
+                          );
+                          setVisibleCount(PAGE_SIZE);
+                        }}
+                        className={`w-full rounded-xl py-2 text-xs font-bold transition-all min-h-[38px] ${
+                          isBrandActive
+                            ? 'bg-[#FF5E1A] text-white'
+                            : 'bg-[#FFF5EA] border border-orange-200 text-[#0F4C5C] hover:bg-[#0F4C5C] hover:text-white hover:border-transparent'
+                        }`}
+                      >
+                        {isBrandActive ? 'عرض كل منتجات القسم' : 'عرض منتجات هذه الشركة'}
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Brands Directory stays above products only when browsing all */}
+        {!isFocusedAllergyMode && brandsDirectoryBlock}
+
+        {/* Medical Guidance, Packaging Check & Scanner Callout Banner */}
+        <div className="rounded-2xl border border-amber-300 bg-gradient-to-l from-amber-50 via-[#FFFDF7] to-[#F0FDFA] p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs font-bold text-amber-950">
+          <div className="space-y-1.5">
+            <div className="flex items-start sm:items-center gap-2">
+              <ShieldAlert className="w-4 h-4 text-[#FF5E1A] shrink-0 mt-0.5 sm:mt-0" />
+              <span>
+                النتيجة دي إرشاد بس، اقري العبوة واسألي دكتور · أي منتج مكتوب «خالي من المكسرات مثلاً» لازم تتأكدي من العبوة بنفسك.
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 text-[#0F4C5C]">
+              <span className="inline-flex items-center gap-1.5 font-extrabold">
+                <ScanBarcode className="w-4 h-4 text-[#059669] shrink-0" />
+                <span>لو مش متأكد من المنتج افحص بالاسكنر قبل الشراء أو الاستخدام.</span>
+              </span>
+              <span className="text-[11px] font-semibold text-slate-500 whitespace-nowrap">
+                آخر تحديث للبيانات: {PRODUCT_DATA_LAST_UPDATED}
+              </span>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              playHapticFeedback('tap');
+              onNavigate('scanner');
+            }}
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#0F4C5C] to-[#059669] px-4 py-2.5 text-xs font-bold text-white shadow-xs hover:-translate-y-0.5 active:scale-[0.97] transition-all min-h-[40px] whitespace-nowrap shrink-0 self-start lg:self-auto"
+          >
+            <ScanBarcode className="w-4 h-4" />
+            <span>افحص بالاسكنر الآن</span>
+          </button>
+        </div>
 
         {/* Product Grid */}
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="font-display text-lg font-extrabold text-[#0F4C5C]">
               {selectedCategory === 'all'
-                ? egyptianOnly
-                  ? 'المنتجات المصرية المحلية المتوفرة'
-                  : 'المنتجات الغذائية والطبية المصرية والمستوردة'
-                : `منتجات قسم: ${ALLERGY_CATEGORIES.find((c) => c.id === selectedCategory)?.label}`}
+                ? 'المنتجات الغذائية والطبية المصرية والمستوردة'
+                : selectedCategory === 'my_allergies'
+                  ? `المنتجات المخصصة لملف ${activeProfile.name} (${activeProfile.allergies.map(formatAllergyLabel).join(' · ')})`
+                  : `منتجات قسم: ${ALLERGY_CATEGORIES.find((c) => c.id === selectedCategory)?.label}`}
               <span className="mr-2 text-sm font-normal text-slate-500 tabular-nums">
-                (عرض {displayedProducts.length} من أصل {filteredProducts.length} صنف)
+                (عرض {displayedProducts.length} من أصل {filteredProducts.length} منتج)
               </span>
             </h3>
-            {(brandFilter !== 'all' || selectedCategory !== 'all' || safeMatchOnly || egyptianOnly) && (
+            {(selectedBrandId !== 'all' || selectedCategory !== 'all') && (
               <button
                 type="button"
                 onClick={() => {
                   playHapticFeedback('tap');
-                  setBrandFilter('all');
+                  setSelectedBrandId('all');
                   setSelectedCategory('all');
-                  setSafeMatchOnly(false);
-                  setEgyptianOnly(false);
                   setVisibleCount(PAGE_SIZE);
                 }}
                 className="text-xs font-bold text-[#FF5E1A] hover:underline"
               >
-                إلغاء جميع الفلاتر
+                عرض جميع المنتجات
               </button>
             )}
           </div>
@@ -782,15 +1065,13 @@ export function HomeView({
                 onClick={() => {
                   playHapticFeedback('tap');
                   setSearchQuery('');
-                  setBrandFilter('all');
+                  setSelectedBrandId('all');
                   setSelectedCategory('all');
-                  setSafeMatchOnly(false);
-                  setEgyptianOnly(false);
                   setVisibleCount(PAGE_SIZE);
                 }}
                 className="rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-5 py-2.5 text-xs font-bold text-white shadow-sm hover:from-[#E64D0D] hover:to-[#F57C00] active:scale-[0.97] transition-all"
               >
-                إعادة ضبط البحث
+                عرض جميع المنتجات
               </button>
             </div>
           ) : (
@@ -798,6 +1079,7 @@ export function HomeView({
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {displayedProducts.map((product, idx) => {
                 const safety = getProductSafety(product);
+                const updatedDate = product.lastUpdated || PRODUCT_DATA_LAST_UPDATED;
                 return (
                   <article
                     key={product.id}
@@ -848,6 +1130,21 @@ export function HomeView({
                         <p className="text-xs text-slate-600 leading-relaxed">
                           {product.benefits[0]}
                         </p>
+
+                        <div className="pt-1 flex items-center justify-between gap-2 text-[11px] text-slate-500 border-t border-orange-50">
+                          <span>تأكدي من العبوة بنفسك · آخر تحديث: {updatedDate}</span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              playHapticFeedback('tap');
+                              setReportProduct(product);
+                            }}
+                            className="inline-flex items-center gap-1 font-bold text-rose-700 hover:text-rose-900 hover:underline shrink-0"
+                          >
+                            <Flag className="w-3 h-3" />
+                            <span>بلّغ عن غلط</span>
+                          </button>
+                        </div>
                       </div>
                     </div>
 
@@ -895,7 +1192,7 @@ export function HomeView({
                     }}
                     className="rounded-xl border border-[#FF5E1A]/60 bg-gradient-to-l from-white to-[#FFF5EA] px-7 py-3 text-sm font-bold text-[#FF5E1A] hm-shadow-card hover:from-[#FF5E1A] hover:to-[#FF8A00] hover:text-white active:scale-[0.97] transition-all min-h-[44px]"
                   >
-                    عرض المزيد من الأصناف المصرية ({filteredProducts.length - displayedProducts.length} متبقي)
+                    عرض المزيد من الأصناف ({filteredProducts.length - displayedProducts.length} متبقي)
                   </button>
                 </div>
               )}
@@ -903,8 +1200,35 @@ export function HomeView({
           )}
         </div>
       </section>
+  );
 
-      {/* Section 6: Direct Hotline 15260 Strip */}
+  return (
+    <div className="space-y-10 pb-16">
+      {isFocusedAllergyMode ? (
+        <>
+          {profileStripSection}
+          {catalogSection}
+          {allergyCategoriesSection}
+          {promotionalSection}
+          {partnerAdsSection}
+          <section aria-label="دليل الشركات المعتمدة" className="space-y-4">
+            <h3 className="font-display text-xl font-extrabold text-[#0F4C5C]">
+              دليل الشركات المصرية والعالمية المعتمدة
+            </h3>
+            {brandsDirectoryBlock}
+          </section>
+        </>
+      ) : (
+        <>
+          {promotionalSection}
+          {profileStripSection}
+          {partnerAdsSection}
+          {allergyCategoriesSection}
+          {catalogSection}
+        </>
+      )}
+
+      {/* Direct Hotline 15260 Strip */}
       <section className="relative overflow-hidden rounded-3xl bg-gradient-to-l from-[#093D4A] via-[#0F6E7A] to-[#FF6A1A] text-white p-6 md:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 hm-shadow-hero">
         <div
           className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_10%_15%,rgba(255,204,102,0.28),transparent_45%),radial-gradient(circle_at_90%_85%,rgba(16,185,129,0.24),transparent_45%)]"
@@ -1090,37 +1414,71 @@ export function HomeView({
                   </div>
                 )}
 
-                <div className="border-t border-orange-100 pt-4 flex flex-wrap items-center justify-end gap-2.5">
+                <div className="rounded-2xl border border-amber-300 bg-amber-50/85 px-3.5 py-2.5 text-[11px] font-bold text-amber-950 leading-relaxed space-y-1">
+                  <p>
+                    النتيجة دي إرشاد بس، اقري العبوة واسألي دكتور · لازم تتأكدي من العبوة بنفسك قبل الاستخدام · آخر تحديث:{' '}
+                    <span className="text-[#0F4C5C]">{previewProduct.lastUpdated || PRODUCT_DATA_LAST_UPDATED}</span>
+                  </p>
+                  <p className="text-[#0F4C5C] flex items-center gap-1.5">
+                    <ScanBarcode className="w-3.5 h-3.5 text-[#059669] shrink-0" />
+                    <span>لو مش متأكد من المنتج افحص بالاسكنر فوراً للتأكد من المكونات والباركود.</span>
+                  </p>
+                </div>
+
+                <div className="border-t border-orange-100 pt-4 flex flex-wrap items-center justify-between gap-2.5">
                   <button
                     type="button"
                     onClick={() => {
                       playHapticFeedback('tap');
                       const target = previewProduct;
                       setPreviewProduct(null);
-                      onQuickScanProduct(target);
+                      setReportProduct(target);
                     }}
-                    className="rounded-xl border border-teal-200 bg-[#F0FDFA] px-4 py-2.5 text-xs font-bold text-[#0F4C5C] hover:border-teal-400 active:scale-[0.97] transition-all min-h-[42px] whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-bold text-rose-800 hover:bg-rose-600 hover:text-white transition-colors min-h-[42px] whitespace-nowrap"
                   >
-                    فحص المكونات
+                    <Flag className="w-3.5 h-3.5" />
+                    <span>بلّغ عن غلط</span>
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      playHapticFeedback('success');
-                      onAddToCart(previewProduct);
-                      setPreviewProduct(null);
-                    }}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-5 py-2.5 text-xs font-bold text-white shadow-[0_8px_18px_-6px_rgba(255,94,26,0.42)] hover:from-[#E64D0D] hover:to-[#F57C00] active:scale-[0.97] transition-all min-h-[42px] whitespace-nowrap"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>أضف للسلة</span>
-                  </button>
+
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playHapticFeedback('tap');
+                        const target = previewProduct;
+                        setPreviewProduct(null);
+                        onQuickScanProduct(target);
+                      }}
+                      className="rounded-xl border border-teal-200 bg-[#F0FDFA] px-4 py-2.5 text-xs font-bold text-[#0F4C5C] hover:border-teal-400 active:scale-[0.97] transition-all min-h-[42px] whitespace-nowrap"
+                    >
+                      فحص المكونات
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playHapticFeedback('success');
+                        onAddToCart(previewProduct);
+                        setPreviewProduct(null);
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-5 py-2.5 text-xs font-bold text-white shadow-[0_8px_18px_-6px_rgba(255,94,26,0.42)] hover:from-[#E64D0D] hover:to-[#F57C00] active:scale-[0.97] transition-all min-h-[42px] whitespace-nowrap"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>أضف للسلة</span>
+                    </button>
+                  </div>
                 </div>
               </div>
             </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
+
+      <ReportErrorModal
+        open={Boolean(reportProduct)}
+        itemName={reportProduct?.name || ''}
+        barcode={reportProduct?.barcode}
+        onClose={() => setReportProduct(null)}
+      />
     </div>
   );
 }
