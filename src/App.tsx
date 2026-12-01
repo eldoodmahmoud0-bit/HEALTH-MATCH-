@@ -764,12 +764,14 @@ export default function App() {
             {activeTab === 'home' && (
               <HomeView
                 activeProfile={activeProfile}
+                reviews={reviews}
                 refreshKey={promotionsRefreshKey}
                 focusAllergySignal={focusAllergySignal}
                 onNavigate={(tab) => setActiveTab(tab)}
                 onAddToCart={handleAddToCart}
                 onQuickScanProduct={handleQuickScanProduct}
                 onScanEmergencyCode={handleScanEmergencyCode}
+                onAddReview={handleAddReview}
               />
             )}
 
@@ -914,7 +916,7 @@ export default function App() {
       {/* Mobile Bottom Thumb Navigation (<= 64px height) */}
       <nav
         aria-label="التنقل السفلي للجوال"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-16 bg-white/95 backdrop-blur-md border-t border-orange-200/70 grid grid-cols-6 items-center shadow-[0_-8px_24px_-8px_rgba(255,94,26,0.16)]"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-16 bg-white/95 backdrop-blur-md border-t border-orange-200/70 grid grid-cols-6 items-center px-1 shadow-[0_-8px_24px_-8px_rgba(255,94,26,0.16)]"
       >
         {[
           { id: 'home' as const, label: 'الرئيسية', Icon: Home },
@@ -926,24 +928,38 @@ export default function App() {
         ].map(({ id, label, Icon }) => {
           const active = activeTab === id;
           return (
-            <button
+            <motion.button
               key={id}
               type="button"
+              whileTap={{ scale: 1.1, y: -2 }}
+              transition={{ type: 'spring', stiffness: 520, damping: 24 }}
               onClick={() => {
                 playHapticFeedback('tap');
                 setActiveTab(id);
               }}
-              className={`relative flex flex-col items-center justify-center min-h-[48px] transition-colors active:scale-[0.94] ${
-                active ? 'text-[#FF5E1A]' : 'text-slate-500'
+              aria-current={active ? 'page' : undefined}
+              className={`group relative flex flex-col items-center justify-center min-h-[48px] mx-0.5 rounded-xl select-none transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-[#FF5E1A] active:bg-[#FFEAD2]/90 active:text-[#FF5E1A] ${
+                active
+                  ? 'text-[#FF5E1A]'
+                  : 'text-slate-500 hover:text-[#0F4C5C] hover:bg-orange-50/60'
               }`}
             >
+              {active && (
+                <motion.span
+                  layoutId="mobile-bottom-nav-active-bg"
+                  transition={{ type: 'spring', stiffness: 460, damping: 32 }}
+                  className="pointer-events-none absolute inset-0.5 rounded-xl bg-gradient-to-b from-[#FFF2E2] to-[#FFF9F2] border border-orange-200/70"
+                />
+              )}
               <Icon
-                className={`w-5 h-5 transition-transform duration-200 ${
+                className={`relative z-10 w-5 h-5 transition-all duration-200 group-active:scale-115 group-active:text-[#FF5E1A] ${
                   active ? '-translate-y-0.5 scale-110' : ''
                 }`}
               />
-              <span className="text-[10px] font-bold mt-0.5">{label}</span>
-            </button>
+              <span className="relative z-10 text-[10px] font-bold mt-0.5 transition-colors duration-150">
+                {label}
+              </span>
+            </motion.button>
           );
         })}
       </nav>

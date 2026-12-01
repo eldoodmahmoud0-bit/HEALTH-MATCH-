@@ -13,6 +13,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   Square,
+  Star,
   Truck,
   UserCheck,
   Volume2,
@@ -32,6 +33,7 @@ import {
 import type {
   AllergyKey,
   AppTab,
+  CommunityReview,
   FamilyProfile,
   Product,
 } from '../types/healthMatch';
@@ -43,18 +45,21 @@ import {
 import { playHapticFeedback } from '../utils/haptics';
 import { buildNonRepeatingMediaMap } from '../utils/productVisuals';
 import { EmergencyAllergyCard } from './EmergencyAllergyCard';
+import { ProductReviewModal } from './ProductReviewModal';
 import { ProductStudioImage } from './ProductStudioImage';
 import { PromotionalBanner } from './PromotionalBanner';
 import { ReportErrorModal } from './ReportErrorModal';
 
 interface HomeViewProps {
   activeProfile: FamilyProfile;
+  reviews?: CommunityReview[];
   refreshKey?: number;
   focusAllergySignal?: number;
   onNavigate: (tab: AppTab) => void;
   onAddToCart: (product: Product) => void;
   onQuickScanProduct: (product: Product) => void;
   onScanEmergencyCode?: (barcode: string) => void;
+  onAddReview?: (review: CommunityReview) => void;
 }
 
 function CategoryArtwork({ categoryId }: { categoryId: AllergyKey }) {
@@ -93,12 +98,14 @@ const PAGE_SIZE = 24;
 
 export function HomeView({
   activeProfile,
+  reviews = [],
   refreshKey = 0,
   focusAllergySignal = 0,
   onNavigate,
   onAddToCart,
   onQuickScanProduct,
   onScanEmergencyCode,
+  onAddReview,
 }: HomeViewProps) {
   const [selectedCategory, setSelectedCategory] = useState<AllergyKey | 'my_allergies' | 'all'>(() =>
     activeProfile.allergies.length === 1
@@ -113,6 +120,7 @@ export function HomeView({
   const [emergencyModalOpen, setEmergencyModalOpen] = useState(false);
   const [previewProduct, setPreviewProduct] = useState<Product | null>(null);
   const [reportProduct, setReportProduct] = useState<Product | null>(null);
+  const [reviewProduct, setReviewProduct] = useState<Product | null>(null);
   const catalogSectionRef = useRef<HTMLElement | null>(null);
   const adsSectionRef = useRef<HTMLElement | null>(null);
   const voiceState = useAdVoicePlayer();
@@ -1080,6 +1088,17 @@ export function HomeView({
                 {displayedProducts.map((product, idx) => {
                 const safety = getProductSafety(product);
                 const updatedDate = product.lastUpdated || PRODUCT_DATA_LAST_UPDATED;
+                const matchedReviews = reviews.filter(
+                  (r) =>
+                    r.productName.trim().toLowerCase() === product.name.trim().toLowerCase() ||
+                    r.productName.includes(product.name)
+                );
+                const avgRating =
+                  matchedReviews.length > 0
+                    ? (
+                        matchedReviews.reduce((sum, r) => sum + r.rating, 0) / matchedReviews.length
+                      ).toFixed(1)
+                    : null;
                 return (
                   <article
                     key={product.id}
@@ -1131,19 +1150,38 @@ export function HomeView({
                           {product.benefits[0]}
                         </p>
 
-                        <div className="pt-1 flex items-center justify-between gap-2 text-[11px] text-slate-500 border-t border-orange-50">
-                          <span>تأكدي من العبوة بنفسك · آخر تحديث: {updatedDate}</span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              playHapticFeedback('tap');
-                              setReportProduct(product);
-                            }}
-                            className="inline-flex items-center gap-1 font-bold text-rose-700 hover:text-rose-900 hover:underline shrink-0"
-                          >
-                            <Flag className="w-3 h-3" />
-                            <span>بلّغ عن غلط</span>
-                          </button>
+                        <div className="pt-1 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 border-t border-orange-50">
+                          <span>تأكدي من العبوة بنفسك · {updatedDate}</span>
+                          <div className="flex items-center gap-2.5 shrink-0">
+                            {onAddReview && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  playHapticFeedback('tap');
+                                  setReviewProduct(product);
+                                }}
+                                className="inline-flex items-center gap-1 font-bold text-[#0F4C5C] hover:text-[#FF5E1A] transition-colors active:scale-[0.96]"
+                              >
+                                <Star className="w-3 h-3 text-[#FF8A00] fill-[#FF8A00]" />
+                                <span className="tabular-nums">
+                                  {avgRating
+                                    ? `${avgRating} (${matchedReviews.length}) · قيّم`
+                                    : 'قيّم المنتج'}
+                                </span>
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                playHapticFeedback('tap');
+                                setReportProduct(product);
+                              }}
+                              className="inline-flex items-center gap-1 font-bold text-rose-700 hover:text-rose-900 hover:underline shrink-0"
+                            >
+                              <Flag className="w-3 h-3" />
+                              <span>بلّغ عن غلط</span>
+                            </button>
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -1426,19 +1464,36 @@ export function HomeView({
                 </div>
 
                 <div className="border-t border-orange-100 pt-4 flex flex-wrap items-center justify-between gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      playHapticFeedback('tap');
-                      const target = previewProduct;
-                      setPreviewProduct(null);
-                      setReportProduct(target);
-                    }}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-bold text-rose-800 hover:bg-rose-600 hover:text-white transition-colors min-h-[42px] whitespace-nowrap"
-                  >
-                    <Flag className="w-3.5 h-3.5" />
-                    <span>بلّغ عن غلط</span>
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {onAddReview && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          playHapticFeedback('tap');
+                          const target = previewProduct;
+                          setPreviewProduct(null);
+                          setReviewProduct(target);
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs font-bold text-[#0F4C5C] hover:border-[#FF5E1A] hover:bg-[#FFF5EA] active:scale-[0.97] transition-all min-h-[42px] whitespace-nowrap"
+                      >
+                        <Star className="w-3.5 h-3.5 text-[#FF8A00] fill-[#FF8A00]" />
+                        <span>أضف تقييم</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playHapticFeedback('tap');
+                        const target = previewProduct;
+                        setPreviewProduct(null);
+                        setReportProduct(target);
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-bold text-rose-800 hover:bg-rose-600 hover:text-white transition-colors min-h-[42px] whitespace-nowrap"
+                    >
+                      <Flag className="w-3.5 h-3.5" />
+                      <span>بلّغ عن غلط</span>
+                    </button>
+                  </div>
 
                   <div className="flex flex-wrap items-center gap-2.5">
                     <button
@@ -1479,6 +1534,17 @@ export function HomeView({
         barcode={reportProduct?.barcode}
         onClose={() => setReportProduct(null)}
       />
+
+      {onAddReview && (
+        <ProductReviewModal
+          open={Boolean(reviewProduct)}
+          product={reviewProduct}
+          activeProfile={activeProfile}
+          existingReviews={reviews}
+          onClose={() => setReviewProduct(null)}
+          onSubmitReview={onAddReview}
+        />
+      )}
     </div>
   );
 }
