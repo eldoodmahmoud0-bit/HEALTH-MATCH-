@@ -2,6 +2,7 @@ import 'dotenv/config';
 import express from 'express';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import http from 'node:http';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -75,6 +76,7 @@ const PUSH_SUBS_FILE = path.resolve(DATA_DIR, 'push-subscriptions.json');
 const NOTIFICATIONS_FILE = path.resolve(DATA_DIR, 'notifications.json');
 const REGISTRATIONS_FILE = path.resolve(DATA_DIR, 'registrations.json');
 const ORDERS_FILE = path.resolve(DATA_DIR, 'orders.json');
+const SCAN_HISTORY_FILE = path.resolve(DATA_DIR, 'scan-history.json');
 const AD_AUDIO_DIR = path.resolve(DATA_DIR, 'ad-audio');
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 
@@ -1835,6 +1837,99 @@ app.post('/api/orders', (req, res) => {
   res.status(201).json({ ok: true, order });
 });
 
+interface StoredScanRecord {
+  id: string;
+  scannedAt: string;
+  mode: string;
+  barcode?: string;
+  profileId: string;
+  profileName: string;
+  allergiesSnapshot: string[];
+  productName: string;
+  brand: string;
+  alertLevel: string;
+  alertHeadline: string;
+  syncedAt: string;
+}
+
+function readScanHistoryStore(): StoredScanRecord[] {
+  try {
+    ensureDataDir();
+    assertInsideDataDir(SCAN_HISTORY_FILE);
+    if (!fs.existsSync(SCAN_HISTORY_FILE)) return [];
+    const parsed = JSON.parse(fs.readFileSync(SCAN_HISTORY_FILE, 'utf8'));
+    return Array.isArray(parsed) ? (parsed as StoredScanRecord[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeScanHistoryStore(items: StoredScanRecord[]) {
+  ensureDataDir();
+  assertInsideDataDir(SCAN_HISTORY_FILE);
+  fs.writeFileSync(SCAN_HISTORY_FILE, JSON.stringify(items.slice(0, 1000), null, 2), 'utf8');
+}
+
+app.post('/api/scans/sync', (req, res) => {
+  const body = (req.body || {}) as Record<string, unknown>;
+  const id =
+    typeof body.id === 'string' && body.id.trim()
+      ? body.id.trim().slice(0, 80)
+      : `scan-${crypto.randomUUID().slice(0, 10)}`;
+  const resultObj =
+    body.result && typeof body.result === 'object'
+      ? (body.result as Record<string, unknown>)
+      : {};
+  const productName =
+    typeof resultObj.productName === 'string' && resultObj.productName.trim()
+      ? resultObj.productName.trim().slice(0, 160)
+      : 'منتج مفحوص';
+
+  const record: StoredScanRecord = {
+    id,
+    scannedAt:
+      typeof body.scannedAt === 'string' && body.scannedAt.trim()
+        ? body.scannedAt.trim().slice(0, 50)
+        : new Date().toISOString(),
+    mode: typeof body.mode === 'string' ? body.mode.slice(0, 20) : 'barcode',
+    barcode:
+      typeof body.barcode === 'string' && body.barcode.trim()
+        ? body.barcode.trim().slice(0, 60)
+        : undefined,
+    profileId:
+      typeof body.profileId === 'string' && body.profileId.trim()
+        ? body.profileId.trim().slice(0, 80)
+        : 'prof-primary',
+    profileName:
+      typeof body.profileName === 'string' && body.profileName.trim()
+        ? body.profileName.trim().slice(0, 120)
+        : 'عضو HEALTH MATCH',
+    allergiesSnapshot: Array.isArray(body.allergiesSnapshot)
+      ? body.allergiesSnapshot.filter(
+          (a): a is string => typeof a === 'string' && VALID_ALLERGY_KEYS.has(a)
+        )
+      : [],
+    productName,
+    brand:
+      typeof resultObj.brand === 'string' && resultObj.brand.trim()
+        ? resultObj.brand.trim().slice(0, 120)
+        : 'HEALTH MATCH',
+    alertLevel:
+      resultObj.alertLevel === 'red' || resultObj.alertLevel === 'orange'
+        ? resultObj.alertLevel
+        : 'safe',
+    alertHeadline:
+      typeof resultObj.alertHeadline === 'string'
+        ? resultObj.alertHeadline.slice(0, 240)
+        : '',
+    syncedAt: new Date().toISOString(),
+  };
+
+  const existing = readScanHistoryStore();
+  writeScanHistoryStore([record, ...existing.filter((item) => item.id !== id)]);
+  res.status(201).json({ ok: true, scan: record });
+});
+
 app.get('/api/admin/overview', requireAdmin, (_req, res) => {
   const registrations = readRegistrationsStore();
   const orders = readOrdersStore();
@@ -1897,10 +1992,17 @@ app.delete('/api/admin/registrations/:id', requireAdmin, (req, res) => {
 });
 
 async function startServer() {
+  const httpServer = http.createServer(app);
+
   if (isDev) {
     const { createServer: createViteServer } = await import('vite');
+    const hmrDisabled = process.env.DISABLE_HMR === 'true';
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        hmr: hmrDisabled ? false : { server: httpServer },
+        ws: { server: httpServer },
+      },
       appType: 'spa',
     });
     app.use(vite.middlewares);
@@ -1912,7 +2014,7 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`HEALTH MATCH server listening on http://localhost:${PORT}`);
   });
 }

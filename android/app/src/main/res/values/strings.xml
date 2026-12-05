@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">HEALTH MATCH</string>
+    <string name="title_activity_main">HEALTH MATCH</string>
+    <string name="package_name">com.healthmatch.app</string>
+    <string name="custom_url_scheme">com.healthmatch.app</string>
+    <string name="camera_permission_reason">يحتاج تطبيق HEALTH MATCH إلى استخدام الكاميرا لمسح الباركود وتصوير قائمة مكونات المنتجات للكشف الفوري عن مسببات الحساسية.</string>
+</resources>

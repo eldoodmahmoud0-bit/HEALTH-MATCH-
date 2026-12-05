@@ -30,6 +30,10 @@ import {
   computeLoyaltyBarcode,
   findLoyaltyProfileByCode,
 } from '../utils/loyaltyBarcode';
+import {
+  runLocalOfflineScan,
+  type ScanHistoryEntry,
+} from '../utils/offlineSync';
 import { ProductStudioImage } from './ProductStudioImage';
 import { ReportErrorModal } from './ReportErrorModal';
 
@@ -43,6 +47,9 @@ interface ScannerViewProps {
   onClearInitialBarcode?: () => void;
   onPointsEarned: (points: number, reason: string) => void;
   onAddToCart: (product: Product) => void;
+  scanHistory?: ScanHistoryEntry[];
+  onRecordScanHistory?: (entry: ScanHistoryEntry) => void;
+  onClearScanHistory?: () => void;
 }
 
 type ScanMode = 'barcode' | 'ocr';
@@ -57,6 +64,9 @@ export function ScannerView({
   onClearInitialBarcode,
   onPointsEarned,
   onAddToCart,
+  scanHistory = [],
+  onRecordScanHistory,
+  onClearScanHistory,
 }: ScannerViewProps) {
   const [mode, setMode] = useState<ScanMode>('ocr');
   const [barcodeInput, setBarcodeInput] = useState('');
@@ -413,6 +423,34 @@ export function ScannerView({
     reader.readAsDataURL(file);
   };
 
+  const finalizeScanResult = (
+    normalized: ScanResult,
+    scanMode: 'barcode' | 'ocr' | 'text',
+    barcodeValue?: string,
+    offlineGenerated?: boolean
+  ) => {
+    setResult(normalized);
+    playHapticFeedback(normalized.alertLevel === 'safe' ? 'success' : 'alert');
+    onPointsEarned(15, `فحص منتج: ${normalized.productName}`);
+
+    onRecordScanHistory?.({
+      id: `scan-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      scannedAt: new Date().toISOString(),
+      mode: scanMode,
+      barcode: barcodeValue,
+      profileId: activeProfile.id,
+      profileName: activeProfile.name,
+      allergiesSnapshot: [...activeProfile.allergies],
+      result: normalized,
+      synced: false,
+      offlineGenerated,
+    });
+
+    window.setTimeout(() => {
+      resultSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }, 120);
+  };
+
   const runScan = async (payload: {
     mode: ScanMode | 'text';
     imageBase64?: string;
@@ -427,6 +465,31 @@ export function ScannerView({
   }) => {
     setLoading(true);
     setError(null);
+
+    const canRunOfflineLocally =
+      !payload.imageBase64 ||
+      Boolean(payload.ingredientsText || payload.productHint || payload.barcode);
+
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      if (canRunOfflineLocally) {
+        const offlineResult = runLocalOfflineScan({
+          barcode: payload.barcode,
+          ingredientsText: payload.ingredientsText,
+          productHint: payload.productHint,
+          profile: activeProfile,
+        });
+        finalizeScanResult(offlineResult, payload.mode, payload.barcode, true);
+        setLoading(false);
+        return;
+      }
+      setLoading(false);
+      playHapticFeedback('alert');
+      setError(
+        'أنت في وضع عدم الاتصال الآن — يمكنك فحص الباركود أو لصق نص المكونات للتحليل الفوري محلياً بدون إنترنت.'
+      );
+      return;
+    }
+
     try {
       const res = await fetch('/api/scan', {
         method: 'POST',
@@ -471,15 +534,20 @@ export function ScannerView({
         externalImageUrl: typeof data.externalImageUrl === 'string' ? data.externalImageUrl : undefined,
         externalSource: typeof data.externalSource === 'string' ? data.externalSource : undefined,
       };
-      setResult(normalized);
-      playHapticFeedback(normalized.alertLevel === 'safe' ? 'success' : 'alert');
-      onPointsEarned(15, `فحص منتج: ${normalized.productName}`);
-      window.setTimeout(() => {
-        resultSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      }, 120);
+      finalizeScanResult(normalized, payload.mode, payload.barcode, false);
     } catch (err) {
-      playHapticFeedback('alert');
-      setError(err instanceof Error ? err.message : 'تعذر فحص المنتج في الوقت الحالي.');
+      if (canRunOfflineLocally) {
+        const offlineResult = runLocalOfflineScan({
+          barcode: payload.barcode,
+          ingredientsText: payload.ingredientsText,
+          productHint: payload.productHint,
+          profile: activeProfile,
+        });
+        finalizeScanResult(offlineResult, payload.mode, payload.barcode, true);
+      } else {
+        playHapticFeedback('alert');
+        setError(err instanceof Error ? err.message : 'تعذر فحص المنتج في الوقت الحالي.');
+      }
     } finally {
       setLoading(false);
     }
@@ -1091,6 +1159,84 @@ export function ScannerView({
           </div>
         </div>
       </div>
+
+      {scanHistory.length > 0 && (
+        <section className="rounded-3xl border border-orange-200/80 bg-white p-6 space-y-4 hm-shadow-card">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-orange-100 pb-3">
+            <div>
+              <h2 className="font-display text-lg font-extrabold text-[#0F4C5C]">
+                سجل الفحوصات المحفوظة ({scanHistory.length})
+              </h2>
+              <p className="text-xs text-slate-500">
+                محفوظ محلياً على جهازك ليعمل حتى دون اتصال بالإنترنت، وتتم مزامنته تلقائياً عند عودة الشبكة.
+              </p>
+            </div>
+            {onClearScanHistory && (
+              <button
+                type="button"
+                onClick={() => {
+                  playHapticFeedback('tap');
+                  onClearScanHistory();
+                }}
+                className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-600 hover:border-rose-300 hover:text-rose-700 transition-colors"
+              >
+                مسح السجل
+              </button>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            {scanHistory.slice(0, 9).map((entry) => {
+              const badgeColor =
+                entry.result.alertLevel === 'red'
+                  ? 'border-red-200 bg-red-50/70 text-red-900'
+                  : entry.result.alertLevel === 'orange'
+                    ? 'border-amber-200 bg-amber-50/70 text-amber-950'
+                    : 'border-emerald-200 bg-emerald-50/70 text-emerald-950';
+
+              return (
+                <button
+                  key={entry.id}
+                  type="button"
+                  onClick={() => {
+                    playHapticFeedback('tap');
+                    setError(null);
+                    setResult(entry.result);
+                    if (entry.barcode) setBarcodeInput(entry.barcode);
+                    resultSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                  }}
+                  className={`text-right rounded-2xl border p-3.5 transition-all hover:-translate-y-0.5 ${badgeColor}`}
+                >
+                  <div className="flex items-center justify-between gap-2 text-[11px] font-bold">
+                    <span>
+                      {entry.result.alertLevel === 'red'
+                        ? 'تنبيه أحمر'
+                        : entry.result.alertLevel === 'orange'
+                          ? 'تنبيه برتقالي'
+                          : 'آمن ومطابق'}
+                    </span>
+                    <span
+                      className={`rounded-md px-2 py-0.5 text-[10px] ${
+                        entry.synced
+                          ? 'bg-emerald-600/15 text-emerald-900'
+                          : 'bg-amber-500/20 text-amber-950'
+                      }`}
+                    >
+                      {entry.synced ? 'متزامن' : 'محفوظ أوفلاين'}
+                    </span>
+                  </div>
+                  <div className="font-display text-sm font-extrabold text-[#0F4C5C] mt-1 truncate">
+                    {entry.result.productName}
+                  </div>
+                  <div className="text-[11px] opacity-80 truncate mt-0.5">
+                    {entry.result.brand} · ملف {entry.profileName}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       <ReportErrorModal
         open={Boolean(reportTarget)}

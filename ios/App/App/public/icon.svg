@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="hmBg" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#137868" />
+      <stop offset="100%" stop-color="#0F4C5C" />
+    </linearGradient>
+    <linearGradient id="hmAccent" x1="160" y1="120" x2="360" y2="380" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF8A00" />
+      <stop offset="100%" stop-color="#FF5E1A" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#hmBg)" />
+  <path
+    d="M256 76L398 134V248C398 339 336 410 256 438C176 410 114 339 114 248V134L256 76Z"
+    fill="#FFFFFF"
+    fill-opacity="0.14"
+    stroke="#FFFFFF"
+    stroke-width="18"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M234 176H278V234H336V278H278V336H234V278H176V234H234V176Z"
+    fill="#FFFFFF"
+  />
+  <circle cx="352" cy="162" r="34" fill="url(#hmAccent)" stroke="#FFFFFF" stroke-width="10" />
+</svg>

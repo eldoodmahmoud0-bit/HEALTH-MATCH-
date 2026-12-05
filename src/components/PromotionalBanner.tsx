@@ -82,6 +82,23 @@ export function PromotionalBanner({
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
+    const PROMO_CACHE_KEY = 'health_match_promotions_cache_v1';
+
+    const readCachedPromotions = (): SeasonalBannerSlide[] | null => {
+      try {
+        const raw = window.localStorage.getItem(PROMO_CACHE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw) as SeasonalBannerSlide[];
+        return Array.isArray(parsed) && parsed.length > 0 ? parsed : null;
+      } catch {
+        return null;
+      }
+    };
+
+    const cached = readCachedPromotions();
+    if (cached) {
+      setSlides(cached);
+    }
 
     const loadPromotions = async () => {
       try {
@@ -89,14 +106,24 @@ export function PromotionalBanner({
           signal: controller.signal,
         });
         if (!res.ok) throw new Error('Failed to load promotions');
-        const data = (await res.json()) as { promotions?: SeasonalBannerSlide[] };
+        const data = (await res.json()) as {
+          promotions?: SeasonalBannerSlide[];
+          offline?: boolean;
+        };
         if (active && Array.isArray(data.promotions) && data.promotions.length > 0) {
           setSlides(data.promotions);
           setActiveIdx(0);
+          try {
+            window.localStorage.setItem(PROMO_CACHE_KEY, JSON.stringify(data.promotions));
+          } catch {
+            // Ignore storage quota errors
+          }
+        } else if (active && data.offline) {
+          setSlides(cached || fallbackSlides);
         }
       } catch (err) {
         if (active && (err as Error).name !== 'AbortError') {
-          setSlides(fallbackSlides);
+          setSlides(readCachedPromotions() || fallbackSlides);
         }
       } finally {
         if (active) setLoading(false);

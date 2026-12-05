@@ -29,6 +29,7 @@ import { computeEmergencyBarcode, encodeEan13Modules } from '../utils/emergencyB
 import { playHapticFeedback } from '../utils/haptics';
 import { computeLoyaltyBarcode } from '../utils/loyaltyBarcode';
 import { HealthMatchLogo } from './Logo';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface OnboardingViewProps {
   initialProfile: FamilyProfile;
@@ -142,6 +143,7 @@ export function OnboardingView({ initialProfile, onComplete, onSkip, onOpenAdmin
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+            <PWAInstallButton compact />
             <a
               href="tel:15260"
               className="hidden md:inline-flex items-center gap-1.5 text-xs font-mono font-bold text-[#FF5E1A] hover:underline"

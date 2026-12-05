@@ -25,6 +25,7 @@ import { HealthMatchLogo } from './components/Logo';
 import { LoyaltyPointsTabView } from './components/LoyaltyPointsTabView';
 import { OnboardingView } from './components/OnboardingView';
 import { ProfileView } from './components/ProfileView';
+import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButton';
 import { ScannerView } from './components/ScannerView';
 import { WellnessHubView } from './components/WellnessHubView';
 import { BRANCH_SEEDS, INITIAL_REVIEWS } from './data/catalog';
@@ -42,6 +43,15 @@ import { toggleAdVoicePlayback } from './utils/adVoicePlayer';
 import { computeEmergencyBarcode } from './utils/emergencyBarcode';
 import { playHapticFeedback, setHapticSoundEnabled } from './utils/haptics';
 import { computeLoyaltyBarcode } from './utils/loyaltyBarcode';
+import {
+  ensureLocalCatalogSeed,
+  enqueueOfflineSync,
+  flushOfflineSyncQueue,
+  loadScanHistory,
+  OFFLINE_STORAGE_KEYS,
+  saveScanHistoryList,
+  type ScanHistoryEntry,
+} from './utils/offlineSync';
 import {
   getCurrentPushSubscriptionStatus,
   registerNotificationServiceWorker,
@@ -135,6 +145,10 @@ export default function App() {
   const [deliveryOrders, setDeliveryOrders] = useState<DeliveryOrder[]>(() =>
     readStorage(STORAGE_KEYS.deliveryOrders, [])
   );
+  const [scanHistory, setScanHistory] = useState<ScanHistoryEntry[]>(() => {
+    ensureLocalCatalogSeed();
+    return loadScanHistory();
+  });
 
   const [cart, setCart] = useState<CartItem[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
@@ -215,19 +229,57 @@ export default function App() {
       if (event.data && event.data.type === 'HM_PUSH_NOTIFICATION_CLICK') {
         setActiveTab('home');
       }
+      if (event.data && event.data.type === 'HM_SYNC_NOW') {
+        void runAutoSync(true);
+      }
     };
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.addEventListener('message', onSwMessage);
     }
 
+    const runAutoSync = async (notifyUser: boolean) => {
+      const outcome = await flushOfflineSyncQueue();
+      if (outcome.syncedScanIds.length > 0) {
+        setScanHistory((prev) =>
+          prev.map((entry) =>
+            outcome.syncedScanIds.includes(entry.id) ? { ...entry, synced: true } : entry
+          )
+        );
+      }
+      if (notifyUser && outcome.syncedCount > 0) {
+        setPromotionsRefreshKey((k) => k + 1);
+        showToast('تمت مزامنة تفضيلات الحساسية وسجل الفحوصات تلقائياً بعد عودة الإنترنت');
+      }
+    };
+
+    const handleOnlineReconnect = () => {
+      void runAutoSync(true);
+      fetch('/api/notifications')
+        .then((res) => res.json())
+        .then((data: { notifications?: PushOfferNotification[] }) => {
+          if (active && Array.isArray(data.notifications)) {
+            setNotifications(data.notifications);
+          }
+        })
+        .catch(() => {
+          // Ignore transient errors
+        });
+    };
+
+    window.addEventListener('online', handleOnlineReconnect);
+    if (navigator.onLine) {
+      void runAutoSync(false);
+    }
+
     return () => {
       active = false;
       eventSource.close();
+      window.removeEventListener('online', handleOnlineReconnect);
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.removeEventListener('message', onSwMessage);
       }
     };
-  }, []);
+  }, [showToast]);
 
   const handleEnablePush = useCallback(async () => {
     const res = await subscribeToOfferPushNotifications();
@@ -313,29 +365,123 @@ export default function App() {
   const syncRegistrationToServer = useCallback((profile: FamilyProfile, points: number) => {
     const loyalty = computeLoyaltyBarcode(profile);
     const emergency = computeEmergencyBarcode(profile);
+    const payload = {
+      ...profile,
+      loyaltyId: loyalty.loyaltyId,
+      medicalId: emergency.medicalId,
+      points,
+    };
+
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      enqueueOfflineSync({
+        id: `reg-${profile.id}`,
+        type: 'registration',
+        endpoint: '/api/registrations',
+        payload,
+        createdAt: new Date().toISOString(),
+      });
+      return;
+    }
+
     void fetch('/api/registrations', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        ...profile,
-        loyaltyId: loyalty.loyaltyId,
-        medicalId: emergency.medicalId,
-        points,
-      }),
-    }).catch(() => {
-      // Non-blocking sync; local state always stays intact
-    });
+      body: JSON.stringify(payload),
+    })
+      .then((res) => {
+        if (!res.ok) throw new Error('Sync failed');
+      })
+      .catch(() => {
+        enqueueOfflineSync({
+          id: `reg-${profile.id}`,
+          type: 'registration',
+          endpoint: '/api/registrations',
+          payload,
+          createdAt: new Date().toISOString(),
+        });
+      });
   }, []);
 
   const syncOrderToServer = useCallback((order: DeliveryOrder) => {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      enqueueOfflineSync({
+        id: `ord-${order.id}`,
+        type: 'order',
+        endpoint: '/api/orders',
+        payload: order,
+        createdAt: new Date().toISOString(),
+      });
+      return;
+    }
+
     void fetch('/api/orders', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(order),
-    }).catch(() => {
-      // Non-blocking sync
-    });
+    })
+      .then((res) => {
+        if (!res.ok) throw new Error('Order sync failed');
+      })
+      .catch(() => {
+        enqueueOfflineSync({
+          id: `ord-${order.id}`,
+          type: 'order',
+          endpoint: '/api/orders',
+          payload: order,
+          createdAt: new Date().toISOString(),
+        });
+      });
   }, []);
+
+  const handleRecordScanHistory = useCallback((entry: ScanHistoryEntry) => {
+    setScanHistory((prev) => {
+      const next = [entry, ...prev.filter((item) => item.id !== entry.id)].slice(0, 60);
+      saveScanHistoryList(next);
+      return next;
+    });
+
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      enqueueOfflineSync({
+        id: entry.id,
+        type: 'scan',
+        endpoint: '/api/scans/sync',
+        payload: entry,
+        createdAt: entry.scannedAt,
+      });
+      return;
+    }
+
+    void fetch('/api/scans/sync', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(entry),
+    })
+      .then((res) => {
+        if (!res.ok) throw new Error('Scan sync failed');
+        setScanHistory((prev) => {
+          const updated = prev.map((item) =>
+            item.id === entry.id ? { ...item, synced: true } : item
+          );
+          saveScanHistoryList(updated);
+          return updated;
+        });
+      })
+      .catch(() => {
+        enqueueOfflineSync({
+          id: entry.id,
+          type: 'scan',
+          endpoint: '/api/scans/sync',
+          payload: entry,
+          createdAt: entry.scannedAt,
+        });
+      });
+  }, []);
+
+  const handleClearScanHistory = useCallback(() => {
+    setScanHistory([]);
+    saveScanHistoryList([]);
+    showToast('تم مسح سجل الفحوصات المحفوظ محلياً');
+  }, [showToast]);
 
   // Sync URL hash for direct #admin Owner Portal links
   useEffect(() => {
@@ -543,6 +689,7 @@ export default function App() {
   const handleClearAllLocalData = useCallback(() => {
     try {
       Object.values(STORAGE_KEYS).forEach((k) => window.localStorage.removeItem(k));
+      Object.values(OFFLINE_STORAGE_KEYS).forEach((k) => window.localStorage.removeItem(k));
       window.localStorage.removeItem('health_match_points_v2');
       window.localStorage.removeItem('health_match_points_history_v2');
       for (let i = window.localStorage.length - 1; i >= 0; i--) {
@@ -560,6 +707,7 @@ export default function App() {
     setPointsHistory([]);
     setReviews(INITIAL_REVIEWS);
     setDeliveryOrders([]);
+    setScanHistory([]);
     setCart([]);
     setActiveReward(null);
     setOnboardingComplete(false);
@@ -614,25 +762,29 @@ export default function App() {
             onUpdateLocalOrderStage={handleSetOrderStage}
           />
         </main>
+        <OfflineIndicator />
       </div>
     );
   }
 
   if (!onboardingComplete) {
     return (
-      <OnboardingView
-        initialProfile={activeProfile}
-        onComplete={(updatedProfile) => {
-          handleSaveProfile(updatedProfile, true);
-          setActiveTab('home');
-          setFocusAllergySignal((s) => s + 1);
-        }}
-        onSkip={() => {
-          setOnboardingComplete(true);
-          setActiveTab('home');
-        }}
-        onOpenAdmin={() => setActiveTab('admin')}
-      />
+      <>
+        <OnboardingView
+          initialProfile={activeProfile}
+          onComplete={(updatedProfile) => {
+            handleSaveProfile(updatedProfile, true);
+            setActiveTab('home');
+            setFocusAllergySignal((s) => s + 1);
+          }}
+          onSkip={() => {
+            setOnboardingComplete(true);
+            setActiveTab('home');
+          }}
+          onOpenAdmin={() => setActiveTab('admin')}
+        />
+        <OfflineIndicator />
+      </>
     );
   }
 
@@ -715,8 +867,9 @@ export default function App() {
             })}
           </nav>
 
-          {/* Zone 3: Owner Management + Primary Delivery Action */}
-          <div className="shrink-0 flex items-center gap-2">
+          {/* Zone 3: PWA Install + Owner Management + Primary Delivery Action */}
+          <div className="shrink-0 flex items-center gap-1.5 sm:gap-2">
+            <PWAInstallButton compact />
             <button
               type="button"
               onClick={() => {
@@ -786,6 +939,9 @@ export default function App() {
                 onClearInitialBarcode={() => setEmergencyBarcodeToScan(null)}
                 onPointsEarned={handlePointsEarned}
                 onAddToCart={handleAddToCart}
+                scanHistory={scanHistory}
+                onRecordScanHistory={handleRecordScanHistory}
+                onClearScanHistory={handleClearScanHistory}
               />
             )}
 
@@ -1181,6 +1337,8 @@ export default function App() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <OfflineIndicator />
     </div>
   );
 }

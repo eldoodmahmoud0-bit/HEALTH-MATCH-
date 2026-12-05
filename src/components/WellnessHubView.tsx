@@ -107,7 +107,34 @@ export function WellnessHubView({
     setChatLoading(true);
     setChatError(null);
 
+    const buildOfflineReply = () => {
+      const allergies = activeProfile.allergies || [];
+      const tips: string[] = [];
+      if (allergies.includes('lactose') || prompt.includes('لاكتوز') || prompt.includes('حليب')) {
+        tips.push('• بدائل اللاكتوز المتاحة محلياً: حليب المراعي الخالي من اللاكتوز، لبنيتا خالي من اللاكتوز، وجهينة شوفان.');
+      }
+      if (allergies.includes('gluten') || prompt.includes('جلوتين') || prompt.includes('مكرون') || prompt.includes('خبز')) {
+        tips.push('• بدائل الجلوتين المتاحة محلياً: مكرونة حواء بالذرة والأرز، ومنتجات دكتور شار وسنابل.');
+      }
+      if (allergies.includes('nuts') || prompt.includes('مكسرات')) {
+        tips.push('• بدائل المكسرات: زبدة بذور عباد الشمس من أبو عوف وطحينة الرشيدي الميزان الصافية.');
+      }
+      if (allergies.includes('skin_allergies') || prompt.includes('بشر') || prompt.includes('شمس')) {
+        tips.push('• للعناية بالبشرة الحساسة: منتجات لاروش بوزيه توليريان وسيرافي الخالية من العطور والبارابين.');
+      }
+      if (tips.length === 0) {
+        tips.push('• يمكنك استخدام «الماسح» الآن حتى بدون إنترنت لفحص باركودات الكتالوج المحفوظ أو كتابة المكونات يدوياً.');
+      }
+      return `رد محلي (وضع عدم الاتصال) لملف ${activeProfile.name}:\n\n${tips.join('\n')}\n\n• الخط الساخن للفروع والتوصيل: 15260.`;
+    };
+
     try {
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        setMessages((prev) => [...prev, { role: 'model', text: buildOfflineReply() }]);
+        playHapticFeedback('success');
+        return;
+      }
+
       const res = await fetch('/api/assistant', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -128,9 +155,9 @@ export function WellnessHubView({
       }
       setMessages((prev) => [...prev, { role: 'model', text: data.reply! }]);
       playHapticFeedback('success');
-    } catch (err) {
-      playHapticFeedback('alert');
-      setChatError(err instanceof Error ? err.message : 'تعذر الاتصال بالمساعد الصحي.');
+    } catch {
+      setMessages((prev) => [...prev, { role: 'model', text: buildOfflineReply() }]);
+      playHapticFeedback('success');
     } finally {
       setChatLoading(false);
     }

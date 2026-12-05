@@ -17,6 +17,10 @@ export async function registerNotificationServiceWorker(): Promise<ServiceWorker
     return null;
   }
   try {
+    const existing = await navigator.serviceWorker.getRegistration('/');
+    if (existing) {
+      return existing;
+    }
     const registration = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
     return registration;
   } catch {
@@ -156,8 +160,8 @@ export async function showBrowserNotificationForOffer(notif: PushOfferNotificati
 
   const options: NotificationOptions = {
     body: notif.body,
-    icon: '/assets/aistudio/Gemini_Generated_Image_4ax1fj4ax1fj4ax1_959b88cf.jpg',
-    badge: '/assets/aistudio/Gemini_Generated_Image_4ax1fj4ax1fj4ax1_959b88cf.jpg',
+    icon: '/icon-192x192.png',
+    badge: '/icon-192x192.png',
     dir: 'rtl',
     lang: 'ar',
     tag: `hm-offer-${notif.promotionId || notif.id}`,
