@@ -2,21 +2,28 @@ import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
 
-// Register Offline-First Service Worker (/sw.js)
+// Register Offline-First Service Worker (/sw.js) and notify UI when an update is ready
 if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+  const notifyUpdateAvailable = (worker: ServiceWorker | null) => {
+    if (!worker) return;
+    window.dispatchEvent(
+      new CustomEvent('hm-sw-update-available', { detail: { worker } })
+    );
+  };
+
   const registerOfflineServiceWorker = () => {
     navigator.serviceWorker
       .register('/sw.js', { scope: '/' })
       .then((registration) => {
         if (registration.waiting) {
-          registration.waiting.postMessage({ type: 'SKIP_WAITING' });
+          notifyUpdateAvailable(registration.waiting);
         }
         registration.addEventListener('updatefound', () => {
           const installing = registration.installing;
           if (!installing) return;
           installing.addEventListener('statechange', () => {
             if (installing.state === 'installed' && navigator.serviceWorker.controller) {
-              installing.postMessage({ type: 'SKIP_WAITING' });
+              notifyUpdateAvailable(installing);
             }
           });
         });

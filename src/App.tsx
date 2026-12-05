@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { AdminDashboardView } from './components/AdminDashboardView';
+import { AppUpdateModal } from './components/AppUpdateModal';
 import { BranchesMapView } from './components/BranchesMapView';
 import { CartDrawer } from './components/CartDrawer';
 import { DeliveryView } from './components/DeliveryView';
@@ -28,6 +29,7 @@ import { ProfileView } from './components/ProfileView';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButton';
 import { ScannerView } from './components/ScannerView';
 import { WellnessHubView } from './components/WellnessHubView';
+import { useAppUpdate } from './hooks/useAppUpdate';
 import { BRANCH_SEEDS, INITIAL_REVIEWS } from './data/catalog';
 import type {
   AppTab,
@@ -169,6 +171,7 @@ export default function App() {
   const [livePushAlert, setLivePushAlert] = useState<PushOfferNotification | null>(null);
   const [notificationsModalOpen, setNotificationsModalOpen] = useState(false);
   const [copiedPushCode, setCopiedPushCode] = useState<string | null>(null);
+  const appUpdate = useAppUpdate();
 
   const showToast = useCallback((msg: string) => {
     setToastMsg(msg);
@@ -763,6 +766,7 @@ export default function App() {
           />
         </main>
         <OfflineIndicator />
+        <AppUpdateModal updateState={appUpdate} />
       </div>
     );
   }
@@ -784,6 +788,7 @@ export default function App() {
           onOpenAdmin={() => setActiveTab('admin')}
         />
         <OfflineIndicator />
+        <AppUpdateModal updateState={appUpdate} />
       </>
     );
   }
@@ -1339,6 +1344,7 @@ export default function App() {
       </AnimatePresence>
 
       <OfflineIndicator />
+      <AppUpdateModal updateState={appUpdate} />
     </div>
   );
 }

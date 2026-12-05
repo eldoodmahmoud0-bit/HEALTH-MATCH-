@@ -21,7 +21,7 @@ const CORE_SHELL_ASSETS = [
   '/icon-512x512.png',
   '/pwa-maskable-512x512.png',
   '/apple-touch-icon.png',
-  '/assets/aistudio/Gemini_Generated_Image_4ax1fj4ax1fj4ax1_959b88cf.jpg',
+  '/assets/aistudio/Gemini_Generated_Image_7rsi6t7rsi6t7rsi_fd7caffa.jpg',
 ];
 
 function collectPrecacheUrls() {
@@ -161,6 +161,7 @@ self.addEventListener('fetch', (event) => {
 
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
   if (url.pathname === '/api/notifications/stream') return;
+  if (url.pathname === '/version.json') return;
 
   const isNavigation =
     request.mode === 'navigate' ||
