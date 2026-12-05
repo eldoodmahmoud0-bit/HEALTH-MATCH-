@@ -24,6 +24,7 @@ import { DeliveryView } from './components/DeliveryView';
 import { HomeView } from './components/HomeView';
 import { HealthMatchLogo } from './components/Logo';
 import { LoyaltyPointsTabView } from './components/LoyaltyPointsTabView';
+import { MaintenanceView } from './components/MaintenanceView';
 import { OnboardingView } from './components/OnboardingView';
 import { ProfileView } from './components/ProfileView';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButton';
@@ -32,6 +33,7 @@ import { WellnessHubView } from './components/WellnessHubView';
 import { useAppUpdate } from './hooks/useAppUpdate';
 import { BRANCH_SEEDS, INITIAL_REVIEWS } from './data/catalog';
 import type {
+  AppMaintenanceSettings,
   AppTab,
   CartItem,
   CommunityReview,
@@ -45,6 +47,7 @@ import { toggleAdVoicePlayback } from './utils/adVoicePlayer';
 import { computeEmergencyBarcode } from './utils/emergencyBarcode';
 import { playHapticFeedback, setHapticSoundEnabled } from './utils/haptics';
 import { computeLoyaltyBarcode } from './utils/loyaltyBarcode';
+import { subscribeToAppSettingsRealtime } from './utils/supabaseClient';
 import {
   ensureLocalCatalogSeed,
   enqueueOfflineSync,
@@ -171,7 +174,33 @@ export default function App() {
   const [livePushAlert, setLivePushAlert] = useState<PushOfferNotification | null>(null);
   const [notificationsModalOpen, setNotificationsModalOpen] = useState(false);
   const [copiedPushCode, setCopiedPushCode] = useState<string | null>(null);
+  const [appSettings, setAppSettings] = useState<AppMaintenanceSettings>({
+    id: 1,
+    is_maintenance: false,
+    maintenance_message: 'جاري تحديث التطبيق الآن، سوف يتم بعت اشعار بعد الانتهاء من التحديث',
+  });
   const appUpdate = useAppUpdate();
+
+  const refreshAppSettings = useCallback(async () => {
+    try {
+      const res = await fetch('/api/app-settings');
+      if (!res.ok) return;
+      const data = (await res.json()) as AppMaintenanceSettings;
+      setAppSettings({
+        id: 1,
+        is_maintenance: Boolean(data.is_maintenance),
+        maintenance_message:
+          typeof data.maintenance_message === 'string' && data.maintenance_message.trim()
+            ? data.maintenance_message
+            : 'جاري تحديث التطبيق الآن، سوف يتم بعت اشعار بعد الانتهاء من التحديث',
+        storageSource: data.storageSource,
+        supabaseConfigured: data.supabaseConfigured,
+        updatedAt: data.updatedAt,
+      });
+    } catch {
+      // Keep current state when offline
+    }
+  }, []);
 
   const showToast = useCallback((msg: string) => {
     setToastMsg(msg);
@@ -211,6 +240,8 @@ export default function App() {
         // Ignore transient offline errors
       });
 
+    void refreshAppSettings();
+
     const eventSource = new EventSource('/api/notifications/stream');
     eventSource.addEventListener('offer_push', (evt) => {
       try {
@@ -226,6 +257,43 @@ export default function App() {
       } catch {
         // Ignore malformed SSE frame
       }
+    });
+
+    eventSource.addEventListener('app_settings_updated', (evt) => {
+      try {
+        const incoming = JSON.parse((evt as MessageEvent<string>).data) as AppMaintenanceSettings;
+        setAppSettings((prev) => ({
+          ...prev,
+          id: 1,
+          is_maintenance: Boolean(incoming.is_maintenance),
+          maintenance_message:
+            typeof incoming.maintenance_message === 'string' && incoming.maintenance_message.trim()
+              ? incoming.maintenance_message
+              : prev.maintenance_message,
+          storageSource: incoming.storageSource,
+          supabaseConfigured: incoming.supabaseConfigured,
+          updatedAt: incoming.updatedAt,
+        }));
+      } catch {
+        // Ignore malformed SSE frame
+      }
+    });
+
+    const unsubscribeRealtime = subscribeToAppSettingsRealtime((incoming) => {
+      setAppSettings((prev) => ({
+        ...prev,
+        id: 1,
+        is_maintenance:
+          typeof incoming.is_maintenance === 'boolean'
+            ? incoming.is_maintenance
+            : prev.is_maintenance,
+        maintenance_message:
+          typeof incoming.maintenance_message === 'string' && incoming.maintenance_message.trim()
+            ? incoming.maintenance_message
+            : prev.maintenance_message,
+        storageSource: incoming.storageSource || prev.storageSource,
+        supabaseConfigured: incoming.supabaseConfigured ?? prev.supabaseConfigured,
+      }));
     });
 
     const onSwMessage = (event: MessageEvent) => {
@@ -257,6 +325,7 @@ export default function App() {
 
     const handleOnlineReconnect = () => {
       void runAutoSync(true);
+      void refreshAppSettings();
       fetch('/api/notifications')
         .then((res) => res.json())
         .then((data: { notifications?: PushOfferNotification[] }) => {
@@ -277,12 +346,13 @@ export default function App() {
     return () => {
       active = false;
       eventSource.close();
+      unsubscribeRealtime();
       window.removeEventListener('online', handleOnlineReconnect);
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.removeEventListener('message', onSwMessage);
       }
     };
-  }, [showToast]);
+  }, [showToast, refreshAppSettings]);
 
   const handleEnablePush = useCallback(async () => {
     const res = await subscribeToOfferPushNotifications();
@@ -763,11 +833,25 @@ export default function App() {
               setActiveTab(tab);
             }}
             onUpdateLocalOrderStage={handleSetOrderStage}
+            onAppSettingsUpdated={(updated) => setAppSettings(updated)}
           />
         </main>
         <OfflineIndicator />
         <AppUpdateModal updateState={appUpdate} />
       </div>
+    );
+  }
+
+  if (appSettings.is_maintenance && activeTab !== 'admin') {
+    return (
+      <>
+        <MaintenanceView
+          message={appSettings.maintenance_message}
+          onRefresh={() => void refreshAppSettings()}
+          onOpenAdmin={() => setActiveTab('admin')}
+        />
+        <OfflineIndicator />
+      </>
     );
   }
 
@@ -1042,6 +1126,7 @@ export default function App() {
                 }}
                 onNavigate={(tab) => setActiveTab(tab)}
                 onUpdateLocalOrderStage={handleSetOrderStage}
+                onAppSettingsUpdated={(updated) => setAppSettings(updated)}
               />
             )}
           </motion.div>

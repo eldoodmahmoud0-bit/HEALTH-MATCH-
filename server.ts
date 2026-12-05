@@ -7,6 +7,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GoogleGenAI, Type } from '@google/genai';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type webpushTypes from 'web-push';
 
 const require = createRequire(import.meta.url);
@@ -77,8 +78,114 @@ const NOTIFICATIONS_FILE = path.resolve(DATA_DIR, 'notifications.json');
 const REGISTRATIONS_FILE = path.resolve(DATA_DIR, 'registrations.json');
 const ORDERS_FILE = path.resolve(DATA_DIR, 'orders.json');
 const SCAN_HISTORY_FILE = path.resolve(DATA_DIR, 'scan-history.json');
+const APP_SETTINGS_FILE = path.resolve(DATA_DIR, 'app-settings.json');
 const AD_AUDIO_DIR = path.resolve(DATA_DIR, 'ad-audio');
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
+
+const DEFAULT_MAINTENANCE_MESSAGE =
+  'جاري تحديث التطبيق الآن، سوف يتم بعت اشعار بعد الانتهاء من التحديث';
+
+interface StoredAppSettings {
+  id: number;
+  is_maintenance: boolean;
+  maintenance_message: string;
+  updatedAt?: string;
+}
+
+function sanitizeServerSupabaseUrl(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const cleaned = raw.trim().replace(/^["']|["']$/g, '').trim();
+  if (!cleaned) return null;
+  try {
+    const parsed = new URL(cleaned);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return null;
+    }
+    return cleaned;
+  } catch {
+    return null;
+  }
+}
+
+let cachedServerSupabase: SupabaseClient | null | undefined;
+function getServerSupabaseClient(): SupabaseClient | null {
+  if (cachedServerSupabase !== undefined) return cachedServerSupabase;
+  const url = sanitizeServerSupabaseUrl(
+    process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL
+  );
+  const rawKey =
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    process.env.SUPABASE_ANON_KEY ||
+    process.env.VITE_SUPABASE_ANON_KEY ||
+    '';
+  const key = rawKey.trim().replace(/^["']|["']$/g, '').trim();
+
+  if (!url || !key) {
+    cachedServerSupabase = null;
+    return null;
+  }
+
+  try {
+    cachedServerSupabase = createClient(url, key, {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+      },
+    });
+    return cachedServerSupabase;
+  } catch {
+    cachedServerSupabase = null;
+    return null;
+  }
+}
+
+function readLocalAppSettings(): StoredAppSettings {
+  ensureDataDir();
+  assertInsideDataDir(APP_SETTINGS_FILE);
+  if (!fs.existsSync(APP_SETTINGS_FILE)) {
+    return {
+      id: 1,
+      is_maintenance: false,
+      maintenance_message: DEFAULT_MAINTENANCE_MESSAGE,
+      updatedAt: new Date().toISOString(),
+    };
+  }
+  try {
+    const parsed = JSON.parse(fs.readFileSync(APP_SETTINGS_FILE, 'utf-8')) as Partial<StoredAppSettings>;
+    return {
+      id: 1,
+      is_maintenance: Boolean(parsed.is_maintenance),
+      maintenance_message:
+        typeof parsed.maintenance_message === 'string' && parsed.maintenance_message.trim()
+          ? parsed.maintenance_message.trim()
+          : DEFAULT_MAINTENANCE_MESSAGE,
+      updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : undefined,
+    };
+  } catch {
+    return {
+      id: 1,
+      is_maintenance: false,
+      maintenance_message: DEFAULT_MAINTENANCE_MESSAGE,
+    };
+  }
+}
+
+function writeLocalAppSettings(settings: StoredAppSettings) {
+  ensureDataDir();
+  assertInsideDataDir(APP_SETTINGS_FILE);
+  fs.writeFileSync(APP_SETTINGS_FILE, JSON.stringify(settings, null, 2), 'utf-8');
+}
+
+function broadcastAppSettingsUpdate(payload: StoredAppSettings & { storageSource: 'supabase' | 'local'; supabaseConfigured: boolean }) {
+  const ssePayload = `event: app_settings_updated\ndata: ${JSON.stringify(payload)}\n\n`;
+  for (const client of sseClients) {
+    try {
+      client.write(ssePayload);
+    } catch {
+      sseClients.delete(client);
+    }
+  }
+}
 
 const VALID_ALLERGY_KEYS = new Set([
   'lactose',
@@ -1990,6 +2097,149 @@ app.delete('/api/admin/registrations/:id', requireAdmin, (req, res) => {
   writeRegistrationsStore(filtered);
   res.json({ ok: true });
 });
+
+app.get('/api/app-settings', async (_req, res) => {
+  const supabase = getServerSupabaseClient();
+  const localFallback = readLocalAppSettings();
+
+  if (supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('app_settings')
+        .select('id, is_maintenance, maintenance_message')
+        .eq('id', 1)
+        .maybeSingle();
+
+      if (!error && data) {
+        const resolved: StoredAppSettings = {
+          id: 1,
+          is_maintenance: Boolean(data.is_maintenance),
+          maintenance_message:
+            typeof data.maintenance_message === 'string' && data.maintenance_message.trim()
+              ? data.maintenance_message.trim()
+              : DEFAULT_MAINTENANCE_MESSAGE,
+          updatedAt: new Date().toISOString(),
+        };
+        writeLocalAppSettings(resolved);
+        res.json({
+          ...resolved,
+          storageSource: 'supabase',
+          supabaseConfigured: true,
+        });
+        return;
+      }
+
+      res.json({
+        ...localFallback,
+        storageSource: 'supabase',
+        supabaseConfigured: true,
+      });
+      return;
+    } catch {
+      // Fallback safely to local cache on transient network issue
+    }
+  }
+
+  res.json({
+    ...localFallback,
+    storageSource: 'local',
+    supabaseConfigured: Boolean(supabase),
+  });
+});
+
+async function handleAdminUpdateAppSettings(req: express.Request, res: express.Response) {
+  const body = (req.body || {}) as {
+    is_maintenance?: unknown;
+    maintenance_message?: unknown;
+  };
+
+  if (typeof body.is_maintenance !== 'boolean') {
+    res.status(400).json({ error: 'قيمة حالة الصيانة (is_maintenance) غير صالحة.' });
+    return;
+  }
+
+  const rawMessage =
+    typeof body.maintenance_message === 'string'
+      ? body.maintenance_message.trim().slice(0, 600)
+      : '';
+  const maintenanceMessage = rawMessage || DEFAULT_MAINTENANCE_MESSAGE;
+  const nextSettings: StoredAppSettings = {
+    id: 1,
+    is_maintenance: body.is_maintenance,
+    maintenance_message: maintenanceMessage,
+    updatedAt: new Date().toISOString(),
+  };
+
+  const supabase = getServerSupabaseClient();
+  if (supabase) {
+    try {
+      const { data: updatedRow, error: updateError } = await supabase
+        .from('app_settings')
+        .update({
+          is_maintenance: nextSettings.is_maintenance,
+          maintenance_message: nextSettings.maintenance_message,
+        })
+        .eq('id', 1)
+        .select('id, is_maintenance, maintenance_message')
+        .maybeSingle();
+
+      if (updateError) {
+        res.status(502).json({
+          error: `تعذر تحديث جدول app_settings في Supabase: ${updateError.message}`,
+        });
+        return;
+      }
+
+      if (!updatedRow) {
+        const { data: insertedRow, error: upsertError } = await supabase
+          .from('app_settings')
+          .upsert(
+            {
+              id: 1,
+              is_maintenance: nextSettings.is_maintenance,
+              maintenance_message: nextSettings.maintenance_message,
+            },
+            { onConflict: 'id' }
+          )
+          .select('id, is_maintenance, maintenance_message')
+          .single();
+
+        if (upsertError || !insertedRow) {
+          res.status(502).json({
+            error: `تعذر حفظ الصف رقم 1 في جدول app_settings في Supabase: ${upsertError?.message || 'خطأ غير معروف'}`,
+          });
+          return;
+        }
+      }
+
+      writeLocalAppSettings(nextSettings);
+      const responsePayload = {
+        ...nextSettings,
+        storageSource: 'supabase' as const,
+        supabaseConfigured: true,
+      };
+      broadcastAppSettingsUpdate(responsePayload);
+      res.json({ ok: true, settings: responsePayload });
+      return;
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'تعذر الاتصال بقاعدة بيانات Supabase.';
+      res.status(502).json({ error: `تعذر تحديث Supabase: ${message}` });
+      return;
+    }
+  }
+
+  writeLocalAppSettings(nextSettings);
+  const responsePayload = {
+    ...nextSettings,
+    storageSource: 'local' as const,
+    supabaseConfigured: false,
+  };
+  broadcastAppSettingsUpdate(responsePayload);
+  res.json({ ok: true, settings: responsePayload });
+}
+
+app.patch('/api/admin/app-settings', requireAdmin, handleAdminUpdateAppSettings);
+app.put('/api/admin/app-settings', requireAdmin, handleAdminUpdateAppSettings);
 
 async function startServer() {
   const httpServer = http.createServer(app);

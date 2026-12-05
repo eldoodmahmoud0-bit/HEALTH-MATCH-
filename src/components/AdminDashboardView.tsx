@@ -19,12 +19,15 @@ import {
   Megaphone,
   Phone,
   Plus,
+  Power,
   RefreshCw,
+  Save,
   Search,
   ShoppingBag,
   Trash2,
   Truck,
   Users,
+  Wrench,
 } from 'lucide-react';
 import {
   ALLERGY_CATEGORIES,
@@ -33,6 +36,7 @@ import {
 } from '../data/catalog';
 import type {
   AllergyKey,
+  AppMaintenanceSettings,
   AppTab,
   DeliveryOrder,
   OwnerOverviewData,
@@ -56,6 +60,7 @@ interface AdminDashboardViewProps {
   onPromotionsUpdated: () => void;
   onNavigate: (tab: AppTab) => void;
   onUpdateLocalOrderStage?: (orderId: string, stageIndex: number) => void;
+  onAppSettingsUpdated?: (settings: AppMaintenanceSettings) => void;
 }
 
 interface AdminStatusResponse {
@@ -116,6 +121,7 @@ export function AdminDashboardView({
   onPromotionsUpdated,
   onNavigate,
   onUpdateLocalOrderStage,
+  onAppSettingsUpdated,
 }: AdminDashboardViewProps) {
   const [status, setStatus] = useState<AdminStatusResponse | null>(null);
   const [statusLoading, setStatusLoading] = useState(true);
@@ -130,6 +136,20 @@ export function AdminDashboardView({
   const [regSearch, setRegSearch] = useState('');
   const [advancingOrderId, setAdvancingOrderId] = useState<string | null>(null);
   const [copiedOwnerLink, setCopiedOwnerLink] = useState(false);
+
+  // App Status & Maintenance Mode State (Supabase app_settings id = 1)
+  const [isMaintenance, setIsMaintenance] = useState(false);
+  const [maintenanceMessage, setMaintenanceMessage] = useState(
+    'جاري تحديث التطبيق الآن، سوف يتم بعت اشعار بعد الانتهاء من التحديث'
+  );
+  const [maintenanceSource, setMaintenanceSource] = useState<'supabase' | 'local'>('local');
+  const [maintenanceSupabaseReady, setMaintenanceSupabaseReady] = useState(false);
+  const [loadingMaintenance, setLoadingMaintenance] = useState(false);
+  const [savingMaintenance, setSavingMaintenance] = useState(false);
+  const [maintenanceNotice, setMaintenanceNotice] = useState<{
+    type: 'ok' | 'err';
+    text: string;
+  } | null>(null);
 
   // Add Promotion Form State
   const [selectedBrandId, setSelectedBrandId] = useState<string>(BRANDS_DIRECTORY[0].id);
@@ -194,6 +214,25 @@ export function AdminDashboardView({
     [onSetAdminToken]
   );
 
+  const fetchMaintenanceSettings = useCallback(async () => {
+    setLoadingMaintenance(true);
+    try {
+      const res = await fetch('/api/app-settings');
+      if (!res.ok) return;
+      const data = (await res.json()) as AppMaintenanceSettings;
+      setIsMaintenance(Boolean(data.is_maintenance));
+      if (typeof data.maintenance_message === 'string' && data.maintenance_message.trim()) {
+        setMaintenanceMessage(data.maintenance_message);
+      }
+      setMaintenanceSource(data.storageSource === 'supabase' ? 'supabase' : 'local');
+      setMaintenanceSupabaseReady(Boolean(data.supabaseConfigured));
+    } catch {
+      // Keep current local state on transient network errors
+    } finally {
+      setLoadingMaintenance(false);
+    }
+  }, []);
+
   useEffect(() => {
     void fetchAdminStatus(adminToken);
   }, [adminToken, fetchAdminStatus]);
@@ -201,8 +240,65 @@ export function AdminDashboardView({
   useEffect(() => {
     if (adminToken && status?.authenticated) {
       void fetchOverview(adminToken);
+      void fetchMaintenanceSettings();
     }
-  }, [adminToken, status?.authenticated, fetchOverview]);
+  }, [adminToken, status?.authenticated, fetchOverview, fetchMaintenanceSettings]);
+
+  const handleSaveMaintenanceSettings = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    if (!adminToken) return;
+    playHapticFeedback('tap');
+    setSavingMaintenance(true);
+    setMaintenanceNotice(null);
+    try {
+      const res = await fetch('/api/admin/app-settings', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${adminToken}`,
+        },
+        body: JSON.stringify({
+          is_maintenance: isMaintenance,
+          maintenance_message: maintenanceMessage.trim(),
+        }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        settings?: AppMaintenanceSettings;
+        error?: string;
+      };
+      if (!res.ok || !data.settings) {
+        if (res.status === 401) {
+          onSetAdminToken(null);
+        }
+        setMaintenanceNotice({
+          type: 'err',
+          text: data.error || 'تعذر تحديث حالة التطبيق ووضع الصيانة.',
+        });
+        return;
+      }
+
+      playHapticFeedback('success');
+      setIsMaintenance(Boolean(data.settings.is_maintenance));
+      setMaintenanceMessage(data.settings.maintenance_message);
+      setMaintenanceSource(data.settings.storageSource === 'supabase' ? 'supabase' : 'local');
+      setMaintenanceSupabaseReady(Boolean(data.settings.supabaseConfigured));
+      onAppSettingsUpdated?.(data.settings);
+      setMaintenanceNotice({
+        type: 'ok',
+        text: data.settings.is_maintenance
+          ? 'تم تفعيل وضع الصيانة وإيقاف التطبيق مؤقتاً بنجاح مع تحديث رسالة التوقف فوراً.'
+          : 'تم تشغيل التطبيق بنجاح وأصبح متاحاً لجميع المستخدمين الآن.',
+      });
+    } catch {
+      setMaintenanceNotice({
+        type: 'err',
+        text: 'حدث خطأ أثناء الاتصال بالخادم لتحديث حالة التطبيق.',
+      });
+    } finally {
+      setSavingMaintenance(false);
+    }
+  };
 
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -648,10 +744,15 @@ export function AdminDashboardView({
           <button
             type="button"
             disabled={loadingOverview}
-            onClick={() => adminToken && void fetchOverview(adminToken)}
+            onClick={() => {
+              if (adminToken) {
+                void fetchOverview(adminToken);
+                void fetchMaintenanceSettings();
+              }
+            }}
             className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 bg-white px-3.5 py-2.5 text-xs font-bold text-[#0F4C5C] hover:border-[#0F4C5C] min-h-[44px]"
           >
-            <RefreshCw className={`w-4 h-4 ${loadingOverview ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-4 h-4 ${loadingOverview || loadingMaintenance ? 'animate-spin' : ''}`} />
             <span>تحديث</span>
           </button>
 
@@ -680,6 +781,139 @@ export function AdminDashboardView({
           </button>
         </div>
       </div>
+
+      {/* App Status & Maintenance Mode Section (app_settings id = 1) */}
+      <form
+        onSubmit={handleSaveMaintenanceSettings}
+        className={`rounded-3xl border bg-white p-5 sm:p-6 space-y-4 hm-shadow-card transition-colors ${
+          isMaintenance ? 'border-red-200 bg-gradient-to-l from-red-50/40 via-white to-white' : 'border-emerald-200/80 bg-gradient-to-l from-emerald-50/40 via-white to-white'
+        }`}
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+          <div className="flex items-start gap-3">
+            <div
+              className={`flex h-11 w-11 items-center justify-center rounded-2xl text-white shrink-0 ${
+                isMaintenance
+                  ? 'bg-gradient-to-br from-red-600 to-rose-500'
+                  : 'bg-gradient-to-br from-[#059669] to-[#0D9488]'
+              }`}
+            >
+              {isMaintenance ? <Wrench className="w-5 h-5" /> : <Power className="w-5 h-5" />}
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#0F4C5C]">
+                  حالة التطبيق ووضع الصيانة
+                </h2>
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-0.5 text-xs font-extrabold ${
+                    isMaintenance
+                      ? 'bg-red-100 text-red-700 border border-red-200'
+                      : 'bg-emerald-100 text-emerald-700 border border-emerald-200'
+                  }`}
+                >
+                  <span
+                    className={`h-2 w-2 rounded-full ${
+                      isMaintenance ? 'bg-red-600' : 'bg-emerald-600'
+                    }`}
+                  />
+                  <span>{isMaintenance ? 'متوقف للتحديث' : 'شغال'}</span>
+                </span>
+              </div>
+              <p className="text-xs text-slate-600 mt-1">
+                تحكم لحظي في تشغيل أو إيقاف تطبيق HEALTH MATCH عبر جدول{' '}
+                <span dir="ltr" className="font-mono font-bold text-[#0F4C5C]">
+                  app_settings (id = 1)
+                </span>{' '}
+                {maintenanceSupabaseReady || maintenanceSource === 'supabase'
+                  ? 'في Supabase.'
+                  : '— متصل بالمخزن المحلي (أضف مفاتيح Supabase في Secrets للمزامنة السحابية).'}
+              </p>
+            </div>
+          </div>
+
+          {/* Clear Green/Red Toggle Switch */}
+          <div className="flex items-center gap-3 shrink-0 self-start sm:self-center">
+            <span
+              className={`text-xs font-extrabold whitespace-nowrap ${
+                isMaintenance ? 'text-red-700' : 'text-emerald-700'
+              }`}
+            >
+              {isMaintenance ? 'متوقف للتحديث' : 'شغال'}
+            </span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={isMaintenance}
+              aria-label={isMaintenance ? 'إيقاف وضع الصيانة وتشغيل التطبيق' : 'تفعيل وضع الصيانة وإيقاف التطبيق'}
+              onClick={() => {
+                playHapticFeedback('tap');
+                setIsMaintenance((prev) => !prev);
+                setMaintenanceNotice(null);
+              }}
+              className={`relative inline-flex h-8 w-16 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent p-0.5 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 ${
+                isMaintenance
+                  ? 'bg-red-600 focus:ring-red-500'
+                  : 'bg-emerald-600 focus:ring-emerald-500'
+              }`}
+            >
+              <span
+                className={`pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow-md transition-transform duration-200 ${
+                  isMaintenance ? '-translate-x-8' : 'translate-x-0'
+                }`}
+              />
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
+          <div className="lg:col-span-9">
+            <label
+              htmlFor="admin-maintenance-message"
+              className="block text-xs font-bold text-[#0F4C5C] mb-1.5"
+            >
+              رسالة التوقف التي تظهر للمستخدمين عند تفعيل وضع الصيانة
+            </label>
+            <input
+              id="admin-maintenance-message"
+              type="text"
+              value={maintenanceMessage}
+              onChange={(e) => setMaintenanceMessage(e.target.value)}
+              placeholder="جاري تحديث التطبيق الآن، سوف يتم بعت اشعار بعد الانتهاء من الحديث "
+              className="w-full rounded-xl border border-slate-200 bg-[#FFFCF8] px-4 py-3 text-sm text-[#17252A] focus:border-[#0F4C5C] focus:bg-white focus:outline-none min-h-[46px]"
+            />
+          </div>
+
+          <div className="lg:col-span-3">
+            <button
+              type="submit"
+              disabled={savingMaintenance}
+              className={`w-full inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-xs sm:text-sm font-extrabold text-white shadow-sm transition-all min-h-[46px] disabled:opacity-60 ${
+                isMaintenance
+                  ? 'bg-gradient-to-l from-red-600 to-rose-500 hover:opacity-95'
+                  : 'bg-gradient-to-l from-[#059669] to-[#0D9488] hover:opacity-95'
+              }`}
+            >
+              <Save className="w-4 h-4" />
+              <span>{savingMaintenance ? 'جاري الحفظ...' : 'حفظ وتطبيق الحالة'}</span>
+            </button>
+          </div>
+        </div>
+
+        {maintenanceNotice && (
+          <div
+            role="status"
+            className={`rounded-xl px-4 py-2.5 text-xs sm:text-sm font-bold flex items-center gap-2 ${
+              maintenanceNotice.type === 'ok'
+                ? 'bg-emerald-50 border border-emerald-200 text-emerald-800'
+                : 'bg-red-50 border border-red-200 text-red-800'
+            }`}
+          >
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span>{maintenanceNotice.text}</span>
+          </div>
+        )}
+      </form>
 
       {/* Summary KPI Grid */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

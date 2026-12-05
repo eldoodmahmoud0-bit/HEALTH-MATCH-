@@ -288,3 +288,11 @@ export interface OwnerOverviewData {
   };
 }
 
+export interface AppMaintenanceSettings {
+  id: number;
+  is_maintenance: boolean;
+  maintenance_message: string;
+  storageSource?: 'supabase' | 'local';
+  supabaseConfigured?: boolean;
+  updatedAt?: string;
+}
