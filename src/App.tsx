@@ -46,6 +46,8 @@ import type {
   LoyaltyReward,
   Product,
   PushOfferNotification,
+  SafeRecipe,
+  ShoppingListItem,
 } from './types/healthMatch';
 import { toggleAdVoicePlayback } from './utils/adVoicePlayer';
 import { computeEmergencyBarcode } from './utils/emergencyBarcode';
@@ -53,6 +55,7 @@ import { playHapticFeedback, setHapticSoundEnabled } from './utils/haptics';
 import { computeLoyaltyBarcode } from './utils/loyaltyBarcode';
 import { subscribeToAppSettingsRealtime } from './utils/supabaseClient';
 import {
+  analyzeShoppingIngredient,
   ensureLocalCatalogSeed,
   enqueueOfflineSync,
   flushOfflineSyncQueue,
@@ -78,6 +81,8 @@ const STORAGE_KEYS = {
   pointsHistory: 'health_match_points_history_v3',
   reviews: 'health_match_reviews_v2',
   deliveryOrders: 'health_match_delivery_orders_v1',
+  shoppingList: 'health_match_shopping_list_v1',
+  completedRecipes: 'health_match_completed_recipes_v1',
 };
 
 const DEFAULT_PROFILES: FamilyProfile[] = [
@@ -159,6 +164,12 @@ export default function App() {
     ensureLocalCatalogSeed();
     return loadScanHistory();
   });
+  const [shoppingList, setShoppingList] = useState<ShoppingListItem[]>(() =>
+    readStorage(STORAGE_KEYS.shoppingList, [])
+  );
+  const [completedRecipeIds, setCompletedRecipeIds] = useState<string[]>(() =>
+    readStorage(STORAGE_KEYS.completedRecipes, [])
+  );
 
   const [cart, setCart] = useState<CartItem[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
@@ -479,7 +490,7 @@ export default function App() {
       });
   }, [mapsApiKey]);
 
-  // Persist user profile & loyalty state
+  // Persist user profile, loyalty & smart shopping state
   useEffect(() => {
     try {
       window.localStorage.setItem(STORAGE_KEYS.profiles, JSON.stringify(profiles));
@@ -489,13 +500,43 @@ export default function App() {
       window.localStorage.setItem(STORAGE_KEYS.pointsHistory, JSON.stringify(pointsHistory));
       window.localStorage.setItem(STORAGE_KEYS.reviews, JSON.stringify(reviews));
       window.localStorage.setItem(STORAGE_KEYS.deliveryOrders, JSON.stringify(deliveryOrders));
+      window.localStorage.setItem(STORAGE_KEYS.shoppingList, JSON.stringify(shoppingList));
+      window.localStorage.setItem(
+        STORAGE_KEYS.completedRecipes,
+        JSON.stringify(completedRecipeIds)
+      );
     } catch {
       // Ignore storage quota errors
     }
-  }, [profiles, activeProfileId, onboardingComplete, healthPoints, pointsHistory, reviews, deliveryOrders]);
+  }, [
+    profiles,
+    activeProfileId,
+    onboardingComplete,
+    healthPoints,
+    pointsHistory,
+    reviews,
+    deliveryOrders,
+    shoppingList,
+    completedRecipeIds,
+  ]);
 
   const activeProfile =
     profiles.find((p) => p.id === activeProfileId) || profiles[0];
+
+  // Re-evaluate smart shopping list allergen warnings automatically whenever active profile changes
+  useEffect(() => {
+    if (!activeProfile) return;
+    setShoppingList((prev) =>
+      prev.map((item) => {
+        const analysis = analyzeShoppingIngredient(item.name, activeProfile);
+        return {
+          ...item,
+          alertLevel: analysis.alertLevel,
+          matchedAllergens: analysis.matchedAllergens,
+        };
+      })
+    );
+  }, [activeProfile]);
 
   const syncRegistrationToServer = useCallback((profile: FamilyProfile, points: number) => {
     const loyalty = computeLoyaltyBarcode(profile);
@@ -695,8 +736,185 @@ export default function App() {
         { id: `pt-${Date.now()}`, label: reason, delta: points },
         ...prev,
       ]);
+      try {
+        logActivityEvent({
+          actionType: 'points_earned',
+          profileId: activeProfile?.id,
+          profileName: activeProfile?.name,
+          productName: reason,
+          alertLevel: 'safe',
+          details: `اكتساب +${points} نقطة صحة (${reason})`,
+        });
+      } catch {
+        // Non-blocking activity log
+      }
     },
     [onboardingComplete, activeProfile, syncRegistrationToServer]
+  );
+
+  const handleAddRecipeIngredientsToShoppingList = useCallback(
+    (recipe: SafeRecipe) => {
+      if (!activeProfile) return;
+      const nowIso = new Date().toISOString();
+      const createdItems: ShoppingListItem[] = [];
+      let conflictCount = 0;
+
+      setShoppingList((prev) => {
+        const existingNormalized = new Set(
+          prev
+            .filter((item) => !item.purchased)
+            .map((item) => `${item.sourceRecipeId || 'manual'}::${item.name.trim().toLowerCase()}`)
+        );
+
+        const additions: ShoppingListItem[] = [];
+        recipe.ingredients.forEach((rawIng, idx) => {
+          const cleanName = rawIng.trim();
+          if (!cleanName) return;
+          const dedupeKey = `${recipe.id}::${cleanName.toLowerCase()}`;
+          if (existingNormalized.has(dedupeKey)) return;
+          const analysis = analyzeShoppingIngredient(cleanName, activeProfile);
+          if (analysis.alertLevel !== 'safe') {
+            conflictCount += 1;
+          }
+          additions.push({
+            id: `shop-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
+            name: cleanName,
+            sourceRecipeId: recipe.id,
+            sourceRecipeTitle: recipe.title,
+            purchased: false,
+            alertLevel: analysis.alertLevel,
+            matchedAllergens: analysis.matchedAllergens,
+            createdAt: nowIso,
+          });
+        });
+
+        createdItems.push(...additions);
+        return additions.length > 0 ? [...additions, ...prev] : prev;
+      });
+
+      try {
+        logActivityEvent({
+          actionType: 'shopping_list_added',
+          profileId: activeProfile.id,
+          profileName: activeProfile.name,
+          productName: recipe.title,
+          alertLevel: conflictCount > 0 ? 'orange' : 'safe',
+          details: `إضافة مكونات وصفة "${recipe.title}" لقائمة التسوق (${recipe.ingredients.length} عنصر)`,
+        });
+      } catch {
+        // Non-blocking activity log
+      }
+
+      if (createdItems.length === 0) {
+        showToast(`مكونات "${recipe.title}" موجودة بالفعل في قائمة التسوق`);
+      } else if (conflictCount > 0) {
+        showToast(
+          `تمت إضافة ${createdItems.length} مكونات مع تنبيه حساسية لـ ${conflictCount} منها`
+        );
+      } else {
+        showToast(`تمت إضافة ${createdItems.length} مكونات من "${recipe.title}" لقائمة التسوق الآمنة`);
+      }
+    },
+    [activeProfile, showToast]
+  );
+
+  const handleAddManualShoppingItem = useCallback(
+    (name: string) => {
+      const cleanName = name.trim();
+      if (!cleanName || !activeProfile) return;
+      const analysis = analyzeShoppingIngredient(cleanName, activeProfile);
+      const item: ShoppingListItem = {
+        id: `shop-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        name: cleanName,
+        purchased: false,
+        alertLevel: analysis.alertLevel,
+        matchedAllergens: analysis.matchedAllergens,
+        createdAt: new Date().toISOString(),
+      };
+      setShoppingList((prev) => [item, ...prev]);
+
+      try {
+        logActivityEvent({
+          actionType: 'shopping_list_added',
+          profileId: activeProfile.id,
+          profileName: activeProfile.name,
+          productName: cleanName,
+          alertLevel: analysis.alertLevel,
+          details:
+            analysis.matchedAllergens.length > 0
+              ? `إضافة منتج يدوي للقائمة مع تحذير: ${analysis.matchedAllergens
+                  .map((m) => m.allergen)
+                  .join('، ')}`
+              : `إضافة منتج يدوي آمن للقائمة: ${cleanName}`,
+        });
+      } catch {
+        // Non-blocking activity log
+      }
+
+      if (analysis.alertLevel === 'red') {
+        playHapticFeedback('alert');
+        showToast(
+          `تنبيه حساسية! "${cleanName}" يتعارض مع (${analysis.matchedAllergens
+            .map((m) => m.allergen)
+            .join('، ')})`
+        );
+      } else if (analysis.alertLevel === 'orange') {
+        playHapticFeedback('alert');
+        showToast(`أضيف "${cleanName}" مع ملاحظة بديل آمن لحساسيتك`);
+      } else {
+        playHapticFeedback('success');
+        showToast(`تمت إضافة "${cleanName}" لقائمة التسوق الآمنة`);
+      }
+    },
+    [activeProfile, showToast]
+  );
+
+  const handleToggleShoppingItem = useCallback((id: string) => {
+    playHapticFeedback('tap');
+    setShoppingList((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, purchased: !item.purchased } : item))
+    );
+  }, []);
+
+  const handleRemoveShoppingItem = useCallback(
+    (id: string) => {
+      playHapticFeedback('tap');
+      setShoppingList((prev) => prev.filter((item) => item.id !== id));
+      showToast('تم حذف العنصر من قائمة التسوق');
+    },
+    [showToast]
+  );
+
+  const handleClearPurchasedShoppingItems = useCallback(() => {
+    playHapticFeedback('tap');
+    setShoppingList((prev) => prev.filter((item) => !item.purchased));
+    showToast('تم تنظيف العناصر المشتراة من القائمة');
+  }, [showToast]);
+
+  const handleCompleteSafeRecipe = useCallback(
+    (recipe: SafeRecipe) => {
+      if (completedRecipeIds.includes(recipe.id)) {
+        showToast(`تم تسجيل نقاط وصفة "${recipe.title}" مسبقاً`);
+        return;
+      }
+      playHapticFeedback('success');
+      setCompletedRecipeIds((prev) => [recipe.id, ...prev]);
+      handlePointsEarned(20, `تحضير وصفة صحية: ${recipe.title}`);
+      try {
+        logActivityEvent({
+          actionType: 'recipe_completed',
+          profileId: activeProfile?.id,
+          profileName: activeProfile?.name,
+          productName: recipe.title,
+          alertLevel: 'safe',
+          details: `إتمام تحضير وصفة "${recipe.title}" ومنح +20 نقطة صحة`,
+        });
+      } catch {
+        // Non-blocking activity log
+      }
+      showToast(`أحسنت! تمت إضافة +20 نقطة صحة لتجهيز "${recipe.title}"`);
+    },
+    [completedRecipeIds, handlePointsEarned, activeProfile?.id, activeProfile?.name, showToast]
   );
 
   const handleAddToCart = (product: Product) => {
@@ -738,6 +956,18 @@ export default function App() {
     }
     if (healthPoints < reward.pointsCost) return;
     setActiveReward(reward);
+    try {
+      logActivityEvent({
+        actionType: 'reward_redeemed',
+        profileId: activeProfile?.id,
+        profileName: activeProfile?.name,
+        productName: reward.title,
+        alertLevel: 'safe',
+        details: `تفعيل مكافأة ${reward.title} (${reward.pointsCost} نقطة)`,
+      });
+    } catch {
+      // Non-blocking activity log
+    }
     showToast(`تم تطبيق ${reward.title} على سلة طلبك`);
   };
 
@@ -843,6 +1073,8 @@ export default function App() {
     setReviews(INITIAL_REVIEWS);
     setDeliveryOrders([]);
     setScanHistory([]);
+    setShoppingList([]);
+    setCompletedRecipeIds([]);
     setCart([]);
     setActiveReward(null);
     setOnboardingComplete(false);
@@ -1177,6 +1409,14 @@ export default function App() {
                 reviews={reviews}
                 onAddReview={handleAddReview}
                 onAddToCart={handleAddToCart}
+                shoppingList={shoppingList}
+                completedRecipeIds={completedRecipeIds}
+                onAddRecipeIngredientsToShoppingList={handleAddRecipeIngredientsToShoppingList}
+                onAddManualShoppingItem={handleAddManualShoppingItem}
+                onToggleShoppingItem={handleToggleShoppingItem}
+                onRemoveShoppingItem={handleRemoveShoppingItem}
+                onClearPurchasedShoppingItems={handleClearPurchasedShoppingItems}
+                onCompleteSafeRecipe={handleCompleteSafeRecipe}
               />
             )}
 
@@ -1249,8 +1489,8 @@ export default function App() {
       <footer className="hidden md:block border-t border-orange-200/70 dark:border-teal-800/60 bg-gradient-to-l from-[#FFF4E6] via-[#FFFCF7] to-[#ECFDF5] dark:from-[#071D24] dark:via-[#06161C] dark:to-[#07211D]">
         <div className="mx-auto max-w-7xl px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-slate-600 dark:text-slate-300">
           <div>
-            <span className="font-display font-extrabold text-[#0F4C5C] dark:text-teal-200">HEALTH MATCH</span> · فروع
-            الإسكندرية والساحل الشمالي: فلمنج، طوسون، العجمي، أبو يوسف، الإبراهيمية، ستانلي، وأمواج.
+            <span className="font-display font-extrabold text-[#0F4C5C] dark:text-teal-200">HEALTH MATCH</span> · {BRANCH_SEEDS.length} فرعاً
+            في شرق وغرب الإسكندرية، الساحل الشمالي ومرسى مطروح، البحيرة وطنطا ودمياط، والرحاب وبدر.
           </div>
           <div className="flex items-center gap-4">
             <button

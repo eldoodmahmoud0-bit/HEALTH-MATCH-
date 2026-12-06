@@ -161,13 +161,29 @@ export interface SafeRecipe {
   linkedProductIds: string[];
 }
 
+export type BranchRegion =
+  | 'شرق الإسكندرية'
+  | 'غرب الإسكندرية والساحل'
+  | 'الدلتا والقاهرة';
+
+export interface BranchGalleryPhoto {
+  url: string;
+  caption: string;
+}
+
 export interface BranchSeed {
   id: string;
   name: string;
-  region: 'الإسكندرية' | 'الساحل الشمالي';
+  region: BranchRegion;
+  address: string;
+  lat: number;
+  lng: number;
+  phone: string;
   searchQuery: string;
   deliveryEta: string;
   services: string[];
+  heroImage?: string;
+  gallery?: BranchGalleryPhoto[];
 }
 
 export interface ResolvedBranch extends BranchSeed {
@@ -178,6 +194,20 @@ export interface ResolvedBranch extends BranchSeed {
   isOpenNow?: boolean;
   loading: boolean;
   error?: string;
+}
+
+export interface ShoppingListItem {
+  id: string;
+  name: string;
+  sourceRecipeId?: string;
+  sourceRecipeTitle?: string;
+  purchased: boolean;
+  alertLevel: 'safe' | 'red' | 'orange';
+  matchedAllergens: Array<{
+    allergen: string;
+    explanation: string;
+  }>;
+  createdAt: string;
 }
 
 export interface CommunityReview {
@@ -318,7 +348,11 @@ export interface ActivityLogPayload {
     | 'sos_card_opened'
     | 'alternative_selected'
     | 'theme_changed'
-    | 'recipe_tip_viewed';
+    | 'recipe_tip_viewed'
+    | 'shopping_list_added'
+    | 'recipe_completed'
+    | 'points_earned'
+    | 'reward_redeemed';
   profileId?: string;
   profileName?: string;
   productName?: string;

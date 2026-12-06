@@ -12,7 +12,7 @@ import {
   Trash2,
   Truck,
 } from 'lucide-react';
-import { BRANCH_SEEDS, PRODUCTS_CATALOG } from '../data/catalog';
+import { BRANCH_SEEDS, PRODUCTS_CATALOG, formatBranchName } from '../data/catalog';
 import type {
   AppTab,
   CartItem,
@@ -50,14 +50,18 @@ const DELIVERY_STAGES = [
 ];
 
 const ALEX_COAST_AREAS = [
-  'فلمنج والرمل',
-  'ستانلي وسابا باشا',
-  'الإبراهيمية وكامب شيزار',
-  'سموحة وسيدي جابر',
-  'طوسون والمعمورة',
-  'العجمي والبيطاش',
-  'أبو يوسف والهانوفيل',
-  'أمواج وسيدي عبد الرحمن (الساحل)',
+  'طوسون والمعمورة (شرق الإسكندرية)',
+  'سموحة وسيدي جابر (شرق الإسكندرية)',
+  'فلمنج وسيتي سكوير (شرق الإسكندرية)',
+  'ستانلي والإبراهيمية (شرق الإسكندرية)',
+  'العجمي ستار والبيطاش (غرب الإسكندرية)',
+  'الهانوفيل وأبو يوسف ونيس (غرب الإسكندرية)',
+  'روزانا وريفيرا وأمواج (الساحل الشمالي)',
+  'مرسى مطروح',
+  'كفر الدوار ودمنهور (البحيرة)',
+  'طنطا (الغربية)',
+  'دمياط',
+  'مدينة الرحاب وبدر (القاهرة)',
 ];
 
 export function DeliveryView({
@@ -150,7 +154,7 @@ export function DeliveryView({
       area,
       address:
         fulfillmentType === 'pickup'
-          ? `استلام مباشر من فرع ${selectedBranchName}`
+          ? `استلام مباشر من ${formatBranchName(selectedBranchName)}`
           : address.trim(),
       landmark: landmark.trim() || undefined,
       deliverySlot,
@@ -183,13 +187,13 @@ export function DeliveryView({
         <div>
           <div className="flex items-center gap-2 text-xs font-extrabold text-[#FF5E1A]">
             <Truck className="w-4 h-4" />
-            <span>خدمة التوصيل المباشر من الفروع السبعة</span>
+            <span>خدمة التوصيل المباشر من فروعنا الـ 24</span>
           </div>
           <h1 className="font-display text-2xl md:text-3xl font-extrabold text-[#0F4C5C] mt-1">
             خانة الدليفري والتوصيل السريع · 15260
           </h1>
           <p className="text-sm text-slate-600 mt-1">
-            أدخل عنوان التوصيل، اختر أقرب فرع في الإسكندرية أو الساحل الشمالي، وتابع حالة طلبك الآمن لحظة بلحظة.
+            أدخل عنوان التوصيل، اختر أقرب فرع في الإسكندرية أو الساحل أو الدلتا والقاهرة، وتابع حالة طلبك الآمن لحظة بلحظة.
           </p>
         </div>
 
@@ -210,7 +214,7 @@ export function DeliveryView({
             }}
             className="rounded-xl border border-teal-200 bg-[#F0FDFA] px-4 py-2.5 text-xs sm:text-sm font-bold text-[#0F4C5C] hover:border-teal-400 transition-colors min-h-[44px] whitespace-nowrap shrink-0"
           >
-            خريطة الفروع السبعة
+            خريطة الفروع الـ 24
           </button>
         </div>
       </div>
@@ -233,7 +237,7 @@ export function DeliveryView({
                   تم تسجيل طلب الدليفري بنجاح (#{justSubmittedId})
                 </h2>
                 <p className="text-xs sm:text-sm text-emerald-900 mt-0.5">
-                  تم توجيه الطلب إلى فرع <strong>{selectedBranchName}</strong> لمراجعة مكونات الحساسية والبدء في التوصيل.
+                  تم توجيه الطلب إلى <strong>{formatBranchName(selectedBranchName)}</strong> لمراجعة مكونات الحساسية والبدء في التوصيل.
                 </p>
               </div>
             </div>
@@ -733,7 +737,7 @@ export function DeliveryView({
                         <span>·</span>
                         <span>{order.createdAt}</span>
                         <span>·</span>
-                        <span>فرع {order.branchName}</span>
+                        <span>{formatBranchName(order.branchName)}</span>
                         <span>·</span>
                         <span>{order.eta}</span>
                       </div>

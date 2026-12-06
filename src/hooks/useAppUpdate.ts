@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 export const CURRENT_VERSION = '1.0.0';
 export const CURRENT_APP_VERSION = CURRENT_VERSION;
+export const DISMISSED_VERSION_STORAGE_KEY = 'health_match_dismissed_version';
 
 interface VersionManifest {
   version?: string;
@@ -25,6 +26,25 @@ export interface AppUpdateState {
   checkForUpdates: (forceShow?: boolean) => Promise<boolean>;
   startUpdateDownload: () => Promise<void>;
   dismissUpdate: () => void;
+}
+
+function getDismissedVersion(): string {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return '';
+    return (window.localStorage.getItem(DISMISSED_VERSION_STORAGE_KEY) || '').trim();
+  } catch {
+    return '';
+  }
+}
+
+function saveDismissedVersion(version: string): void {
+  try {
+    const clean = (version || '').trim();
+    if (!clean || typeof window === 'undefined' || !window.localStorage) return;
+    window.localStorage.setItem(DISMISSED_VERSION_STORAGE_KEY, clean);
+  } catch {
+    // Ignore localStorage failures in restricted or private browsing modes
+  }
 }
 
 function isSafeApkUrl(rawUrl: string | undefined): string {
@@ -66,7 +86,6 @@ function triggerAnchorDownload(url: string, filename?: string): void {
       }
     }, 600);
   } catch {
-    // Fallback to direct navigation if anchor creation fails
     try {
       window.location.href = url;
     } catch {
@@ -102,11 +121,27 @@ export function useAppUpdate(): AppUpdateState {
 
   const waitingWorkerRef = useRef<ServiceWorker | null>(null);
   const downloadingRef = useRef(false);
+  const latestVersionRef = useRef<string>(CURRENT_VERSION);
+  const sessionDismissedVersionRef = useRef<string>('');
+  const repeatTimerRef = useRef<number | null>(null);
+
+  const cancelSessionRepeatTimer = useCallback(() => {
+    try {
+      if (repeatTimerRef.current !== null) {
+        window.clearTimeout(repeatTimerRef.current);
+        window.clearInterval(repeatTimerRef.current);
+        repeatTimerRef.current = null;
+      }
+    } catch {
+      // Ignore timer cleanup error
+    }
+  }, []);
 
   const checkForUpdates = useCallback(async (forceShow = false): Promise<boolean> => {
     try {
       if (downloadingRef.current) return false;
       let foundUpdate = false;
+      let detectedVersion = '';
 
       // 1. Always fetch /version.json?v=<timestamp> bypassing cache completely
       try {
@@ -130,10 +165,26 @@ export function useAppUpdate(): AppUpdateState {
           setReleaseNotes(notes);
 
           if (remoteVer !== '' && remoteVer !== CURRENT_VERSION) {
+            detectedVersion = remoteVer;
+            latestVersionRef.current = remoteVer;
             setLatestVersion(remoteVer);
-            setHasVersionUpdate(true);
-            foundUpdate = true;
+
+            const storedDismissed = getDismissedVersion();
+            const alreadyDismissedForVersion =
+              storedDismissed === remoteVer ||
+              sessionDismissedVersionRef.current === remoteVer;
+
+            if (!forceShow && alreadyDismissedForVersion) {
+              setHasVersionUpdate(false);
+              setHasServiceWorkerUpdate(false);
+              setDismissed(true);
+            } else {
+              setHasVersionUpdate(true);
+              setDismissed(false);
+              foundUpdate = true;
+            }
           } else {
+            latestVersionRef.current = CURRENT_VERSION;
             setLatestVersion(CURRENT_VERSION);
             setHasVersionUpdate(false);
           }
@@ -142,9 +193,17 @@ export function useAppUpdate(): AppUpdateState {
         // Offline or network error: fail silently without breaking or white-screening the app
       }
 
-      // 2. Check Service Worker for waiting update (non-blocking)
+      // 2. Check Service Worker for waiting update only if the detected version wasn't dismissed
       try {
-        if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+        const activeTargetVer = detectedVersion || latestVersionRef.current;
+        const storedDismissed = getDismissedVersion();
+        const suppressedByDismissal =
+          !forceShow &&
+          ((activeTargetVer !== CURRENT_VERSION && storedDismissed === activeTargetVer) ||
+            (sessionDismissedVersionRef.current !== '' &&
+              sessionDismissedVersionRef.current === activeTargetVer));
+
+        if (!suppressedByDismissal && typeof window !== 'undefined' && 'serviceWorker' in navigator) {
           const reg = await navigator.serviceWorker.getRegistration('/');
           if (reg) {
             if (reg.waiting) {
@@ -189,6 +248,15 @@ export function useAppUpdate(): AppUpdateState {
         if (custom.detail?.worker) {
           waitingWorkerRef.current = custom.detail.worker;
         }
+        const targetVer = latestVersionRef.current;
+        const storedDismissed = getDismissedVersion();
+        if (
+          (targetVer !== CURRENT_VERSION && storedDismissed === targetVer) ||
+          (sessionDismissedVersionRef.current !== '' &&
+            sessionDismissedVersionRef.current === targetVer)
+        ) {
+          return;
+        }
         setHasServiceWorkerUpdate(true);
       } catch {
         // Ignore event error
@@ -222,6 +290,7 @@ export function useAppUpdate(): AppUpdateState {
     }
 
     return () => {
+      cancelSessionRepeatTimer();
       try {
         window.removeEventListener('hm-sw-update-available', onSwUpdateEvent);
         document.removeEventListener('visibilitychange', onVisibility);
@@ -230,12 +299,24 @@ export function useAppUpdate(): AppUpdateState {
         // Ignore cleanup errors
       }
     };
-  }, [checkForUpdates]);
+  }, [checkForUpdates, cancelSessionRepeatTimer]);
 
   const startUpdateDownload = useCallback(async () => {
     try {
       if (downloadingRef.current) return;
       downloadingRef.current = true;
+
+      // Persist latestVersion immediately and cancel repeat notifications for this version
+      const targetVersion =
+        latestVersion && latestVersion !== CURRENT_VERSION
+          ? latestVersion
+          : latestVersionRef.current;
+      if (targetVersion) {
+        saveDismissedVersion(targetVersion);
+        sessionDismissedVersionRef.current = targetVersion;
+      }
+      cancelSessionRepeatTimer();
+
       setDownloading(true);
       setCompleted(false);
       setDownloadError(null);
@@ -257,7 +338,6 @@ export function useAppUpdate(): AppUpdateState {
           // Ignore cache deletion error
         }
 
-        // Activate any waiting Service Worker before reload
         try {
           if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
             const reg = await navigator.serviceWorker.getRegistration('/');
@@ -322,7 +402,7 @@ export function useAppUpdate(): AppUpdateState {
               const blobUrl = URL.createObjectURL(blob);
               setReadyApkDownloadUrl(blobUrl);
               setProgress(96);
-              triggerAnchorDownload(blobUrl, `HEALTH-MATCH-${latestVersion || 'update'}.apk`);
+              triggerAnchorDownload(blobUrl, `HEALTH-MATCH-${targetVersion || 'update'}.apk`);
               handledViaBlob = true;
             }
           }
@@ -337,7 +417,7 @@ export function useAppUpdate(): AppUpdateState {
           }
           setReadyApkDownloadUrl(apkUrl);
           setProgress(96);
-          triggerAnchorDownload(apkUrl, `HEALTH-MATCH-${latestVersion || 'update'}.apk`);
+          triggerAnchorDownload(apkUrl, `HEALTH-MATCH-${targetVersion || 'update'}.apk`);
         }
 
         await finalizeAndReload(950);
@@ -380,16 +460,27 @@ export function useAppUpdate(): AppUpdateState {
       setDownloading(false);
       downloadingRef.current = false;
     }
-  }, [apkUrl, latestVersion]);
+  }, [apkUrl, latestVersion, cancelSessionRepeatTimer]);
 
   const dismissUpdate = useCallback(() => {
     try {
       if (downloadingRef.current) return;
+      const versionToDismiss =
+        latestVersion && latestVersion !== CURRENT_VERSION
+          ? latestVersion
+          : latestVersionRef.current;
+      if (versionToDismiss) {
+        saveDismissedVersion(versionToDismiss);
+        sessionDismissedVersionRef.current = versionToDismiss;
+      }
+      cancelSessionRepeatTimer();
+      setHasVersionUpdate(false);
+      setHasServiceWorkerUpdate(false);
       setDismissed(true);
     } catch {
       // Ignore dismiss error
     }
-  }, []);
+  }, [latestVersion, cancelSessionRepeatTimer]);
 
   const updateAvailable = !dismissed && (hasVersionUpdate || hasServiceWorkerUpdate);
 

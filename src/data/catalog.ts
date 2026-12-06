@@ -1,6 +1,7 @@
 import type {
   AllergyCategory,
   AllergyKey,
+  BranchRegion,
   BranchSeed,
   Brand,
   CategoryBrandAd,
@@ -902,7 +903,7 @@ const CURATED_BASE_PRODUCTS: Product[] = [
     ingredients: ['كتلة الكاكاو (70%)', 'سكر قصب نقي', 'زبدة الكاكاو', 'مستخلص فانيليا طبيعي'],
     benefits: ['غنية بمضادات الأكسدة من الكاكاو الداكن', 'خالية من الحليب واللاكتوز والجلوتين'],
     image: '/src/assets/images/brand_ad_galaxy_chocolate_1796060127010.jpg',
-    availableBranches: ['فلمنج', 'ستانلي', 'الإبراهيمية', 'طوسون', 'أمواج (الساحل الشمالي)'],
+    availableBranches: ['فرع فلمنج', 'فرع ستانلي', 'فرع الإبراهيمية', 'فرع سموحة', 'فرع الرحاب', 'فرع أمواج'],
   },
   {
     id: 'prod-galaxy-milk',
@@ -919,7 +920,7 @@ const CURATED_BASE_PRODUCTS: Product[] = [
     ingredients: ['سكر', 'زبدة الكاكاو', 'حليب بقري مجفف منزوع الدسم', 'كتلة الكاكاو', 'دهن الحليب', 'ليسيثين الصويا'],
     benefits: ['قوام حريري غني بالكاكاو الفاخر', 'خالية من الجلوتين والبيض'],
     image: '/src/assets/images/brand_ad_galaxy_chocolate_1796060127010.jpg',
-    availableBranches: ['فلمنج', 'ستانلي', 'الإبراهيمية', 'العجمي'],
+    availableBranches: ['فرع فلمنج', 'فرع ستانلي', 'فرع سموحة', 'فرع العجمي ستار', 'فرع طنطا'],
   },
   {
     id: 'prod-almarai-lactose-free',
@@ -935,7 +936,7 @@ const CURATED_BASE_PRODUCTS: Product[] = [
     ingredients: ['حليب بقري طازج منزوع اللاكتوز بإنزيم اللاكتاز', 'فيتامين A و D3'],
     benefits: ['طعم الحليب الطبيعي بدون سكر اللاكتوز المسبب للانتفاخ', 'غني بالكالسيوم والبروتين وفيتامين د'],
     image: '/src/assets/images/brand_ad_almarai_labanita_1796060127303.jpg',
-    availableBranches: ['فلمنج', 'ستانلي', 'الإبراهيمية', 'طوسون', 'العجمي', 'أبو يوسف', 'أمواج (الساحل الشمالي)'],
+    availableBranches: ['فرع طوسون', 'فرع سموحة', 'فرع فلمنج', 'فرع ستانلي', 'فرع الإبراهيمية', 'فرع العجمي ستار', 'فرع أمواج', 'فرع طنطا', 'فرع الرحاب'],
   },
   {
     id: 'prod-labanita-lactose-free',
@@ -951,7 +952,7 @@ const CURATED_BASE_PRODUCTS: Product[] = [
     ingredients: ['حليب بقري مصري طبيعي معالج بإنزيم اللاكتاز', 'فيتامين D'],
     benefits: ['مناسب تماماً لمن يعانون من عدم تحمل اللاكتوز', 'منتج مصري طازج بجودة عالية'],
     image: '/src/assets/images/prod_dairyfree_yogurt_1796062326015.jpg',
-    availableBranches: ['فلمنج', 'ستانلي', 'الإبراهيمية', 'طوسون', 'أمواج (الساحل الشمالي)'],
+    availableBranches: ['فرع طوسون', 'فرع سموحة', 'فرع فلمنج', 'فرع ستانلي', 'فرع دمنهور (الأندلس)', 'فرع كفر الدوار 1', 'فرع بدر'],
     isEgyptian: true,
   },
   {
@@ -968,7 +969,7 @@ const CURATED_BASE_PRODUCTS: Product[] = [
     ingredients: ['دقيق ذرة صفراء نقي 80%', 'دقيق أرز أبيض مصري 20%', 'ماء نقي'],
     benefits: ['بديل مصري اقتصادي وآمن تماماً لمرضى السيلياك وحساسية القمح', 'لا تتعجن أثناء السلق وخالية من البيض والصويا'],
     image: '/src/assets/images/prod_gf_corn_pasta_1796062387048.jpg',
-    availableBranches: ['فلمنج', 'ستانلي', 'الإبراهيمية', 'طوسون', 'العجمي', 'أبو يوسف'],
+    availableBranches: ['فرع طوسون', 'فرع سموحة', 'فرع فلمنج', 'فرع ستانلي', 'فرع الإبراهيمية', 'فرع الهانوفيل', 'فرع طنطا', 'فرع دمياط'],
     isEgyptian: true,
   },
   {
@@ -985,7 +986,7 @@ const CURATED_BASE_PRODUCTS: Product[] = [
     ingredients: ['سميد قمح الديورم الفاخر (يحتوي على جلوتين القمح)', 'ماء نقي'],
     benefits: ['مصدر طاقة من قمح الديورم وخالية من البيض والألبان والمكسرات'],
     image: '/src/assets/images/brand_ad_hawa_pasta_1796060127844.jpg',
-    availableBranches: ['فلمنج', 'ستانلي', 'الإبراهيمية', 'طوسون', 'العجمي'],
+    availableBranches: ['فرع فلمنج', 'فرع ستانلي', 'فرع الإبراهيمية', 'فرع البيطاش', 'فرع كفر الدوار 2'],
     isEgyptian: true,
   },
   {
@@ -1002,7 +1003,7 @@ const CURATED_BASE_PRODUCTS: Product[] = [
     ingredients: ['أوراق شاي أسود طبيعي منتقاة بعناية 100%'],
     benefits: ['غني بمضادات الأكسدة الفلافونويدية', 'خالي تماماً من الجلوتين والصويا والألبان والمكسرات'],
     image: '/src/assets/images/brand_ad_lipton_tea_1796060129051.jpg',
-    availableBranches: ['فلمنج', 'ستانلي', 'الإبراهيمية', 'طوسون', 'العجمي', 'أبو يوسف', 'أمواج (الساحل الشمالي)'],
+    availableBranches: ['فرع طوسون', 'فرع سموحة', 'فرع فلمنج', 'فرع سيتي سكوير', 'فرع العجمي ستار', 'فرع مرسى مطروح', 'فرع طنطا', 'فرع الرحاب'],
   },
   {
     id: 'prod-lipton-green-mint',
@@ -1018,7 +1019,7 @@ const CURATED_BASE_PRODUCTS: Product[] = [
     ingredients: ['أوراق شاي أخضر نقي (88%)', 'أوراق نعناع طبيعي مجفف (12%)'],
     benefits: ['يدعم الهضم والانتعاش اليومي', 'خالٍ من أي إضافات صناعية أو مكسرات أو صويا'],
     image: '/src/assets/images/brand_ad_lipton_tea_1796060129051.jpg',
-    availableBranches: ['فلمنج', 'ستانلي', 'الإبراهيمية', 'طوسون', 'أمواج (الساحل الشمالي)'],
+    availableBranches: ['فرع فلمنج', 'فرع ستانلي', 'فرع سيدي جابر (مِني)', 'فرع أمواج', 'فرع دمياط', 'فرع بدر'],
   },
   {
     id: 'prod-beyti-mango',
@@ -1034,7 +1035,7 @@ const CURATED_BASE_PRODUCTS: Product[] = [
     ingredients: ['بيوريه مانجو مصرية طبيعية', 'ماء نقي', 'فيتامين C'],
     benefits: ['مشروب طبيعي خالٍ تماماً من الألبان والجلوتين والمكسرات', 'غني بفيتامين C'],
     image: '/src/assets/images/brand_ad_juhayna_domty_beyti_1796060129523.jpg',
-    availableBranches: ['فلمنج', 'ستانلي', 'الإبراهيمية', 'طوسون', 'العجمي'],
+    availableBranches: ['فرع طوسون', 'فرع فلمنج', 'فرع الإبراهيمية', 'فرع أبو يوسف', 'فرع ريفيرا', 'فرع دمنهور (الأندلس)'],
     isEgyptian: true,
   },
   {
@@ -1051,7 +1052,7 @@ const CURATED_BASE_PRODUCTS: Product[] = [
     ingredients: ['حليب بقري مبستر', 'منفحة ميكروبية', 'ملح طعام نقي'],
     benefits: ['خالية من الجلوتين والبيض والمكسرات والصويا', 'مناسبة للساندويتشات الصحية الخالية من القمح'],
     image: '/src/assets/images/brand_ad_juhayna_domty_beyti_1796060129523.jpg',
-    availableBranches: ['فلمنج', 'ستانلي', 'الإبراهيمية', 'طوسون', 'العجمي'],
+    availableBranches: ['فرع طوسون', 'فرع سموحة', 'فرع الهانوفيل', 'فرع كفر الدوار 1', 'فرع الرحاب'],
     isEgyptian: true,
   },
   {
@@ -1068,7 +1069,7 @@ const CURATED_BASE_PRODUCTS: Product[] = [
     ingredients: ['ماء نقي', 'شوفان معتمد خالي من الجلوتين (10%)', 'زيت عباد الشمس', 'ملح بحري', 'فيتامينات B2 و D2'],
     benefits: ['خالي تماماً من اللاكتوز وبروتين الحليب', 'غني بألياف البيتا جلوكان الصحية للقلب', 'مناسب للنباتيين وخالٍ من الصويا والمكسرات'],
     image: '/src/assets/images/prod_coconut_milk_1796062294688.jpg',
-    availableBranches: ['فلمنج', 'ستانلي', 'الإبراهيمية', 'طوسون', 'أمواج (الساحل الشمالي)'],
+    availableBranches: ['فرع سموحة', 'فرع فلمنج', 'فرع ستانلي', 'فرع سيتي سكوير', 'فرع روزانا', 'فرع أمواج', 'فرع الرحاب'],
   },
   {
     id: 'prod-schar-bread',
@@ -1084,7 +1085,7 @@ const CURATED_BASE_PRODUCTS: Product[] = [
     ingredients: ['ماء', 'نشا الذرة', 'دقيق الأرز', 'بذور الكتان', 'بذور عباد الشمس', 'ألياف السيليوم', 'زيت زيتون', 'ملح بحري'],
     benefits: ['معتمد بنسبة أقل من 5 جزء بالمليون جلوتين', 'غني بالألياف الطبيعية من الكتان والسيليوم', 'خالي من البيض واللاكتوز والصويا'],
     image: '/src/assets/images/prod_gf_bread_1796062294588.jpg',
-    availableBranches: ['فلمنج', 'ستانلي', 'الإبراهيمية', 'العجمي', 'أبو يوسف', 'أمواج (الساحل الشمالي)'],
+    availableBranches: ['فرع سموحة', 'فرع فلمنج', 'فرع ستانلي', 'فرع الإبراهيمية', 'فرع العجمي ستار', 'فرع أمواج', 'فرع طنطا', 'فرع الرحاب'],
   },
   {
     id: 'prod-abuauf-sunseed',
@@ -1100,7 +1101,7 @@ const CURATED_BASE_PRODUCTS: Product[] = [
     ingredients: ['بذور عباد الشمس المحمصة (99%)', 'ملح الهيمالايا الوردي'],
     benefits: ['بديل مثالي لزبدة الفول السوداني والمكسرات', 'غنية بفيتامين E والمغنيسيوم', 'خالية من السكر المضاف وزيوت النخيل'],
     image: '/src/assets/images/prod_sunflower_butter_1796062310627.jpg',
-    availableBranches: ['فلمنج', 'طوسون', 'الإبراهيمية', 'ستانلي', 'أمواج (الساحل الشمالي)'],
+    availableBranches: ['فرع طوسون', 'فرع سموحة', 'فرع سيتي سكوير', 'فرع أمواج', 'فرع دمياط', 'فرع الرحاب'],
   },
   {
     id: 'prod-laroche-toleriane',
@@ -1116,7 +1117,7 @@ const CURATED_BASE_PRODUCTS: Product[] = [
     ingredients: ['مياه لاروش الحرارية', 'نياسيناميد', 'سيراميد NP', 'سكوالان نباتي', 'بانثينول 5%'],
     benefits: ['0% عطور وبارابين وكحول مهيج', 'يهدئ احمرار وتهيج البشرة الحساسة والإكزيما', 'مختبر طبياً تحت إشراف أطباء الجلدية'],
     image: '/src/assets/images/brand_ad_skincare_derma_1796060130681.jpg',
-    availableBranches: ['فلمنج', 'ستانلي', 'العجمي', 'أبو يوسف', 'أمواج (الساحل الشمالي)'],
+    availableBranches: ['فرع سموحة', 'فرع ستانلي', 'فرع العجمي ستار', 'فرع أمواج', 'فرع مرسى مطروح', 'فرع الرحاب'],
   },
   {
     id: 'prod-imtenan-quinoa',
@@ -1132,7 +1133,7 @@ const CURATED_BASE_PRODUCTS: Product[] = [
     ingredients: ['كينوا بيضاء عضوية 100% مغسولة مسبقاً'],
     benefits: ['بروتين نباتي متكامل خالي من الصويا', 'خالي طبيعياً من الجلوتين وسهل الهضم', 'مصدر غني بالحديد والماغنيسيوم'],
     image: '/src/assets/images/prod_olive_chia_pantry_1796062311643.jpg',
-    availableBranches: ['فلمنج', 'طوسون', 'العجمي', 'أبو يوسف', 'الإبراهيمية', 'ستانلي', 'أمواج (الساحل الشمالي)'],
+    availableBranches: ['فرع طوسون', 'فرع فلمنج', 'فرع ستانلي', 'فرع الإبراهيمية', 'فرع البيطاش', 'فرع كفر الدوار 1', 'فرع طنطا', 'فرع بدر'],
   },
   {
     id: 'prod-bioderma-atoderm',
@@ -1148,7 +1149,7 @@ const CURATED_BASE_PRODUCTS: Product[] = [
     ingredients: ['مياه نقية', 'جلسرين نباتي', 'سيراميد', 'زيت الكانولا', 'فيتامين PP'],
     benefits: ['يرمم حاجز البشرة ويمنع الجفاف والحكة', 'خالٍ من العطور والبارابين والزيوت السمكية', 'آمن للرضع والأطفال والبالغين'],
     image: '/src/assets/images/category_skin_hypoallergenic_1795973253272.jpg',
-    availableBranches: ['فلمنج', 'ستانلي', 'الإبراهيمية', 'طوسون'],
+    availableBranches: ['فرع سموحة', 'فرع فلمنج', 'فرع ستانلي', 'فرع سيدي جابر (مِني)', 'فرع دمنهور (الأندلس)'],
   },
   {
     id: 'prod-cerave-moisturizing',
@@ -1164,7 +1165,7 @@ const CURATED_BASE_PRODUCTS: Product[] = [
     ingredients: ['3 سيراميدات أساسية', 'حمض الهيالورونيك', 'جلسرين نباتي', 'مياه نقية'],
     benefits: ['ترميم فوري لحاجز البشرة الجافة والتحسسية لمدة 24 ساعة', '0% عطور وبارابين'],
     image: '/src/assets/images/prod_cerave_cleanser_1796062293153.jpg',
-    availableBranches: ['فلمنج', 'ستانلي', 'الإبراهيمية', 'أمواج (الساحل الشمالي)'],
+    availableBranches: ['فرع سموحة', 'فرع ستانلي', 'فرع الإبراهيمية', 'فرع ريفيرا', 'فرع أمواج', 'فرع الرحاب'],
   },
   {
     id: 'prod-starville-cleanser',
@@ -1180,7 +1181,7 @@ const CURATED_BASE_PRODUCTS: Product[] = [
     ingredients: ['نياسيناميد', 'بانثينول 5%', 'خلاصة عرق السوس', 'منظفات لطيفة خالية من السلفات'],
     benefits: ['ينظف البشرة الحساسة بلطف دون تهيج أو شد', 'مصنوع في مصر بمعايير جلدية معتمدة'],
     image: '/src/assets/images/prod_starville_gel_1796062293720.jpg',
-    availableBranches: ['فلمنج', 'طوسون', 'العجمي', 'أبو يوسف', 'الإبراهيمية', 'ستانلي'],
+    availableBranches: ['فرع طوسون', 'فرع فلمنج', 'فرع العجمي ستار', 'فرع الهانوفيل', 'فرع كفر الدوار 2', 'فرع طنطا'],
     isEgyptian: true,
   },
   {
@@ -1197,7 +1198,7 @@ const CURATED_BASE_PRODUCTS: Product[] = [
     ingredients: ['بانثينول', 'زبدة شيا نقية', 'آلانتوين', 'فيتامين E'],
     benefits: ['يهدئ الإكزيما والحكة ويحافظ على ترطيب الجلد طوال اليوم', '0% عطور وبارابين'],
     image: '/src/assets/images/prod_shampoo_bodywash_1796062310758.jpg',
-    availableBranches: ['فلمنج', 'ستانلي', 'الإبراهيمية', 'أمواج (الساحل الشمالي)'],
+    availableBranches: ['فرع سموحة', 'فرع ستانلي', 'فرع نيس', 'فرع أمواج', 'فرع دمياط'],
     isEgyptian: true,
   },
   {
@@ -1214,7 +1215,7 @@ const CURATED_BASE_PRODUCTS: Product[] = [
     ingredients: ['بانثينول 5%', 'سيراميد نباتي', 'زبدة شيا نقية', 'آلانتوين'],
     benefits: ['يرمم التهيج والاحمرار والالتهابات التلامسية بسرعة', 'خالٍ من الكحول والعطور'],
     image: '/src/assets/images/prod_mustela_baby_1796062293972.jpg',
-    availableBranches: ['فلمنج', 'طوسون', 'العجمي', 'أبو يوسف', 'الإبراهيمية', 'ستانلي'],
+    availableBranches: ['فرع طوسون', 'فرع فلمنج', 'فرع العجمي ستار', 'فرع أبو يوسف', 'فرع دمنهور (الأندلس)', 'فرع بدر'],
     isEgyptian: true,
   },
   {
@@ -1231,7 +1232,7 @@ const CURATED_BASE_PRODUCTS: Product[] = [
     ingredients: ['فلاتر شمسية لطيفة غير مهيجة', 'نياسيناميد', 'فيتامين E', 'بدون عطور'],
     benefits: ['حماية عالية من الشمس دون انسداد المسام أو تحسس الجلد', 'خفيف وسريع الامتصاص'],
     image: '/src/assets/images/prod_sunscreen_serum_1796062309993.jpg',
-    availableBranches: ['فلمنج', 'ستانلي', 'الإبراهيمية', 'أمواج (الساحل الشمالي)'],
+    availableBranches: ['فرع ستانلي', 'فرع روزانا', 'فرع ريفيرا', 'فرع أمواج', 'فرع مرسى مطروح'],
     isEgyptian: true,
   },
   {
@@ -1248,7 +1249,7 @@ const CURATED_BASE_PRODUCTS: Product[] = [
     ingredients: ['بانثينول 5%', 'ماديكاسوسايد', 'زنك ومنجنيز', 'مياه لاروش الحرارية'],
     benefits: ['يهدئ ويعيد بناء البشرة المتضررة والحساسة للأطفال والكبار', '0% عطور وبارابين'],
     image: '/src/assets/images/prod_skin_barrier_balm_1796062386879.jpg',
-    availableBranches: ['فلمنج', 'ستانلي', 'الإبراهيمية', 'أبو يوسف', 'أمواج (الساحل الشمالي)'],
+    availableBranches: ['فرع سموحة', 'فرع سيتي سكوير', 'فرع الإبراهيمية', 'فرع أمواج', 'فرع طنطا', 'فرع الرحاب'],
   },
   {
     id: 'prod-eva-sensitive-wash',
@@ -1264,7 +1265,7 @@ const CURATED_BASE_PRODUCTS: Product[] = [
     ingredients: ['جلسرين نباتي', 'خلاصة البابونج', 'منظفات لطيفة بدون SLS'],
     benefits: ['تنظيف يومي آمن للبشرة شديدة التحسس والجافة', 'لا يسبب حرقة أو احمرار'],
     image: '/src/assets/images/eg_derma_skincare_1795975767343.jpg',
-    availableBranches: ['فلمنج', 'طوسون', 'العجمي', 'الإبراهيمية', 'ستانلي'],
+    availableBranches: ['فرع طوسون', 'فرع فلمنج', 'فرع البيطاش', 'فرع نيس', 'فرع كفر الدوار 1', 'فرع بدر'],
     isEgyptian: true,
   },
   {
@@ -1281,7 +1282,7 @@ const CURATED_BASE_PRODUCTS: Product[] = [
     ingredients: ['دقيق الكاسافا والذرة', 'زيت زيتون بكر ممتاز', 'إكليل الجبل الطازج', 'بذور الشيا', 'ملح بحري'],
     benefits: ['مخبوز بدون بيض أو زبدة', 'وجبة خفيفة مقرمشة وآمنة للمدارس', 'غني بالدهون الصحية غير المشبعة'],
     image: '/src/assets/images/prod_eggfree_cookies_1796062310789.jpg',
-    availableBranches: ['فلمنج', 'ستانلي', 'الإبراهيمية', 'أبو يوسف', 'أمواج (الساحل الشمالي)'],
+    availableBranches: ['فرع سموحة', 'فرع ستانلي', 'فرع سيتي سكوير', 'فرع أبو يوسف', 'فرع أمواج', 'فرع الرحاب'],
   },
   {
     id: 'prod-sample-whey-bar',
@@ -1632,64 +1633,399 @@ export const SAFE_RECIPES: SafeRecipe[] = [
   },
 ];
 
-export const BRANCH_SEEDS: BranchSeed[] = [
+export const BRANCH_REGIONS = [
+  'شرق الإسكندرية',
+  'غرب الإسكندرية والساحل',
+  'الدلتا والقاهرة',
+] as const;
+
+const BRANCH_INTERIOR_SHOTS = [
+  {
+    url: '/src/assets/images/branch_storefront_alexandria_1796570221899.jpg',
+    caption: 'الواجهة الخارجية والمدخل الرئيسي للمتجر',
+  },
+  {
+    url: '/src/assets/images/branch_organic_aisle_pantry_1796570222407.jpg',
+    caption: 'ممرات البدائل النباتية والمنتجات العضوية المعتمدة',
+  },
+  {
+    url: '/src/assets/images/branch_gluten_free_bakery_1796570222582.jpg',
+    caption: 'قسم المخبوزات الطازجة الخالية من الجلوتين',
+  },
+  {
+    url: '/src/assets/images/branch_skincare_allergy_pharmacy_1796570222649.jpg',
+    caption: 'كاونتر العناية بالبشرة الحساسة والاستشارات',
+  },
+  {
+    url: '/src/assets/images/branch_coastal_boutique_marina_1796570223447.jpg',
+    caption: 'ركن المشروبات الطبيعية والوجبات الخفيفة الآمنة',
+  },
+  {
+    url: '/src/assets/images/branch_express_pickup_lounge_1796570223837.jpg',
+    caption: 'منصة تجهيز الطلبات السريعة والاستلام 15260',
+  },
+  {
+    url: '/src/assets/images/eg_gluten_free_bakery_1795975766040.jpg',
+    caption: 'أرفف الخبز والبسكويت الخالي من الجلوتين',
+  },
+  {
+    url: '/src/assets/images/eg_derma_skincare_1795975767343.jpg',
+    caption: 'منتجات العناية الجلدية الخالية من العطور والبارابين',
+  },
+  {
+    url: '/src/assets/images/eg_oat_beverages_1795975765798.jpg',
+    caption: 'ثلاجة مشروبات الشوفان واللوز وجوز الهند الخالية من اللاكتوز',
+  },
+  {
+    url: '/src/assets/images/banner_safe_pantry_1795973251599.jpg',
+    caption: 'تشكيلة المكونات الآمنة والزيوت البكر العضوية',
+  },
+] as const;
+
+function buildBranchMedia(branchName: string, region: BranchRegion, idx: number) {
+  const isCoastal = region === 'غرب الإسكندرية والساحل' && idx >= 11;
+  const isDeltaCairo = region === 'الدلتا والقاهرة';
+  const leadShot = isCoastal
+    ? BRANCH_INTERIOR_SHOTS[4]
+    : isDeltaCairo
+      ? BRANCH_INTERIOR_SHOTS[5]
+      : BRANCH_INTERIOR_SHOTS[idx % 4];
+
+  const pool = [
+    leadShot,
+    BRANCH_INTERIOR_SHOTS[(idx + 1) % 6],
+    BRANCH_INTERIOR_SHOTS[(idx + 2) % 6],
+    BRANCH_INTERIOR_SHOTS[6 + (idx % 4)],
+  ];
+
+  // Deduplicate URLs so every branch gets 4 distinct visuals
+  const seen = new Set<string>();
+  const gallery = [];
+  for (const shot of pool) {
+    if (seen.has(shot.url)) continue;
+    seen.add(shot.url);
+    gallery.push({
+      url: shot.url,
+      caption: `${branchName} · ${shot.caption}`,
+    });
+  }
+  for (const extra of BRANCH_INTERIOR_SHOTS) {
+    if (gallery.length >= 4) break;
+    if (!seen.has(extra.url)) {
+      seen.add(extra.url);
+      gallery.push({
+        url: extra.url,
+        caption: `${branchName} · ${extra.caption}`,
+      });
+    }
+  }
+
+  return {
+    heroImage: gallery[0].url,
+    gallery,
+  };
+}
+
+const RAW_BRANCH_SEEDS: BranchSeed[] = [
+  // شرق الإسكندرية (8)
+  {
+    id: 'branch-toson',
+    name: 'فرع طوسون',
+    region: 'شرق الإسكندرية',
+    address: 'شارع 25 طوسون، بجوار الأكاديمية العربية، الإسكندرية',
+    lat: 31.2985,
+    lng: 30.0582,
+    phone: '15260',
+    searchQuery: 'شارع 25 طوسون، بجوار الأكاديمية العربية، الإسكندرية، مصر',
+    deliveryEta: '25–35 دقيقة',
+    services: ['منتجات عضوية', 'استلام من الفرع', 'توصيل 15260'],
+  },
+  {
+    id: 'branch-smouha',
+    name: 'فرع سموحة',
+    region: 'شرق الإسكندرية',
+    address: '14 مايو، سموحة، الإسكندرية',
+    lat: 31.2135,
+    lng: 29.9468,
+    phone: '15260',
+    searchQuery: '14 مايو، سموحة، الإسكندرية، مصر',
+    deliveryEta: '20–30 دقيقة',
+    services: ['صيدلية الحساسية', 'مخبز خالٍ من الجلوتين', 'توصيل 15260'],
+  },
   {
     id: 'branch-fleming',
-    name: 'فلمنج',
-    region: 'الإسكندرية',
-    searchQuery: 'Fleming, Alexandria, Egypt',
+    name: 'فرع فلمنج',
+    region: 'شرق الإسكندرية',
+    address: 'شارع مصطفى كامل، فلمنج، الإسكندرية',
+    lat: 31.2392,
+    lng: 29.9615,
+    phone: '15260',
+    searchQuery: 'شارع مصطفى كامل، فلمنج، الإسكندرية، مصر',
     deliveryEta: '25–35 دقيقة',
     services: ['صيدلية الحساسية', 'مخبز خالٍ من الجلوتين', 'توصيل 15260'],
   },
   {
-    id: 'branch-toson',
-    name: 'طوسون',
-    region: 'الإسكندرية',
-    searchQuery: 'Toson, Alexandria, Egypt',
-    deliveryEta: '30–40 دقيقة',
-    services: ['منتجات عضوية', 'استلام من الفرع', 'توصيل 15260'],
-  },
-  {
-    id: 'branch-al-agamy',
-    name: 'العجمي',
-    region: 'الإسكندرية',
-    searchQuery: 'Al Agamy, Alexandria, Egypt',
-    deliveryEta: '30–45 دقيقة',
-    services: ['قسم البشرة الحساسة', 'سوبرماركت العائلة', 'توصيل 15260'],
-  },
-  {
-    id: 'branch-abu-youssef',
-    name: 'أبو يوسف',
-    region: 'الإسكندرية',
-    searchQuery: 'Abu Youssef, Al Agamy, Alexandria, Egypt',
-    deliveryEta: '30–45 دقيقة',
-    services: ['منتجات عضوية', 'استلام سريع', 'توصيل 15260'],
-  },
-  {
-    id: 'branch-ibrahimia',
-    name: 'الإبراهيمية',
-    region: 'الإسكندرية',
-    searchQuery: 'Al Ibrahimiyyah, Alexandria, Egypt',
-    deliveryEta: '20–30 دقيقة',
-    services: ['الفرع الرئيسي', 'عناية جلدية طبية', 'توصيل 15260'],
-  },
-  {
     id: 'branch-stanley',
-    name: 'ستانلي',
-    region: 'الإسكندرية',
-    searchQuery: 'Stanley, Alexandria, Egypt',
+    name: 'فرع ستانلي',
+    region: 'شرق الإسكندرية',
+    address: 'طريق الجيش، ستانلي، الإسكندرية',
+    lat: 31.2348,
+    lng: 29.9496,
+    phone: '15260',
+    searchQuery: 'طريق الجيش، ستانلي، الإسكندرية، مصر',
     deliveryEta: '20–30 دقيقة',
     services: ['توصيل الكورنيش', 'مخبز شار الطازج', 'توصيل 15260'],
   },
   {
+    id: 'branch-ibrahimia',
+    name: 'فرع الإبراهيمية',
+    region: 'شرق الإسكندرية',
+    address: 'شارع لاجتيه، الإبراهيمية، الإسكندرية',
+    lat: 31.2128,
+    lng: 29.9278,
+    phone: '15260',
+    searchQuery: 'شارع لاجتيه، الإبراهيمية، الإسكندرية، مصر',
+    deliveryEta: '20–30 دقيقة',
+    services: ['الفرع الرئيسي', 'عناية جلدية طبية', 'توصيل 15260'],
+  },
+  {
+    id: 'branch-sidi-gaber',
+    name: 'فرع سيدي جابر (مِني)',
+    region: 'شرق الإسكندرية',
+    address: 'منطقة سيدي جابر، الإسكندرية',
+    lat: 31.2215,
+    lng: 29.9412,
+    phone: '15260',
+    searchQuery: 'سيدي جابر، الإسكندرية، مصر',
+    deliveryEta: '15–25 دقيقة',
+    services: ['استلام فوري', 'سناكس خالية من الحساسية', 'توصيل 15260'],
+  },
+  {
+    id: 'branch-city-square',
+    name: 'فرع سيتي سكوير',
+    region: 'شرق الإسكندرية',
+    address: 'سيتي سكوير، الإسكندرية',
+    lat: 31.236,
+    lng: 29.958,
+    phone: '15260',
+    searchQuery: 'سيتي سكوير، الإسكندرية، مصر',
+    deliveryEta: '20–30 دقيقة',
+    services: ['عناية جلدية طبية', 'قسم خالٍ من الجلوتين', 'توصيل 15260'],
+  },
+  {
+    id: 'branch-nasr',
+    name: 'فرع النصر',
+    region: 'شرق الإسكندرية',
+    address: 'شارع النصر، سموحة، شرق الإسكندرية',
+    lat: 31.2178,
+    lng: 29.9502,
+    phone: '15260',
+    searchQuery: 'شارع النصر، شرق الإسكندرية، مصر',
+    deliveryEta: '20–30 دقيقة',
+    services: ['صيدلية الحساسية', 'مخبز خالٍ من الجلوتين', 'استلام سريع 15260'],
+  },
+
+  // غرب الإسكندرية والساحل (9)
+  {
+    id: 'branch-agamy-star',
+    name: 'فرع العجمي ستار',
+    region: 'غرب الإسكندرية والساحل',
+    address: 'طريق الإسكندرية مطروح، العجمي',
+    lat: 31.1165,
+    lng: 29.7845,
+    phone: '15260',
+    searchQuery: 'طريق الإسكندرية مطروح، العجمي، الإسكندرية، مصر',
+    deliveryEta: '25–40 دقيقة',
+    services: ['قسم البشرة الحساسة', 'سوبرماركت العائلة', 'توصيل 15260'],
+  },
+  {
+    id: 'branch-hanoville',
+    name: 'فرع الهانوفيل',
+    region: 'غرب الإسكندرية والساحل',
+    address: 'شارع الهانوفيل الرئيسي، العجمي',
+    lat: 31.1062,
+    lng: 29.7768,
+    phone: '15260',
+    searchQuery: 'شارع الهانوفيل الرئيسي، العجمي، الإسكندرية، مصر',
+    deliveryEta: '25–40 دقيقة',
+    services: ['منتجات عضوية', 'استلام من الفرع', 'توصيل 15260'],
+  },
+  {
+    id: 'branch-bitash',
+    name: 'فرع البيطاش',
+    region: 'غرب الإسكندرية والساحل',
+    address: 'شارع البيطاش الرئيسي، العجمي',
+    lat: 31.1245,
+    lng: 29.7985,
+    phone: '15260',
+    searchQuery: 'شارع البيطاش الرئيسي، العجمي، الإسكندرية، مصر',
+    deliveryEta: '25–40 دقيقة',
+    services: ['سوبرماركت آمن للحساسية', 'بدائل الألبان والجلوتين', 'توصيل 15260'],
+  },
+  {
+    id: 'branch-abu-youssef',
+    name: 'فرع أبو يوسف',
+    region: 'غرب الإسكندرية والساحل',
+    address: 'طريق الإسكندرية مطروح، أبو يوسف، العجمي',
+    lat: 31.0932,
+    lng: 29.7545,
+    phone: '15260',
+    searchQuery: 'طريق الإسكندرية مطروح، أبو يوسف، العجمي، الإسكندرية، مصر',
+    deliveryEta: '30–40 دقيقة',
+    services: ['منتجات عضوية', 'استلام سريع', 'توصيل 15260'],
+  },
+  {
+    id: 'branch-rozana',
+    name: 'فرع روزانا',
+    region: 'غرب الإسكندرية والساحل',
+    address: 'الساحل الشمالي / غرب الإسكندرية',
+    lat: 31.052,
+    lng: 29.685,
+    phone: '15260',
+    searchQuery: 'الساحل الشمالي غرب الإسكندرية، مصر',
+    deliveryEta: '30–45 دقيقة',
+    services: ['منتجات صيفية آمنة', 'واقي شمس طبي', 'توصيل 15260'],
+  },
+  {
+    id: 'branch-riviera',
+    name: 'فرع ريفيرا',
+    region: 'غرب الإسكندرية والساحل',
+    address: 'الساحل الشمالي',
+    lat: 30.985,
+    lng: 29.521,
+    phone: '15260',
+    searchQuery: 'الساحل الشمالي، مصر',
+    deliveryEta: '30–45 دقيقة',
+    services: ['مخبوزات خالية من الجلوتين', 'عناية جلدية طبية', 'توصيل 15260'],
+  },
+  {
     id: 'branch-amwaj',
-    name: 'أمواج (الساحل الشمالي)',
-    region: 'الساحل الشمالي',
-    searchQuery: 'Amwaj North Coast, Sidi Abdel Rahman, Egypt',
+    name: 'فرع أمواج',
+    region: 'غرب الإسكندرية والساحل',
+    address: 'قرية أمواج، سيدي عبد الرحمن، الساحل الشمالي',
+    lat: 30.9685,
+    lng: 28.732,
+    phone: '15260',
+    searchQuery: 'قرية أمواج، سيدي عبد الرحمن، الساحل الشمالي، مصر',
     deliveryEta: '25–35 دقيقة',
     services: ['فرع الساحل الصيفي', 'واقي شمس للبشرة الحساسة', 'توصيل 15260'],
   },
+  {
+    id: 'branch-marsa-matrouh',
+    name: 'فرع مرسى مطروح',
+    region: 'غرب الإسكندرية والساحل',
+    address: 'شارع الإسكندرية، مرسى مطروح',
+    lat: 31.3525,
+    lng: 27.2373,
+    phone: '15260',
+    searchQuery: 'شارع الإسكندرية، مرسى مطروح، مصر',
+    deliveryEta: '25–40 دقيقة',
+    services: ['قسم منتجات الحساسية', 'عناية بالبشرة والشمس', 'توصيل 15260'],
+  },
+  {
+    id: 'branch-nice',
+    name: 'فرع نيس',
+    region: 'غرب الإسكندرية والساحل',
+    address: 'غرب الإسكندرية',
+    lat: 31.132,
+    lng: 29.805,
+    phone: '15260',
+    searchQuery: 'غرب الإسكندرية، مصر',
+    deliveryEta: '25–35 دقيقة',
+    services: ['استلام سريع', 'بدائل غذائية آمنة', 'توصيل 15260'],
+  },
+
+  // الدلتا والقاهرة (7)
+  {
+    id: 'branch-kafr-el-dawar-1',
+    name: 'فرع كفر الدوار 1',
+    region: 'الدلتا والقاهرة',
+    address: 'شارع بورسعيد، كفر الدوار، البحيرة',
+    lat: 31.1338,
+    lng: 30.1295,
+    phone: '15260',
+    searchQuery: 'شارع بورسعيد، كفر الدوار، البحيرة، مصر',
+    deliveryEta: '25–35 دقيقة',
+    services: ['منتجات عضوية مصرية', 'قسم خالٍ من الجلوتين', 'توصيل 15260'],
+  },
+  {
+    id: 'branch-kafr-el-dawar-2',
+    name: 'فرع كفر الدوار 2',
+    region: 'الدلتا والقاهرة',
+    address: 'مدخل كفر الدوار، البحيرة',
+    lat: 31.1385,
+    lng: 30.135,
+    phone: '15260',
+    searchQuery: 'مدخل كفر الدوار، البحيرة، مصر',
+    deliveryEta: '25–35 دقيقة',
+    services: ['استلام من الفرع', 'بدائل الألبان والمكسرات', 'توصيل 15260'],
+  },
+  {
+    id: 'branch-damanhour',
+    name: 'فرع دمنهور (الأندلس)',
+    region: 'الدلتا والقاهرة',
+    address: 'منطقة الأندلس، دمنهور، البحيرة',
+    lat: 31.0368,
+    lng: 30.4682,
+    phone: '15260',
+    searchQuery: 'منطقة الأندلس، دمنهور، البحيرة، مصر',
+    deliveryEta: '25–40 دقيقة',
+    services: ['صيدلية الحساسية', 'منتجات الأطفال الآمنة', 'توصيل 15260'],
+  },
+  {
+    id: 'branch-tanta',
+    name: 'فرع طنطا',
+    region: 'الدلتا والقاهرة',
+    address: 'طنطا، الغربية',
+    lat: 30.7865,
+    lng: 31.0004,
+    phone: '15260',
+    searchQuery: 'طنطا، الغربية، مصر',
+    deliveryEta: '25–40 دقيقة',
+    services: ['مخبوزات خالية من الجلوتين', 'عناية جلدية طبية', 'توصيل 15260'],
+  },
+  {
+    id: 'branch-damietta',
+    name: 'فرع دمياط',
+    region: 'الدلتا والقاهرة',
+    address: 'دمياط',
+    lat: 31.4175,
+    lng: 31.8144,
+    phone: '15260',
+    searchQuery: 'دمياط، مصر',
+    deliveryEta: '25–40 دقيقة',
+    services: ['منتجات خالية من اللاكتوز', 'قسم السناكس الصحية', 'توصيل 15260'],
+  },
+  {
+    id: 'branch-rehab',
+    name: 'فرع الرحاب',
+    region: 'الدلتا والقاهرة',
+    address: 'مدينة الرحاب، القاهرة الجديدة',
+    lat: 30.0585,
+    lng: 31.495,
+    phone: '15260',
+    searchQuery: 'مدينة الرحاب، القاهرة الجديدة، مصر',
+    deliveryEta: '25–35 دقيقة',
+    services: ['سوبرماركت العائلة الآمن', 'مخبز خالٍ من الجلوتين', 'توصيل 15260'],
+  },
+  {
+    id: 'branch-badr',
+    name: 'فرع بدر',
+    region: 'الدلتا والقاهرة',
+    address: 'مدينة بدر، القاهرة',
+    lat: 30.1362,
+    lng: 31.7155,
+    phone: '15260',
+    searchQuery: 'مدينة بدر، القاهرة، مصر',
+    deliveryEta: '30–40 دقيقة',
+    services: ['استلام سريع', 'منتجات عضوية وخالية من المسببات', 'توصيل 15260'],
+  },
 ];
+
+export const BRANCH_SEEDS: BranchSeed[] = RAW_BRANCH_SEEDS.map((branch, idx) => ({
+  ...branch,
+  ...buildBranchMedia(branch.name, branch.region, idx),
+}));
 
 export const INITIAL_REVIEWS: CommunityReview[] = [
   {
@@ -1736,7 +2072,7 @@ export const LOYALTY_REWARDS: LoyaltyReward[] = [
     title: 'توصيل مجاني عبر الخط الساخن 15260',
     pointsCost: 120,
     discountEgp: 45,
-    description: 'يلغي رسوم التوصيل من أي فرع في الإسكندرية أو الساحل الشمالي.',
+    description: 'يلغي رسوم التوصيل من أي فرع من فروعنا المعتمدة الـ 24 في الإسكندرية والساحل والدلتا والقاهرة.',
   },
   {
     id: 'rew-pantry',
@@ -1757,4 +2093,10 @@ export const LOYALTY_REWARDS: LoyaltyReward[] = [
 export function formatAllergyLabel(key: AllergyKey): string {
   const found = ALLERGY_CATEGORIES.find((c) => c.id === key);
   return found ? found.shortLabel : key;
+}
+
+export function formatBranchName(name: string): string {
+  const trimmed = name.trim();
+  if (!trimmed) return 'فرع طوسون';
+  return trimmed.startsWith('فرع ') ? trimmed : `فرع ${trimmed}`;
 }

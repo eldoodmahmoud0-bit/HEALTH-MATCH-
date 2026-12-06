@@ -11,7 +11,7 @@ import {
   Truck,
   X,
 } from 'lucide-react';
-import { BRANCH_SEEDS } from '../data/catalog';
+import { BRANCH_SEEDS, formatBranchName } from '../data/catalog';
 import type { CartItem, DeliveryOrder, LoyaltyReward } from '../types/healthMatch';
 import { playHapticFeedback } from '../utils/haptics';
 import { ProductStudioImage } from './ProductStudioImage';
@@ -79,7 +79,7 @@ export function CartDrawer({
       area: branchInfo.region,
       address:
         fulfillmentType === 'pickup'
-          ? `استلام مباشر من فرع ${selectedBranchName}`
+          ? `استلام مباشر من ${formatBranchName(selectedBranchName)}`
           : deliveryAddress.trim(),
       deliverySlot: 'instant',
       paymentMethod,
@@ -157,7 +157,7 @@ export function CartDrawer({
                 <span>تم تأكيد الطلب #{confirmedOrder.orderId}</span>
               </div>
               <p className="text-sm text-emerald-950">
-                يتم تجهيز طلبك وإرساله مباشرة من فرع <strong>HEALTH MATCH {confirmedOrder.branch}</strong>.
+                يتم تجهيز طلبك وإرساله مباشرة من <strong>HEALTH MATCH · {formatBranchName(confirmedOrder.branch)}</strong>.
               </p>
               <div className="border-t border-emerald-200 pt-3 text-xs text-emerald-900 space-y-1 tabular-nums">
                 <div>الوقت المتوقع: {confirmedOrder.eta}</div>

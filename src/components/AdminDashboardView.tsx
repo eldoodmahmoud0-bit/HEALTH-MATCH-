@@ -1453,7 +1453,7 @@ export function AdminDashboardView({
                   className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm min-h-[44px]"
                 >
                   <option value="home">تصفية منتجات الشركة بالرئيسية</option>
-                  <option value="branches">خريطة الفروع السبعة</option>
+                  <option value="branches">خريطة الفروع الـ 24</option>
                   <option value="scanner">الماسح الضوئي للمكونات</option>
                   <option value="wellness">ركن الصحة والوصفات</option>
                 </select>

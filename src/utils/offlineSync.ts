@@ -7,6 +7,7 @@ import type {
   Product,
   SafeRecipe,
   ScanResult,
+  ShoppingListItem,
 } from '../types/healthMatch';
 
 export interface ScanHistoryEntry {
@@ -213,32 +214,14 @@ export async function flushOfflineSyncQueue(): Promise<{
 }
 
 export function logActivityEvent(event: ActivityLogPayload): void {
-  const payload: ActivityLogPayload = {
-    ...event,
-    id: event.id || `act-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-    createdAt: event.createdAt || new Date().toISOString(),
-  };
+  try {
+    const payload: ActivityLogPayload = {
+      ...event,
+      id: event.id || `act-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      createdAt: event.createdAt || new Date().toISOString(),
+    };
 
-  if (typeof navigator !== 'undefined' && !navigator.onLine) {
-    enqueueOfflineSync({
-      id: payload.id!,
-      type: 'activity',
-      endpoint: '/api/activity-logs',
-      payload,
-      createdAt: payload.createdAt!,
-    });
-    return;
-  }
-
-  void fetch('/api/activity-logs', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  })
-    .then((res) => {
-      if (!res.ok) throw new Error('Activity sync failed');
-    })
-    .catch(() => {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
       enqueueOfflineSync({
         id: payload.id!,
         type: 'activity',
@@ -246,7 +229,33 @@ export function logActivityEvent(event: ActivityLogPayload): void {
         payload,
         createdAt: payload.createdAt!,
       });
-    });
+      return;
+    }
+
+    void fetch('/api/activity-logs', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    })
+      .then((res) => {
+        if (!res.ok) throw new Error('Activity sync failed');
+      })
+      .catch(() => {
+        try {
+          enqueueOfflineSync({
+            id: payload.id!,
+            type: 'activity',
+            endpoint: '/api/activity-logs',
+            payload,
+            createdAt: payload.createdAt!,
+          });
+        } catch {
+          // Never block UI if localStorage fails
+        }
+      });
+  } catch {
+    // Never break app flow or offline mode
+  }
 }
 
 // Offline Allergen Dictionary matching server rules for full offline operation
@@ -534,4 +543,242 @@ export function runLocalOfflineScan(params: {
           : `يرجى الحذر ومراجعة قائمة المكونات المطبوعة على العبوة.`,
     externalSource: 'وضع عدم الاتصال · قاعدة HEALTH MATCH المحلية',
   };
+}
+
+export function analyzeShoppingIngredient(
+  ingredientText: string,
+  profile: FamilyProfile
+): Pick<ShoppingListItem, 'alertLevel' | 'matchedAllergens'> {
+  const normalized = ingredientText.trim().toLowerCase();
+  if (!normalized) {
+    return { alertLevel: 'safe', matchedAllergens: [] };
+  }
+
+  // Respect explicit "خالي من ..." / "free from" ingredient labels so safe GF bread / oat milk isn't flagged as danger
+  const explicitlySafeGluten =
+    normalized.includes('خالٍ من الجلوتين') ||
+    normalized.includes('خالي من الجلوتين') ||
+    normalized.includes('gluten free') ||
+    normalized.includes('gluten-free') ||
+    normalized.includes('دكتور شار') ||
+    normalized.includes('مكرونة حواء');
+  const explicitlySafeDairy =
+    normalized.includes('خالٍ من اللاكتوز') ||
+    normalized.includes('خالي من اللاكتوز') ||
+    normalized.includes('حليب ألبرو') ||
+    normalized.includes('حليب الشوفان') ||
+    normalized.includes('lactose free');
+  const explicitlySafeNuts =
+    normalized.includes('بذور عباد الشمس') ||
+    normalized.includes('خالية من المكسرات') ||
+    normalized.includes('nut free');
+
+  const userAllergies: AllergyKey[] =
+    profile.allergies.length > 0
+      ? profile.allergies
+      : (Object.keys(OFFLINE_ALLERGEN_PATTERNS) as AllergyKey[]);
+
+  const matchedAllergens: ShoppingListItem['matchedAllergens'] = [];
+  let hasRed = false;
+  let hasOrange = false;
+
+  for (const allergyKey of userAllergies) {
+    if (allergyKey === 'gluten' && explicitlySafeGluten) continue;
+    if (allergyKey === 'lactose' && explicitlySafeDairy) continue;
+    if (allergyKey === 'nuts' && explicitlySafeNuts) continue;
+
+    const pattern = OFFLINE_ALLERGEN_PATTERNS[allergyKey];
+    const hit = pattern.keywords.find((kw) => normalized.includes(kw.toLowerCase()));
+    if (hit) {
+      const isOptionalOrSwap =
+        normalized.includes('أو ') ||
+        normalized.includes('اختياري') ||
+        normalized.includes('بدلاً من') ||
+        normalized.includes('آثار');
+      if (isOptionalOrSwap) {
+        hasOrange = true;
+      } else {
+        hasRed = true;
+      }
+      matchedAllergens.push({
+        allergen: formatAllergyLabel(allergyKey),
+        explanation: `${pattern.explanation} (الكلمة المرصودة: ${hit})`,
+      });
+    }
+  }
+
+  return {
+    alertLevel: hasRed ? 'red' : hasOrange ? 'orange' : 'safe',
+    matchedAllergens,
+  };
+}
+
+export async function lookupOpenFoodFactsDirect(
+  rawBarcode: string,
+  profile: FamilyProfile
+): Promise<ScanResult | null> {
+  const cleanDigits = rawBarcode.replace(/\D/g, '');
+  if (!/^\d{8,14}$/.test(cleanDigits)) {
+    return null;
+  }
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    return null;
+  }
+
+  const endpoints = [
+    {
+      url: `https://world.openfoodfacts.org/api/v2/product/${cleanDigits}.json`,
+      source: 'Open Food Facts (قاعدة المنتجات العالمية)',
+    },
+    {
+      url: `https://world.openbeautyfacts.org/api/v2/product/${cleanDigits}.json`,
+      source: 'Open Beauty Facts (قاعدة مستحضرات العناية العالمية)',
+    },
+  ];
+
+  for (const endpoint of endpoints) {
+    try {
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timeoutId = controller ? window.setTimeout(() => controller.abort(), 4500) : null;
+      const res = await fetch(endpoint.url, {
+        signal: controller?.signal,
+      });
+      if (timeoutId !== null) window.clearTimeout(timeoutId);
+      if (!res.ok) continue;
+
+      const data = (await res.json()) as {
+        status?: number;
+        product?: {
+          product_name_ar?: string;
+          product_name?: string;
+          product_name_en?: string;
+          generic_name?: string;
+          brands?: string;
+          ingredients_text_ar?: string;
+          ingredients_text?: string;
+          ingredients_text_en?: string;
+          allergens_tags?: string[];
+          traces_tags?: string[];
+          image_front_url?: string;
+          image_front_small_url?: string;
+        };
+      };
+
+      if (data.status !== 1 || !data.product) continue;
+
+      const p = data.product;
+      const productName =
+        p.product_name_ar?.trim() ||
+        p.product_name?.trim() ||
+        p.product_name_en?.trim() ||
+        p.generic_name?.trim() ||
+        `منتج باركود ${cleanDigits}`;
+      const ingredientsRaw =
+        p.ingredients_text_ar?.trim() ||
+        p.ingredients_text?.trim() ||
+        p.ingredients_text_en?.trim() ||
+        '';
+      const brand = p.brands?.trim() || 'منتج خارجي موثق';
+      const allergensTags = Array.isArray(p.allergens_tags) ? p.allergens_tags : [];
+      const tracesTags = Array.isArray(p.traces_tags) ? p.traces_tags : [];
+      const imageUrl =
+        p.image_front_url?.startsWith('https://')
+          ? p.image_front_url
+          : p.image_front_small_url?.startsWith('https://')
+            ? p.image_front_small_url
+            : undefined;
+
+      if (!ingredientsRaw && allergensTags.length === 0 && !p.product_name && !p.product_name_ar) {
+        continue;
+      }
+
+      const combinedLower = [ingredientsRaw, ...allergensTags].join(' ').toLowerCase();
+      const tracesLower = tracesTags.join(' ').toLowerCase();
+      const userAllergies: AllergyKey[] =
+        profile.allergies.length > 0
+          ? profile.allergies
+          : (Object.keys(OFFLINE_ALLERGEN_PATTERNS) as AllergyKey[]);
+
+      const matchedAllergens: ScanResult['matchedAllergens'] = [];
+
+      for (const allergyKey of userAllergies) {
+        const pattern = OFFLINE_ALLERGEN_PATTERNS[allergyKey];
+        const hit = pattern.keywords.find((kw) => combinedLower.includes(kw.toLowerCase()));
+        if (hit) {
+          matchedAllergens.push({
+            allergen: formatAllergyLabel(allergyKey),
+            severity: 'red',
+            ingredientSource: hit,
+            explanation: pattern.explanation,
+          });
+          continue;
+        }
+        const traceHit = pattern.keywords.find((kw) => tracesLower.includes(kw.toLowerCase()));
+        if (traceHit) {
+          matchedAllergens.push({
+            allergen: formatAllergyLabel(allergyKey),
+            severity: 'orange',
+            ingredientSource: `آثار محتملة: ${traceHit}`,
+            explanation: 'قد يحتوي المنتج على آثار تلوث متبادل مسجلة في Open Food Facts.',
+          });
+        }
+      }
+
+      const detectedIngredients = ingredientsRaw
+        ? ingredientsRaw
+            .split(/[،,;\n]+/)
+            .map((s) => s.trim())
+            .filter(Boolean)
+            .slice(0, 20)
+        : allergensTags.map((t) => t.replace(/^[a-z]{2}:/, ''));
+
+      const missingIngredientsList = !ingredientsRaw && allergensTags.length === 0;
+      const alertLevel: ScanResult['alertLevel'] = matchedAllergens.some((m) => m.severity === 'red')
+        ? 'red'
+        : matchedAllergens.some((m) => m.severity === 'orange') ||
+            tracesTags.length > 0 ||
+            missingIngredientsList
+          ? 'orange'
+          : 'safe';
+
+      let alertHeadline = `آمن ومطابق لملف ${profile.name} بناءً على بيانات ${endpoint.source}`;
+      if (alertLevel === 'red') {
+        alertHeadline = `تحذير: يحتوي المنتج على ${matchedAllergens
+          .filter((m) => m.severity === 'red')
+          .map((m) => m.allergen)
+          .join('، ')}`;
+      } else if (alertLevel === 'orange') {
+        alertHeadline =
+          matchedAllergens.length > 0
+            ? `تنبيه برتقالي: احتمال آثار ${matchedAllergens.map((m) => m.allergen).join('، ')}`
+            : 'تم العثور على المنتج بدون نص مكونات كامل — صوّر جدول المكونات للتأكد 100%';
+      }
+
+      return {
+        productName,
+        brand,
+        alertLevel,
+        alertHeadline,
+        detectedIngredients,
+        matchedAllergens,
+        benefits: [
+          `تم جلب البيانات مباشرة من ${endpoint.source}`,
+          'تمت مطابقة المكونات والوسوم (allergens_tags) مع ملف حساسيتك تلقائياً',
+          'النتيجة إرشادية — راجع ملصق العبوة الفعلي قبل الاستخدام',
+        ],
+        summary:
+          alertLevel === 'red'
+            ? `غير مناسب لملف ${profile.name} لوجود مسببات حساسية مسجلة.`
+            : alertLevel === 'orange'
+              ? `يرجى الحذر ومراجعة ظهر العبوة أو استخدام «تصوير المكونات بالكاميرا».`
+              : `خالٍ من الحساسيات المحددة في ملف ${profile.name} وفق بيانات المنتج العالمية.`,
+        externalImageUrl: imageUrl,
+        externalSource: endpoint.source,
+      };
+    } catch {
+      // Try next source or fallback cleanly
+    }
+  }
+
+  return null;
 }

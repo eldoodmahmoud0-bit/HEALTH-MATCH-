@@ -16,9 +16,31 @@ const webpush = require('web-push') as typeof webpushTypes;
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+function resolveListenPort(): number {
+  const portFlagIndex = process.argv.findIndex(
+    (arg) => arg === '--port' || arg.startsWith('--port=')
+  );
+  if (portFlagIndex !== -1) {
+    const arg = process.argv[portFlagIndex];
+    const raw = arg.includes('=') ? arg.split('=')[1] : process.argv[portFlagIndex + 1];
+    const parsed = Number(raw);
+    if (Number.isFinite(parsed) && parsed > 0) return parsed;
+  }
+  const envPort = Number(process.env.PORT);
+  const nginxPort = Number(process.env.NGINX_PORT);
+  if (Number.isFinite(envPort) && envPort > 0 && (!nginxPort || envPort !== nginxPort)) {
+    return envPort;
+  }
+  const defaultAppPort = Number(process.env.DEFAULT_APP_PORT);
+  if (Number.isFinite(defaultAppPort) && defaultAppPort > 0) {
+    return defaultAppPort;
+  }
+  return 3000;
+}
+
 const app = express();
-const PORT = Number(process.env.PORT || 3000);
 const isDev = process.argv.includes('--dev');
+const PORT = resolveListenPort();
 
 app.use(express.json({ limit: '15mb' }));
 
@@ -267,6 +289,36 @@ async function logActivityToSupabase(params: {
     return { synced: !minimalError };
   } catch {
     return { synced: false };
+  }
+}
+
+async function upsertRegistrationToSupabase(record: StoredRegistration): Promise<void> {
+  const supabase = getServerSupabaseClient();
+  if (!supabase) return;
+  try {
+    await supabase.from('registrations').upsert(
+      {
+        id: record.id,
+        name: record.name,
+        phone: record.phone || null,
+        emergency_phone: record.emergencyPhone || null,
+        age: record.age,
+        gender: record.gender,
+        relation: record.relation,
+        governorate: record.governorate || null,
+        preferred_branch: record.preferredBranch || null,
+        allergies: record.allergies,
+        emergency_note: record.emergencyNote || null,
+        loyalty_id: record.loyaltyId || null,
+        medical_id: record.medicalId || null,
+        points: record.points,
+        registered_at: record.registeredAt,
+        updated_at: record.updatedAt,
+      },
+      { onConflict: 'id' }
+    );
+  } catch {
+    // Non-blocking: local .data/registrations.json remains authoritative fallback
   }
 }
 
@@ -1726,7 +1778,7 @@ function buildLocalAllergyAssistantReply(
 
   return `أهلاً بك يا ${profile.name || 'ضيفنا العزيز'} (ملف الحساسية: ${profileSummary}):\n\n${tips.join(
     '\n'
-  )}\n\n• التوصيل السريع متوفر خلال 30 دقيقة من فروعنا السبعة (فلمنج، طوسون، العجمي، أبو يوسف، الإبراهيمية، ستانلي، وأمواج) عبر الخط الساخن 15260.\n• تنبيه: هذه المعلومات إرشادية؛ يرجى قراءة عبوة المنتج واستشارة الطبيب عند الحساسية الشديدة.`;
+  )}\n\n• التوصيل السريع متوفر عبر الخط الساخن 15260 من فروعنا الـ 24 في: شرق الإسكندرية (طوسون، سموحة، النصر، فلمنج، ستانلي، الإبراهيمية، سيدي جابر، سيتي سكوير)، غرب الإسكندرية والساحل (العجمي ستار، الهانوفيل، البيطاش، أبو يوسف، روزانا، ريفيرا، أمواج، مرسى مطروح، نيس)، والدلتا والقاهرة (كفر الدوار 1 و2، دمنهور الأندلس، طنطا، دمياط، الرحاب، بدر).\n• تنبيه: هذه المعلومات إرشادية؛ يرجى قراءة عبوة المنتج واستشارة الطبيب عند الحساسية الشديدة.`;
 }
 
 app.post('/api/assistant', async (req, res) => {
@@ -1751,7 +1803,11 @@ app.post('/api/assistant', async (req, res) => {
   const systemInstruction = `أنت المساعد الصحي الذكي لتطبيق HEALTH MATCH في مصر.
 بيانات المستخدم النشط: الاسم: ${profile.name || 'ضيف'}، العمر: ${profile.age || 'غير محدد'}، النوع: ${profile.gender || 'غير محدد'}.
 الحساسيات النشطة: ${allergies}.
-فروعنا في الإسكندرية والساحل الشمالي: فلمنج، طوسون، العجمي، أبو يوسف، الإبراهيمية، ستانلي، وأمواج (الساحل الشمالي). الخط الساخن للتوصيل السريع: 15260.
+فروعنا الـ 24 في مصر:
+- شرق الإسكندرية: طوسون، سموحة، النصر، فلمنج، ستانلي، الإبراهيمية، سيدي جابر (مِني)، سيتي سكوير.
+- غرب الإسكندرية والساحل: العجمي ستار، الهانوفيل، البيطاش، أبو يوسف، روزانا، ريفيرا، أمواج، مرسى مطروح، نيس.
+- الدلتا والقاهرة: كفر الدوار 1، كفر الدوار 2، دمنهور (الأندلس)، طنطا، دمياط، الرحاب، بدر.
+الخط الساخن للتوصيل السريع لجميع الفروع: 15260.
 أجب دائماً باللغة العربية الواضحة والمختصرة والعملية حول بدائل الطعام الآمنة، أسماء مسببات الحساسية الخفية على الملصقات، ومنتجات العناية بالبشرة الحساسة. لا تشخص حالات الطوارئ الطبية؛ وفي حال وصف أعراض صدمة تحسسية شديدة اطلب التوجه للطوارئ فوراً أو الاتصال بالإسعاف 123.`;
 
   // Normalize conversation history so it strictly starts with 'user' and alternates roles cleanly
@@ -1999,6 +2055,7 @@ app.post('/api/registrations', (req, res) => {
 
   const next = [record, ...existing.filter((item) => item.id !== id)];
   writeRegistrationsStore(next);
+  void upsertRegistrationToSupabase(record);
   res.status(201).json({ ok: true, registration: record });
 });
 
@@ -2380,17 +2437,88 @@ async function startServer() {
   const httpServer = http.createServer(app);
 
   if (isDev) {
-    const { createServer: createViteServer } = await import('vite');
     const hmrDisabled = process.env.DISABLE_HMR === 'true';
-    const vite = await createViteServer({
-      server: {
-        middlewareMode: true,
-        hmr: hmrDisabled ? false : { server: httpServer },
-        ws: { server: httpServer },
-      },
-      appType: 'spa',
+    const vitePromise = (async () => {
+      const { createServer: createViteServer } = await import('vite');
+      return createViteServer({
+        server: hmrDisabled
+          ? {
+              middlewareMode: true,
+              hmr: false,
+            }
+          : {
+              middlewareMode: true,
+              hmr: { server: httpServer },
+            },
+        appType: 'spa',
+      });
+    })();
+
+    vitePromise.catch((err) => {
+      console.error('Failed to initialize Vite dev middleware:', err);
     });
-    app.use(vite.middlewares);
+
+    if (hmrDisabled) {
+      app.get('/@vite/client', (_req, res) => {
+        res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-store');
+        res.send(`
+const sheetsMap = new Map();
+export function updateStyle(id, content) {
+  if (typeof document === 'undefined') return;
+  let style = sheetsMap.get(id);
+  if (!style) {
+    style = document.createElement('style');
+    style.setAttribute('type', 'text/css');
+    style.setAttribute('data-vite-dev-id', id);
+    style.textContent = content;
+    document.head.appendChild(style);
+    sheetsMap.set(id, style);
+  } else {
+    style.textContent = content;
+  }
+}
+export function removeStyle(id) {
+  if (typeof document === 'undefined') return;
+  const style = sheetsMap.get(id);
+  if (style) {
+    style.remove();
+    sheetsMap.delete(id);
+  }
+}
+export function createHotContext() {
+  const noop = () => {};
+  return {
+    data: {},
+    accept: noop,
+    acceptExports: noop,
+    dispose: noop,
+    prune: noop,
+    decline: noop,
+    invalidate: noop,
+    on: noop,
+    off: noop,
+    send: noop,
+  };
+}
+export function injectQuery(url) {
+  return url;
+}
+export class ErrorOverlay {
+  constructor() {}
+}
+`);
+      });
+    }
+
+    app.use(async (req, res, next) => {
+      try {
+        const vite = await vitePromise;
+        vite.middlewares(req, res, next);
+      } catch (err) {
+        next(err);
+      }
+    });
   } else {
     const distDir = path.resolve(__dirname, 'dist');
     app.use((req, res, next) => {
@@ -2412,4 +2540,7 @@ async function startServer() {
   });
 }
 
-startServer();
+startServer().catch((err) => {
+  console.error('Failed to start server:', err);
+  process.exit(1);
+});

@@ -1370,20 +1370,31 @@ export function HomeView({
       )}
 
       {/* Direct Hotline 15260 Strip */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-l from-[#093D4A] via-[#0F6E7A] to-[#FF6A1A] text-white p-6 md:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 hm-shadow-hero">
+      <section className="relative overflow-hidden rounded-3xl bg-[#072B34] text-white p-6 md:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 hm-shadow-hero">
+        {/* Warm Healthy Egyptian Feast Background (cover + center) */}
         <div
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_10%_15%,rgba(255,204,102,0.28),transparent_45%),radial-gradient(circle_at_90%_85%,rgba(16,185,129,0.24),transparent_45%)]"
+          className="pointer-events-none absolute inset-0 bg-[url('/src/assets/images/eg_healthy_feast_banner_1796568507279.jpg')] bg-cover bg-center transition-transform duration-700"
           aria-hidden="true"
         />
-        <div className="relative z-10 space-y-1.5">
+        {/* RTL Dark Overlay Scrim for High White-Text Contrast */}
+        <div
+          className="pointer-events-none absolute inset-0 bg-gradient-to-l from-[#041D24]/92 via-[#062933]/78 to-[#062933]/40"
+          aria-hidden="true"
+        />
+        <div
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#041D24]/55 via-transparent to-[#041D24]/30"
+          aria-hidden="true"
+        />
+
+        <div className="relative z-10 space-y-1.5 drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]">
           <p className="text-xs font-extrabold text-amber-300">
-            خدمة التوصيل السريع · الإسكندرية والساحل الشمالي
+            خدمة التوصيل السريع · 24 فرعاً في الإسكندرية والساحل والدلتا والقاهرة
           </p>
-          <h3 className="font-display text-xl md:text-2xl font-extrabold">
+          <h3 className="font-display text-xl md:text-2xl font-extrabold text-white">
             اطلب منتجاتك الآمنة مباشرة من أقرب فرع عبر الخط الساخن 15260
           </h3>
           <p className="text-sm text-teal-50/95">
-            توصيل فوري من فروع: فلمنج، طوسون، العجمي، أبو يوسف، الإبراهيمية، ستانلي، وأمواج.
+            توصيل فوري من 24 فرعاً: شرق وغرب الإسكندرية (بما فيها فرع النصر وسموحة)، الساحل الشمالي ومرسى مطروح، البحيرة وطنطا ودمياط، والرحاب وبدر.
           </p>
         </div>
 
@@ -1402,7 +1413,7 @@ export function HomeView({
           <a
             href="tel:15260"
             onClick={() => playHapticFeedback('tap')}
-            className="inline-flex items-center gap-2 rounded-xl bg-white/15 backdrop-blur-sm border border-white/25 px-5 py-3 text-sm font-bold text-white hover:bg-white/25 active:scale-[0.97] transition-all min-h-[44px] font-mono tabular-nums"
+            className="inline-flex items-center gap-2 rounded-xl bg-white/15 backdrop-blur-sm border border-white/25 px-5 py-3 text-sm font-bold text-white hover:-translate-y-0.5 hover:bg-white/25 active:scale-[0.97] transition-all min-h-[44px] font-mono tabular-nums whitespace-nowrap"
           >
             <Phone className="w-4 h-4" />
             <span>اتصل 15260</span>
@@ -1413,9 +1424,9 @@ export function HomeView({
               playHapticFeedback('tap');
               onNavigate('branches');
             }}
-            className="rounded-xl bg-white/15 backdrop-blur-sm border border-white/25 px-5 py-3 text-sm font-semibold text-white hover:bg-white/25 active:scale-[0.97] transition-all min-h-[44px]"
+            className="rounded-xl bg-white/15 backdrop-blur-sm border border-white/25 px-5 py-3 text-sm font-semibold text-white hover:-translate-y-0.5 hover:bg-white/25 active:scale-[0.97] transition-all min-h-[44px] whitespace-nowrap"
           >
-            استعراض الفروع السبعة
+            استعراض الفروع (24 فرعاً)
           </button>
         </div>
       </section>

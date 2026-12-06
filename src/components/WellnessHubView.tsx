@@ -2,19 +2,25 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertTriangle,
+  Award,
   Bot,
   CheckCircle2,
+  CheckSquare,
   ChefHat,
   Clock,
   Leaf,
   Lightbulb,
+  ListChecks,
   Loader2,
   MessageSquare,
   Plus,
   Send,
   ShieldCheck,
+  ShoppingCart,
   Sparkles,
+  Square,
   Star,
+  Trash2,
   UtensilsCrossed,
 } from 'lucide-react';
 import {
@@ -28,6 +34,8 @@ import type {
   CommunityReview,
   FamilyProfile,
   Product,
+  SafeRecipe,
+  ShoppingListItem,
 } from '../types/healthMatch';
 import { playHapticFeedback } from '../utils/haptics';
 import { ensureLocalRecipesSeed, logActivityEvent } from '../utils/offlineSync';
@@ -38,9 +46,17 @@ interface WellnessHubViewProps {
   reviews: CommunityReview[];
   onAddReview: (review: CommunityReview) => void;
   onAddToCart: (product: Product) => void;
+  shoppingList: ShoppingListItem[];
+  completedRecipeIds: string[];
+  onAddRecipeIngredientsToShoppingList: (recipe: SafeRecipe) => void;
+  onAddManualShoppingItem: (name: string) => void;
+  onToggleShoppingItem: (id: string) => void;
+  onRemoveShoppingItem: (id: string) => void;
+  onClearPurchasedShoppingItems: () => void;
+  onCompleteSafeRecipe: (recipe: SafeRecipe) => void;
 }
 
-type WellnessSection = 'recipes' | 'assistant' | 'reviews';
+type WellnessSection = 'recipes' | 'shopping' | 'assistant' | 'reviews';
 
 type RecipeFilterKey =
   | 'all'
@@ -66,11 +82,21 @@ export function WellnessHubView({
   reviews,
   onAddReview,
   onAddToCart,
+  shoppingList,
+  completedRecipeIds,
+  onAddRecipeIngredientsToShoppingList,
+  onAddManualShoppingItem,
+  onToggleShoppingItem,
+  onRemoveShoppingItem,
+  onClearPurchasedShoppingItems,
+  onCompleteSafeRecipe,
 }: WellnessHubViewProps) {
   const [section, setSection] = useState<WellnessSection>('recipes');
   const [recipeFilter, setRecipeFilter] = useState<RecipeFilterKey>('all');
   const [expandedTipIds, setExpandedTipIds] = useState<Record<string, boolean>>({});
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
+  const [addedRecipeIds, setAddedRecipeIds] = useState<Record<string, boolean>>({});
+  const [manualItemInput, setManualItemInput] = useState('');
 
   const recipesCatalog = useMemo(() => ensureLocalRecipesSeed(), []);
 
@@ -202,6 +228,14 @@ export function WellnessHubView({
     return reviews.filter((r) => r.allergies.includes(reviewFilterAllergy));
   }, [reviews, reviewFilterAllergy]);
 
+  const shoppingStats = useMemo(() => {
+    const total = shoppingList.length;
+    const purchased = shoppingList.filter((i) => i.purchased).length;
+    const alerts = shoppingList.filter((i) => !i.purchased && i.alertLevel !== 'safe').length;
+    const safeRemaining = shoppingList.filter((i) => !i.purchased && i.alertLevel === 'safe').length;
+    return { total, purchased, alerts, safeRemaining, remaining: total - purchased };
+  }, [shoppingList]);
+
   const sendMessage = async (textOverride?: string) => {
     const prompt = (textOverride ?? chatInput).trim();
     if (!prompt || chatLoading) return;
@@ -325,6 +359,30 @@ export function WellnessHubView({
             )}
             <ChefHat className="w-4 h-4 relative z-10" />
             <span className="relative z-10">وصفات مصرية صحية</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              playHapticFeedback('tap');
+              setSection('shopping');
+            }}
+            className={`relative inline-flex items-center gap-1.5 sm:gap-2 rounded-xl px-3 sm:px-4 py-2 text-xs sm:text-sm font-bold transition-colors min-h-[40px] whitespace-nowrap shrink-0 ${
+              section === 'shopping'
+                ? 'text-[#FF5E1A] dark:text-amber-300'
+                : 'text-slate-600 dark:text-teal-200 hover:text-[#0F4C5C] dark:hover:text-white'
+            }`}
+          >
+            {section === 'shopping' && (
+              <motion.span
+                layoutId="wellness-tab-pill"
+                transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                className="absolute inset-0 rounded-xl bg-white dark:bg-[#103844] shadow-sm"
+              />
+            )}
+            <ShoppingCart className="w-4 h-4 relative z-10" />
+            <span className="relative z-10">
+              قائمة التسوق الآمنة{shoppingStats.remaining > 0 ? ` (${shoppingStats.remaining})` : ''}
+            </span>
           </button>
           <button
             type="button"
@@ -594,6 +652,56 @@ export function WellnessHubView({
                           </ol>
                         </div>
 
+                        {/* Smart Safe Shopping List + Complete Recipe Points Buttons */}
+                        <div className="pt-2 border-t border-slate-200/80 dark:border-teal-800/70 space-y-2">
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                playHapticFeedback('success');
+                                onAddRecipeIngredientsToShoppingList(recipe);
+                                setAddedRecipeIds((prev) => ({ ...prev, [recipe.id]: true }));
+                              }}
+                              className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl border border-teal-300 dark:border-teal-600 bg-[#F0FDFA] dark:bg-[#0D2E38] px-3.5 py-2.5 text-xs font-extrabold text-[#0F4C5C] dark:text-teal-100 hover:border-[#137868] hover:bg-[#E1FAF4] dark:hover:bg-[#123D4A] transition-colors min-h-[44px]"
+                            >
+                              <ShoppingCart className="w-4 h-4 shrink-0 text-[#137868] dark:text-emerald-300" />
+                              <span>أضف المكونات لقائمة التسوق</span>
+                            </button>
+
+                            {addedRecipeIds[recipe.id] && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  playHapticFeedback('tap');
+                                  setSection('shopping');
+                                }}
+                                className="inline-flex items-center justify-center gap-1 rounded-xl bg-[#0F4C5C] px-3 py-2.5 text-xs font-bold text-white hover:bg-[#0B3A46] min-h-[44px] whitespace-nowrap shrink-0"
+                              >
+                                <ListChecks className="w-4 h-4" />
+                                <span>عرض القائمة</span>
+                              </button>
+                            )}
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => onCompleteSafeRecipe(recipe)}
+                            disabled={completedRecipeIds.includes(recipe.id)}
+                            className={`w-full inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-extrabold transition-all min-h-[44px] ${
+                              completedRecipeIds.includes(recipe.id)
+                                ? 'border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 cursor-default'
+                                : 'border border-orange-300 dark:border-amber-600/60 bg-gradient-to-l from-[#FFF3E3] to-[#FFF9EE] dark:from-amber-950/40 dark:to-[#0C2933] text-[#FF5E1A] dark:text-amber-300 hover:border-[#FF5E1A]'
+                            }`}
+                          >
+                            <Award className="w-4 h-4 shrink-0" />
+                            <span>
+                              {completedRecipeIds.includes(recipe.id)
+                                ? 'تم تحضير الوصفة وتسجيل +20 نقطة صحة'
+                                : 'أتممت تحضير الوصفة الآمنة (+20 نقطة صحة)'}
+                            </span>
+                          </button>
+                        </div>
+
                         {/* Interactive Safe Alternative / Health Tip Button */}
                         <div className="pt-2 border-t border-slate-200/80 dark:border-teal-800/70 space-y-2.5">
                           <button
@@ -654,6 +762,250 @@ export function WellnessHubView({
                         </button>
                       </div>
                     )}
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </motion.div>
+      )}
+
+      {/* Smart Safe Shopping List */}
+      {section === 'shopping' && (
+        <motion.div
+          key="wellness-shopping"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+          className="space-y-6"
+        >
+          {/* Stats & Controls Header */}
+          <div className="rounded-3xl border border-teal-200/80 dark:border-teal-800 bg-white dark:bg-[#081F26] p-5 sm:p-6 space-y-5 hm-shadow-card">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2 text-sm font-extrabold text-[#0F4C5C] dark:text-teal-50">
+                  <ListChecks className="w-5 h-5 text-[#137868] dark:text-emerald-400 shrink-0" />
+                  <span>قائمة التسوق الذكية المفحوصة ضد الحساسيات</span>
+                </div>
+                <p className="text-xs text-slate-600 dark:text-teal-200/80 leading-relaxed">
+                  يتم فحص كل مكون أو منتج تلقائياً أمام ملف{' '}
+                  <strong className="text-[#0F4C5C] dark:text-white">{activeProfile.name}</strong> (
+                  {activeProfile.allergies.length > 0
+                    ? activeProfile.allergies.map(formatAllergyLabel).join('، ')
+                    : 'فحص عام للحساسية'}
+                  ) حتى أثناء عدم الاتصال بالإنترنت.
+                </p>
+              </div>
+
+              {shoppingStats.purchased > 0 && (
+                <button
+                  type="button"
+                  onClick={onClearPurchasedShoppingItems}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-orange-200 dark:border-teal-700 bg-[#FFF8F0] dark:bg-[#0D2B35] px-4 py-2 text-xs font-bold text-[#0F4C5C] dark:text-teal-100 hover:border-[#FF5E1A] hover:text-[#FF5E1A] transition-colors min-h-[42px] whitespace-nowrap self-start"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>حذف المشتراة ({shoppingStats.purchased})</span>
+                </button>
+              )}
+            </div>
+
+            {/* Summary Metrics */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div className="rounded-2xl border border-orange-100 dark:border-teal-800 bg-[#FFFCF7] dark:bg-[#0B262F] p-3.5">
+                <div className="text-[11px] font-bold text-slate-500 dark:text-teal-300/80">
+                  إجمالي العناصر
+                </div>
+                <div className="font-display text-xl font-extrabold text-[#0F4C5C] dark:text-white tabular-nums mt-0.5">
+                  {shoppingStats.total}
+                </div>
+              </div>
+              <div className="rounded-2xl border border-emerald-200/80 dark:border-emerald-800/60 bg-emerald-50/70 dark:bg-emerald-950/30 p-3.5">
+                <div className="text-[11px] font-bold text-emerald-800 dark:text-emerald-300">
+                  آمنة لملفك
+                </div>
+                <div className="font-display text-xl font-extrabold text-[#059669] dark:text-emerald-200 tabular-nums mt-0.5">
+                  {shoppingStats.safeRemaining}
+                </div>
+              </div>
+              <div className="rounded-2xl border border-rose-200/80 dark:border-rose-800/60 bg-rose-50/70 dark:bg-rose-950/30 p-3.5">
+                <div className="text-[11px] font-bold text-rose-800 dark:text-rose-300">
+                  تنبيهات حساسية
+                </div>
+                <div className="font-display text-xl font-extrabold text-rose-700 dark:text-rose-200 tabular-nums mt-0.5">
+                  {shoppingStats.alerts}
+                </div>
+              </div>
+              <div className="rounded-2xl border border-teal-200/80 dark:border-teal-800 bg-[#F0FDFA] dark:bg-[#0D2E38] p-3.5">
+                <div className="text-[11px] font-bold text-[#0F4C5C] dark:text-teal-200">
+                  تم شراؤها
+                </div>
+                <div className="font-display text-xl font-extrabold text-[#0F4C5C] dark:text-teal-50 tabular-nums mt-0.5">
+                  {shoppingStats.purchased}
+                </div>
+              </div>
+            </div>
+
+            {/* Manual Product Entry Bar */}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!manualItemInput.trim()) return;
+                onAddManualShoppingItem(manualItemInput);
+                setManualItemInput('');
+              }}
+              className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 pt-2"
+            >
+              <input
+                type="text"
+                value={manualItemInput}
+                onChange={(e) => setManualItemInput(e.target.value)}
+                placeholder="أضف منتجاً يدوياً (مثال: حليب لوز، زبادي، مكرونة حواء، كاجو...)"
+                className="flex-1 rounded-xl border border-orange-200 dark:border-teal-700 bg-white dark:bg-[#0D2B35] text-slate-900 dark:text-teal-50 placeholder:text-slate-400 dark:placeholder:text-teal-300/60 px-4 py-2.5 text-sm min-h-[46px] focus:border-[#FF5E1A] focus:outline-none"
+              />
+              <button
+                type="submit"
+                disabled={!manualItemInput.trim()}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:from-[#E64D0D] hover:to-[#F57C00] disabled:opacity-50 min-h-[46px] whitespace-nowrap shrink-0"
+              >
+                <Plus className="w-4 h-4" />
+                <span>أضف مع فحص الحساسية</span>
+              </button>
+            </form>
+          </div>
+
+          {/* Checklist Items */}
+          {shoppingList.length === 0 ? (
+            <div className="rounded-3xl border border-dashed border-orange-200 dark:border-teal-700 bg-white dark:bg-[#081F26] p-8 sm:p-10 text-center space-y-3 hm-shadow-card">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FFF3E3] dark:bg-[#0D2E38] text-[#FF5E1A]">
+                <ShoppingCart className="w-6 h-6" />
+              </div>
+              <h2 className="font-display text-lg font-extrabold text-[#0F4C5C] dark:text-teal-50">
+                قائمة التسوق الآمنة فارغة حالياً
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-teal-200/80 max-w-md mx-auto leading-relaxed">
+                اضغط على «أضف المكونات لقائمة التسوق» داخل أي وصفة في تبويب الوصفات، أو أضف أي منتج يدوياً بالأعلى لفحصه تلقائياً ضد حساسياتك.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  playHapticFeedback('tap');
+                  setSection('recipes');
+                }}
+                className="inline-flex items-center gap-2 rounded-xl bg-[#137868] px-5 py-2.5 text-xs font-bold text-white min-h-[44px]"
+              >
+                <ChefHat className="w-4 h-4" />
+                <span>تصفح الوصفات الصحية</span>
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {shoppingList.map((item) => {
+                const isRed = item.alertLevel === 'red';
+                const isOrange = item.alertLevel === 'orange';
+                return (
+                  <article
+                    key={item.id}
+                    className={`rounded-2xl border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all hm-shadow-card ${
+                      item.purchased
+                        ? 'border-slate-200 dark:border-teal-900 bg-slate-50/80 dark:bg-[#07181E] opacity-75'
+                        : isRed
+                          ? 'border-rose-300 dark:border-rose-700/80 bg-rose-50/60 dark:bg-rose-950/30'
+                          : isOrange
+                            ? 'border-amber-300 dark:border-amber-700/80 bg-amber-50/60 dark:bg-amber-950/25'
+                            : 'border-emerald-200/80 dark:border-teal-800 bg-white dark:bg-[#081F26]'
+                    }`}
+                  >
+                    <div className="flex items-start gap-3 min-w-0 flex-1">
+                      <button
+                        type="button"
+                        onClick={() => onToggleShoppingItem(item.id)}
+                        aria-label={
+                          item.purchased
+                            ? `إلغاء تحديد ${item.name} كتم شراؤها`
+                            : `تحديد ${item.name} كتم شراؤها`
+                        }
+                        className="mt-0.5 text-[#137868] dark:text-emerald-300 hover:scale-110 transition-transform shrink-0"
+                      >
+                        {item.purchased ? (
+                          <CheckSquare className="w-5 h-5" />
+                        ) : (
+                          <Square className="w-5 h-5 text-slate-400 dark:text-teal-400" />
+                        )}
+                      </button>
+
+                      <div className="min-w-0 flex-1 space-y-1.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span
+                            className={`text-sm font-extrabold ${
+                              item.purchased
+                                ? 'line-through text-slate-400 dark:text-slate-500'
+                                : 'text-[#0F4C5C] dark:text-teal-50'
+                            }`}
+                          >
+                            {item.name}
+                          </span>
+                          <span className="rounded-lg border border-orange-200/70 dark:border-teal-700 bg-[#FFF8F0] dark:bg-[#0C2933] px-2 py-0.5 text-[11px] font-semibold text-slate-600 dark:text-teal-200">
+                            {item.sourceRecipeTitle
+                              ? `وصفة: ${item.sourceRecipeTitle}`
+                              : 'إضافة يدوية'}
+                          </span>
+                          {item.purchased && (
+                            <span className="rounded-lg bg-emerald-100 dark:bg-emerald-900/60 px-2 py-0.5 text-[11px] font-bold text-emerald-800 dark:text-emerald-200">
+                              تم شراؤها
+                            </span>
+                          )}
+                        </div>
+
+                        {item.alertLevel === 'safe' ? (
+                          <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#059669] dark:text-emerald-300">
+                            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                            <span>آمن ومناسب لملف {activeProfile.name}</span>
+                          </div>
+                        ) : (
+                          <div className="space-y-1">
+                            {item.matchedAllergens.map((match, idx) => (
+                              <div
+                                key={`${item.id}-m-${idx}`}
+                                className={`flex items-start gap-1.5 text-xs font-bold ${
+                                  isRed
+                                    ? 'text-rose-700 dark:text-rose-300'
+                                    : 'text-amber-800 dark:text-amber-200'
+                                }`}
+                              >
+                                <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                                <span>
+                                  تحذير ({match.allergen}): {match.explanation}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => onToggleShoppingItem(item.id)}
+                        className={`rounded-xl px-3 py-2 text-xs font-bold transition-colors min-h-[38px] ${
+                          item.purchased
+                            ? 'border border-slate-200 dark:border-teal-700 bg-white dark:bg-[#0D2B35] text-slate-600 dark:text-teal-200'
+                            : 'bg-[#ECFDF5] dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-700 text-[#059669] dark:text-emerald-300 hover:bg-emerald-100'
+                        }`}
+                      >
+                        {item.purchased ? 'تراجع' : 'تم شراؤها'}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => onRemoveShoppingItem(item.id)}
+                        aria-label={`حذف ${item.name}`}
+                        className="inline-flex h-[38px] w-[38px] items-center justify-center rounded-xl border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-300 hover:bg-rose-600 hover:text-white transition-colors"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
                   </article>
                 );
               })}

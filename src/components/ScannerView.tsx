@@ -34,6 +34,7 @@ import {
 } from '../utils/loyaltyBarcode';
 import {
   logActivityEvent,
+  lookupOpenFoodFactsDirect,
   runLocalOfflineScan,
   type ScanHistoryEntry,
 } from '../utils/offlineSync';
@@ -409,21 +410,57 @@ export function ScannerView({
     }
   }, [initialBarcodeToScan]);
 
-  const tryDetectBarcodeFromSource = async (
-    source: HTMLCanvasElement | ImageBitmap
-  ): Promise<string | null> => {
+  const createSafeBarcodeDetector = async () => {
     if (!('BarcodeDetector' in window)) return null;
     try {
       const DetectorCtor = (
         window as unknown as {
-          BarcodeDetector: new (opts: { formats: string[] }) => {
-            detect: (src: CanvasImageSource) => Promise<Array<{ rawValue: string }>>;
+          BarcodeDetector: {
+            new (opts?: { formats: string[] }): {
+              detect: (src: CanvasImageSource) => Promise<Array<{ rawValue: string }>>;
+            };
+            getSupportedFormats?: () => Promise<string[]>;
           };
         }
       ).BarcodeDetector;
-      const detector = new DetectorCtor({
-        formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'qr_code'],
-      });
+      const desiredFormats = [
+        'ean_13',
+        'ean_8',
+        'upc_a',
+        'upc_e',
+        'code_128',
+        'code_39',
+        'qr_code',
+      ];
+      let formats = desiredFormats;
+      if (typeof DetectorCtor.getSupportedFormats === 'function') {
+        const supported = await DetectorCtor.getSupportedFormats();
+        const filtered = desiredFormats.filter((f) => supported.includes(f));
+        if (filtered.length > 0) formats = filtered;
+      }
+      return new DetectorCtor({ formats });
+    } catch {
+      try {
+        const DetectorCtor = (
+          window as unknown as {
+            BarcodeDetector: new () => {
+              detect: (src: CanvasImageSource) => Promise<Array<{ rawValue: string }>>;
+            };
+          }
+        ).BarcodeDetector;
+        return new DetectorCtor();
+      } catch {
+        return null;
+      }
+    }
+  };
+
+  const tryDetectBarcodeFromSource = async (
+    source: HTMLCanvasElement | ImageBitmap
+  ): Promise<string | null> => {
+    const detector = await createSafeBarcodeDetector();
+    if (!detector) return null;
+    try {
       const codes = await detector.detect(source);
       return codes[0]?.rawValue?.trim() || null;
     } catch {
@@ -431,12 +468,16 @@ export function ScannerView({
     }
   };
 
-  const startCamera = async () => {
+  const startCamera = async (overrideMode?: ScanMode) => {
+    const targetMode = overrideMode || mode;
+    if (overrideMode) {
+      setMode(overrideMode);
+    }
     playHapticFeedback('tap');
     setCameraError(null);
     if (!navigator.mediaDevices?.getUserMedia) {
       setCameraError(
-        'المتصفح الحالي لا يسمح بالوصول المباشر للكاميرا. اضغط على «رفع صورة من الجهاز» لالتقاط أو اختيار صورة المكونات.'
+        'المتصفح الحالي لا يسمح بالوصول المباشر للكاميرا. اضغط على «تصوير المكونات بالكاميرا» أو «رفع صورة من الجهاز» لالتقاط صورة المكونات.'
       );
       return;
     }
@@ -456,34 +497,27 @@ export function ScannerView({
       streamRef.current = stream;
       setCameraActive(true);
 
-      if (mode === 'barcode' && 'BarcodeDetector' in window) {
-        const DetectorCtor = (
-          window as unknown as {
-            BarcodeDetector: new (opts: { formats: string[] }) => {
-              detect: (source: HTMLVideoElement) => Promise<Array<{ rawValue: string }>>;
-            };
-          }
-        ).BarcodeDetector;
-        const detector = new DetectorCtor({
-          formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'qr_code'],
-        });
-        barcodeLoopRef.current = window.setInterval(async () => {
-          if (!videoRef.current || videoRef.current.readyState < 2) return;
-          try {
-            const codes = await detector.detect(videoRef.current);
-            if (codes.length > 0 && codes[0].rawValue) {
-              const code = codes[0].rawValue;
-              stopCamera();
-              processDetectedBarcode(code);
+      if (targetMode === 'barcode') {
+        const detector = await createSafeBarcodeDetector();
+        if (detector) {
+          barcodeLoopRef.current = window.setInterval(async () => {
+            if (!videoRef.current || videoRef.current.readyState < 2) return;
+            try {
+              const codes = await detector.detect(videoRef.current);
+              if (codes.length > 0 && codes[0].rawValue) {
+                const code = codes[0].rawValue;
+                stopCamera();
+                processDetectedBarcode(code);
+              }
+            } catch {
+              // Continue polling
             }
-          } catch {
-            // Continue polling
-          }
-        }, 450);
+          }, 420);
+        }
       }
     } catch {
       setCameraError(
-        'تعذر فتح الكاميرا (تأكد من منح إذن الكاميرا للمتصفح أو HTTPS). يمكنك أيضاً رفع صورة من الجهاز أو إدخال الباركود/المكونات يدوياً.'
+        'تعذر فتح الكاميرا (تأكد من منح إذن الكاميرا للمتصفح أو HTTPS). يمكنك أيضاً استخدام زر «تصوير المكونات بالكاميرا» أو إدخال الباركود يدوياً.'
       );
       setCameraActive(false);
     }
@@ -592,6 +626,27 @@ export function ScannerView({
     }, 120);
   };
 
+  const handleOcrDirectCameraUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    playHapticFeedback('tap');
+    setMode('ocr');
+    stopCamera();
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const rawDataUrl = String(reader.result || '');
+      const compressedUrl = await compressImageDataUrl(rawDataUrl);
+      setPreviewImage(compressedUrl);
+      await runScan({
+        mode: 'ocr',
+        imageBase64: compressedUrl,
+        mimeType: 'image/jpeg',
+      });
+    };
+    reader.readAsDataURL(file);
+  };
+
   const runScan = async (payload: {
     mode: ScanMode | 'text';
     imageBase64?: string;
@@ -632,6 +687,16 @@ export function ScannerView({
     }
 
     try {
+      // If external barcode (not found in local catalog) & no OCR image yet: query Open Food Facts API v2 directly
+      if (payload.barcode && !payload.productHint && !payload.imageBase64) {
+        const offDirectResult = await lookupOpenFoodFactsDirect(payload.barcode, activeProfile);
+        if (offDirectResult) {
+          finalizeScanResult(offDirectResult, payload.mode, payload.barcode, false);
+          setLoading(false);
+          return;
+        }
+      }
+
       const res = await fetch('/api/scan', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -908,7 +973,7 @@ export function ScannerView({
                 <div className="flex flex-wrap gap-3">
                   <button
                     type="button"
-                    onClick={startCamera}
+                    onClick={() => void startCamera()}
                     className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-[#FF5E1A] via-[#FF7715] to-[#FF9800] px-5 py-2.5 text-sm font-bold text-white shadow-[0_10px_22px_-8px_rgba(255,94,26,0.48)] hover:-translate-y-0.5 active:scale-[0.97] transition-all min-h-[44px]"
                   >
                     <Camera className="w-4 h-4" />
@@ -916,8 +981,20 @@ export function ScannerView({
                   </button>
 
                   <label className="inline-flex items-center gap-2 rounded-xl border border-teal-200 dark:border-teal-700/70 bg-gradient-to-l from-[#F0FDFA] to-white dark:from-[#0C2B35] dark:to-[#092028] px-5 py-2.5 text-sm font-bold text-[#0F4C5C] dark:text-teal-100 hover:border-[#FF5E1A] active:scale-[0.97] cursor-pointer transition-all min-h-[44px]">
+                    <Camera className="w-4 h-4 text-[#FF5E1A]" />
+                    <span>تصوير المكونات بالكاميرا</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      capture="environment"
+                      onChange={handleOcrDirectCameraUpload}
+                      className="sr-only"
+                    />
+                  </label>
+
+                  <label className="inline-flex items-center gap-2 rounded-xl border border-orange-200 dark:border-teal-700/70 bg-white dark:bg-[#092028] px-4 py-2.5 text-sm font-bold text-[#0F4C5C] dark:text-teal-100 hover:border-[#FF5E1A] active:scale-[0.97] cursor-pointer transition-all min-h-[44px]">
                     <Upload className="w-4 h-4 text-[#FF5E1A]" />
-                    <span>{mode === 'ocr' ? 'التقاط أو رفع صورة المكونات' : 'رفع صورة باركود خارجي'}</span>
+                    <span>{mode === 'ocr' ? 'رفع صورة من المعرض' : 'رفع صورة باركود خارجي'}</span>
                     <input
                       type="file"
                       accept="image/*"

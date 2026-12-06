@@ -24,6 +24,7 @@ import {
   RotateCcw,
   Truck,
 } from 'lucide-react';
+import { formatBranchName } from '../data/catalog';
 import type { BranchSeed, DeliveryOrder } from '../types/healthMatch';
 import { playHapticFeedback } from '../utils/haptics';
 
@@ -156,8 +157,11 @@ function LiveMapCanvas({
   const placesLib = useMapsLibrary('places');
   const routesLib = useMapsLibrary('routes');
 
-  const [branchCoords, setBranchCoords] = useState<{ lat: number; lng: number } | null>(null);
-  const [branchAddress, setBranchAddress] = useState<string>(branchSeed.searchQuery);
+  const [branchCoords, setBranchCoords] = useState<{ lat: number; lng: number } | null>({
+    lat: branchSeed.lat,
+    lng: branchSeed.lng,
+  });
+  const [branchAddress, setBranchAddress] = useState<string>(branchSeed.address || branchSeed.searchQuery);
   const [customerCoords, setCustomerCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [locationSource, setLocationSource] = useState<'gps' | 'area'>('area');
   const [locationStatusMsg, setLocationStatusMsg] = useState<string | null>(null);
@@ -263,47 +267,18 @@ function LiveMapCanvas({
     }
   }, [activeOrder?.stageIndex]);
 
-  // 1. Resolve selected branch location from Places API (New)
+  // 1. Sync selected branch coordinates & address immediately from BranchSeed
   useEffect(() => {
-    if (!placesLib) return;
-    let cancelled = false;
-
-    const resolveBranch = async () => {
-      try {
-        const { places } = await placesLib.Place.searchByText({
-          textQuery: branchSeed.searchQuery,
-          fields: ['displayName', 'formattedAddress', 'location', 'id'],
-          maxResultCount: 1,
-          region: 'eg',
-          language: 'ar',
-        });
-        if (cancelled) return;
-        const place = places?.[0];
-        if (place?.location) {
-          const coords = { lat: place.location.lat(), lng: place.location.lng() };
-          setBranchCoords(coords);
-          setBranchAddress(place.formattedAddress || branchSeed.searchQuery);
-        }
-      } catch (err) {
-        if (isQuotaError(err)) {
-          window.dispatchEvent(new CustomEvent('gmp-quota-exceeded'));
-        }
-      }
-    };
-
-    void resolveBranch();
-    return () => {
-      cancelled = true;
-    };
-  }, [placesLib, branchSeed.searchQuery]);
+    setBranchCoords({ lat: branchSeed.lat, lng: branchSeed.lng });
+    setBranchAddress(branchSeed.address || branchSeed.searchQuery);
+  }, [branchSeed.lat, branchSeed.lng, branchSeed.address, branchSeed.searchQuery]);
 
   // 2. Resolve customer destination via Places API (New) when not using live GPS
   const resolveCustomerAreaViaPlaces = useCallback(async () => {
     if (!placesLib) return;
-    const regionPart = branchSeed.region === 'الساحل الشمالي' ? 'North Coast, Egypt' : 'Alexandria, Egypt';
     const areaQuery = customerAddress?.trim()
-      ? `${customerAddress.trim()}, ${customerArea}, ${regionPart}`
-      : `${customerArea}, ${regionPart}`;
+      ? `${customerAddress.trim()}, ${customerArea}, Egypt`
+      : `${customerArea}, Egypt`;
 
     try {
       const { places } = await placesLib.Place.searchByText({
@@ -324,7 +299,7 @@ function LiveMapCanvas({
         window.dispatchEvent(new CustomEvent('gmp-quota-exceeded'));
       }
     }
-  }, [placesLib, customerArea, customerAddress, branchSeed.region]);
+  }, [placesLib, customerArea, customerAddress]);
 
   useEffect(() => {
     if (locationSource === 'area') {
@@ -542,13 +517,13 @@ function LiveMapCanvas({
     loadingStatus === APILoadingStatus.AUTH_FAILURE;
 
   if (mapFailed) {
-    const query = encodeURIComponent(branchSeed.searchQuery);
+    const query = encodeURIComponent(`${branchSeed.lat},${branchSeed.lng}`);
     return (
       <div className="space-y-3">
         <div className="relative h-[340px] md:h-[420px] w-full overflow-hidden rounded-2xl border border-orange-200/70 bg-[#FFF9F2]">
           <iframe
-            title={`خريطة توصيل فرع ${branchSeed.name}`}
-            src={`https://maps.google.com/maps?q=${query}&hl=ar&z=13&output=embed`}
+            title={`خريطة توصيل ${formatBranchName(branchSeed.name)}`}
+            src={`https://maps.google.com/maps?q=${query}&hl=ar&z=14&output=embed`}
             className="w-full h-full border-0"
             loading="lazy"
             referrerPolicy="no-referrer-when-downgrade"
@@ -556,11 +531,11 @@ function LiveMapCanvas({
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-orange-200/70 bg-[#FFF9F2] px-3.5 py-2.5 text-xs">
           <span className="font-bold text-[#0F4C5C]">
-            فرع الانطلاق: {branchSeed.name} → {customerArea}
+            انطلاق الطلب: {formatBranchName(branchSeed.name)} → {customerArea}
           </span>
           <a
             href={`https://www.google.com/maps/dir/?api=1&origin=${query}&destination=${encodeURIComponent(
-              `${customerArea}, Alexandria, Egypt`
+              `${customerArea}, Egypt`
             )}`}
             target="_blank"
             rel="noopener noreferrer"
@@ -584,7 +559,7 @@ function LiveMapCanvas({
             <span>
               {activeOrder
                 ? `تتبع حي للطلب #${activeOrder.id} · ${STAGE_LABELS[currentStageIdx]}`
-                : `معاينة مسار الدليفري من فرع ${branchSeed.name} إلى ${customerArea}`}
+                : `معاينة مسار الدليفري من ${formatBranchName(branchSeed.name)} إلى ${customerArea}`}
             </span>
           </div>
           {routeStats ? (
@@ -718,7 +693,7 @@ function LiveMapCanvas({
               ref={branchMarkerRef}
               position={branchCoords}
               zIndex={10}
-              title={`فرع HEALTH MATCH ${branchSeed.name}`}
+              title={`HEALTH MATCH · ${formatBranchName(branchSeed.name)}`}
               onClick={() => {
                 playHapticFeedback('tap');
                 setOpenInfo('branch');
@@ -781,7 +756,7 @@ function LiveMapCanvas({
             <InfoWindow anchor={branchMarker} onCloseClick={() => setOpenInfo(null)}>
               <div className="p-1 max-w-[220px] space-y-1 text-[#17252A]" dir="rtl">
                 <p className="font-display text-xs font-extrabold text-[#0F4C5C]">
-                  نقطة الانطلاق · فرع {branchSeed.name}
+                  نقطة الانطلاق · {formatBranchName(branchSeed.name)}
                 </p>
                 <p className="text-[11px] text-slate-600">{branchAddress}</p>
               </div>
@@ -824,7 +799,7 @@ function LiveMapCanvas({
         <div className="flex flex-wrap items-center gap-4">
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-full bg-[#0F4C5C] inline-block" />
-            <span>فرع {branchSeed.name}</span>
+            <span>{formatBranchName(branchSeed.name)}</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-full bg-[#FF5E1A] inline-block" />
@@ -855,13 +830,13 @@ export function LiveDeliveryMap({
   onSyncOrderStage,
 }: LiveDeliveryMapProps) {
   if (!mapsApiKey) {
-    const query = encodeURIComponent(branchSeed.searchQuery);
+    const query = encodeURIComponent(`${branchSeed.lat},${branchSeed.lng}`);
     return (
       <div className="space-y-3">
         <div className="h-[340px] md:h-[420px] w-full overflow-hidden rounded-2xl border border-orange-200/70 bg-[#FFF9F2]">
           <iframe
-            title={`خريطة توصيل فرع ${branchSeed.name}`}
-            src={`https://maps.google.com/maps?q=${query}&hl=ar&z=13&output=embed`}
+            title={`خريطة توصيل ${formatBranchName(branchSeed.name)}`}
+            src={`https://maps.google.com/maps?q=${query}&hl=ar&z=14&output=embed`}
             className="w-full h-full border-0"
             loading="lazy"
             referrerPolicy="no-referrer-when-downgrade"
@@ -869,11 +844,11 @@ export function LiveDeliveryMap({
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-orange-200/70 bg-[#FFF9F2] px-3.5 py-2.5 text-xs">
           <span className="font-bold text-[#0F4C5C]">
-            فرع الانطلاق: {branchSeed.name} → {customerArea}
+            انطلاق الطلب: {formatBranchName(branchSeed.name)} → {customerArea}
           </span>
           <a
             href={`https://www.google.com/maps/dir/?api=1&origin=${query}&destination=${encodeURIComponent(
-              `${customerArea}, Alexandria, Egypt`
+              `${customerArea}, Egypt`
             )}`}
             target="_blank"
             rel="noopener noreferrer"

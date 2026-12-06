@@ -42,7 +42,14 @@ interface OnboardingViewProps {
 
 const GENDERS: GenderOption[] = ['أنثى', 'ذكر', 'أفضل عدم التحديد'];
 const RELATIONS = ['العضو الرئيسي', 'الابن / الابنة', 'الزوج / الزوجة', 'أحد الوالدين'];
-const GOVERNORATES = ['الإسكندرية', 'الساحل الشمالي', 'القاهرة الكبرى', 'محافظة أخرى'];
+const GOVERNORATES = [
+  'الإسكندرية',
+  'الساحل الشمالي ومرسى مطروح',
+  'البحيرة والدلتا',
+  'دمياط',
+  'القاهرة الكبرى',
+  'محافظة أخرى',
+];
 
 function getAllergyIcon(key: AllergyKey) {
   switch (key) {
