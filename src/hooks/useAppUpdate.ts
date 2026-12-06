@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-export const CURRENT_APP_VERSION = '1.0.0';
-const APPLIED_VERSION_STORAGE_KEY = 'health_match_applied_version_v1';
+export const CURRENT_VERSION = '1.0.0';
+export const CURRENT_APP_VERSION = CURRENT_VERSION;
 
 interface VersionManifest {
   version?: string;
@@ -27,80 +27,67 @@ export interface AppUpdateState {
   dismissUpdate: () => void;
 }
 
-function parseSemver(version: string): number[] {
-  return version
-    .trim()
-    .replace(/^v/i, '')
-    .split('.')
-    .map((part) => {
-      const n = Number.parseInt(part.replace(/\D/g, ''), 10);
-      return Number.isFinite(n) ? n : 0;
-    });
-}
-
-function compareSemver(a: string, b: string): number {
-  const pa = parseSemver(a);
-  const pb = parseSemver(b);
-  const len = Math.max(pa.length, pb.length, 3);
-  for (let i = 0; i < len; i++) {
-    const va = pa[i] ?? 0;
-    const vb = pb[i] ?? 0;
-    if (va > vb) return 1;
-    if (va < vb) return -1;
-  }
-  return 0;
-}
-
 function isSafeApkUrl(rawUrl: string | undefined): string {
-  if (!rawUrl) return '';
-  const trimmed = rawUrl.trim();
-  if (!trimmed) return '';
-  if (trimmed.startsWith('/') && !trimmed.startsWith('//') && !trimmed.includes('..')) {
-    return trimmed;
-  }
   try {
+    if (!rawUrl || typeof rawUrl !== 'string') return '';
+    const trimmed = rawUrl.trim();
+    if (!trimmed) return '';
+    if (trimmed.startsWith('/') && !trimmed.startsWith('//') && !trimmed.includes('..')) {
+      return trimmed;
+    }
     const parsed = new URL(trimmed);
-    if (parsed.protocol === 'https:') {
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
       return parsed.toString();
     }
   } catch {
-    // Reject invalid or unsafe protocols (e.g. javascript:, data:)
+    // Reject invalid or unsafe URLs
   }
   return '';
 }
 
-function getEffectiveCurrentVersion(): string {
+function triggerAnchorDownload(url: string, filename?: string): void {
   try {
-    const applied = window.localStorage.getItem(APPLIED_VERSION_STORAGE_KEY);
-    if (applied && compareSemver(applied, CURRENT_APP_VERSION) > 0) {
-      return applied;
+    if (typeof document === 'undefined' || !url) return;
+    const link = document.createElement('a');
+    link.href = url;
+    if (filename) {
+      link.download = filename;
     }
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    window.setTimeout(() => {
+      try {
+        link.remove();
+      } catch {
+        // Ignore cleanup error
+      }
+    }, 600);
   } catch {
-    // Ignore storage read errors
+    // Fallback to direct navigation if anchor creation fails
+    try {
+      window.location.href = url;
+    } catch {
+      // Ignore navigation error
+    }
   }
-  return CURRENT_APP_VERSION;
 }
 
-function triggerAnchorDownload(url: string, filename?: string): void {
-  const link = document.createElement('a');
-  link.href = url;
-  if (filename) {
-    link.download = filename;
+async function clearAllBrowserCaches(): Promise<void> {
+  try {
+    if (typeof window !== 'undefined' && 'caches' in window && window.caches) {
+      const cacheKeys = await window.caches.keys();
+      await Promise.allSettled(cacheKeys.map((key) => window.caches.delete(key)));
+    }
+  } catch {
+    // Ignore Cache API errors in restricted or offline environments
   }
-  link.rel = 'noopener noreferrer';
-  link.style.display = 'none';
-  document.body.appendChild(link);
-  link.click();
-  window.setTimeout(() => {
-    link.remove();
-  }, 500);
 }
 
 export function useAppUpdate(): AppUpdateState {
-  const [effectiveCurrentVersion, setEffectiveCurrentVersion] = useState<string>(() =>
-    getEffectiveCurrentVersion()
-  );
-  const [latestVersion, setLatestVersion] = useState<string>(CURRENT_APP_VERSION);
+  const [latestVersion, setLatestVersion] = useState<string>(CURRENT_VERSION);
   const [apkUrl, setApkUrl] = useState<string>('');
   const [releaseNotes, setReleaseNotes] = useState<string>('');
   const [hasVersionUpdate, setHasVersionUpdate] = useState(false);
@@ -117,276 +104,291 @@ export function useAppUpdate(): AppUpdateState {
   const downloadingRef = useRef(false);
 
   const checkForUpdates = useCallback(async (forceShow = false): Promise<boolean> => {
-    if (downloadingRef.current) return false;
-    let foundUpdate = false;
-    const baselineVersion = getEffectiveCurrentVersion();
-    setEffectiveCurrentVersion(baselineVersion);
+    try {
+      if (downloadingRef.current) return false;
+      let foundUpdate = false;
 
-    // 1. Check /version.json directly from network
-    if (typeof navigator === 'undefined' || navigator.onLine) {
+      // 1. Always fetch /version.json?v=<timestamp> bypassing cache completely
       try {
-        const res = await fetch(`/version.json?t=${Date.now()}`, {
+        const res = await fetch(`/version.json?v=${Date.now()}`, {
+          method: 'GET',
           cache: 'no-store',
+          headers: {
+            'Cache-Control': 'no-cache, no-store, must-revalidate',
+            Pragma: 'no-cache',
+            Expires: '0',
+          },
         });
+
         if (res.ok) {
           const data = (await res.json()) as VersionManifest;
-          const remoteVer = typeof data.version === 'string' ? data.version.trim() : '';
-          const safeApk = isSafeApkUrl(data.apkUrl);
-          const notes = typeof data.releaseNotes === 'string' ? data.releaseNotes.trim() : '';
+          const remoteVer = typeof data?.version === 'string' ? data.version.trim() : '';
+          const safeApk = isSafeApkUrl(data?.apkUrl);
+          const notes = typeof data?.releaseNotes === 'string' ? data.releaseNotes.trim() : '';
 
-          if (remoteVer) {
-            setLatestVersion(remoteVer);
-          }
           setApkUrl(safeApk);
           setReleaseNotes(notes);
 
-          if (remoteVer && compareSemver(remoteVer, baselineVersion) > 0) {
+          if (remoteVer !== '' && remoteVer !== CURRENT_VERSION) {
+            setLatestVersion(remoteVer);
             setHasVersionUpdate(true);
             foundUpdate = true;
           } else {
+            setLatestVersion(CURRENT_VERSION);
             setHasVersionUpdate(false);
           }
         }
       } catch {
-        // Ignore transient offline errors when checking version.json
+        // Offline or network error: fail silently without breaking or white-screening the app
       }
-    }
 
-    // 2. Check Service Worker for waiting/new update
-    if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+      // 2. Check Service Worker for waiting update (non-blocking)
       try {
-        const reg = await navigator.serviceWorker.getRegistration('/');
-        if (reg) {
-          if (reg.waiting) {
-            waitingWorkerRef.current = reg.waiting;
-            setHasServiceWorkerUpdate(true);
-            foundUpdate = true;
-          }
-          if (typeof navigator === 'undefined' || navigator.onLine) {
-            await reg.update().catch(() => undefined);
+        if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+          const reg = await navigator.serviceWorker.getRegistration('/');
+          if (reg) {
             if (reg.waiting) {
               waitingWorkerRef.current = reg.waiting;
               setHasServiceWorkerUpdate(true);
               foundUpdate = true;
+            }
+            if (typeof navigator === 'undefined' || navigator.onLine) {
+              await reg.update().catch(() => undefined);
+              if (reg.waiting) {
+                waitingWorkerRef.current = reg.waiting;
+                setHasServiceWorkerUpdate(true);
+                foundUpdate = true;
+              }
             }
           }
         }
       } catch {
         // Ignore unsupported SW environments
       }
-    }
 
-    if (forceShow && foundUpdate) {
-      setDismissed(false);
-    }
+      if (forceShow && foundUpdate) {
+        setDismissed(false);
+      }
 
-    return foundUpdate;
+      return foundUpdate;
+    } catch {
+      return false;
+    }
   }, []);
 
   useEffect(() => {
-    void checkForUpdates(false);
+    try {
+      void checkForUpdates(false);
+    } catch {
+      // Safe fallback on initial check
+    }
 
     const onSwUpdateEvent = (evt: Event) => {
-      const custom = evt as CustomEvent<{ worker?: ServiceWorker }>;
-      if (custom.detail?.worker) {
-        waitingWorkerRef.current = custom.detail.worker;
+      try {
+        const custom = evt as CustomEvent<{ worker?: ServiceWorker }>;
+        if (custom.detail?.worker) {
+          waitingWorkerRef.current = custom.detail.worker;
+        }
+        setHasServiceWorkerUpdate(true);
+      } catch {
+        // Ignore event error
       }
-      setHasServiceWorkerUpdate(true);
     };
 
     const onVisibility = () => {
-      if (document.visibilityState === 'visible') {
-        void checkForUpdates(false);
+      try {
+        if (document.visibilityState === 'visible') {
+          void checkForUpdates(false);
+        }
+      } catch {
+        // Ignore visibility check error
       }
     };
 
     const onOnline = () => {
-      void checkForUpdates(false);
+      try {
+        void checkForUpdates(false);
+      } catch {
+        // Ignore online check error
+      }
     };
 
-    window.addEventListener('hm-sw-update-available', onSwUpdateEvent);
-    document.addEventListener('visibilitychange', onVisibility);
-    window.addEventListener('online', onOnline);
+    try {
+      window.addEventListener('hm-sw-update-available', onSwUpdateEvent);
+      document.addEventListener('visibilitychange', onVisibility);
+      window.addEventListener('online', onOnline);
+    } catch {
+      // Ignore listener errors
+    }
 
     return () => {
-      window.removeEventListener('hm-sw-update-available', onSwUpdateEvent);
-      document.removeEventListener('visibilitychange', onVisibility);
-      window.removeEventListener('online', onOnline);
+      try {
+        window.removeEventListener('hm-sw-update-available', onSwUpdateEvent);
+        document.removeEventListener('visibilitychange', onVisibility);
+        window.removeEventListener('online', onOnline);
+      } catch {
+        // Ignore cleanup errors
+      }
     };
   }, [checkForUpdates]);
 
   const startUpdateDownload = useCallback(async () => {
-    if (downloadingRef.current) return;
-    downloadingRef.current = true;
-    setDownloading(true);
-    setCompleted(false);
-    setDownloadError(null);
-    setProgress(2);
-
-    const markAppliedAndReload = (reloadAfterMs = 650) => {
-      try {
-        const targetVer =
-          compareSemver(latestVersion, CURRENT_APP_VERSION) > 0
-            ? latestVersion
-            : effectiveCurrentVersion;
-        window.localStorage.setItem(APPLIED_VERSION_STORAGE_KEY, targetVer);
-        setEffectiveCurrentVersion(targetVer);
-      } catch {
-        // Ignore storage errors
-      }
-      setCompleted(true);
-      setProgress(100);
-      window.setTimeout(() => {
-        window.location.reload();
-      }, reloadAfterMs);
-    };
-
     try {
-      // Case A: APK download URL available
-      if (apkUrl) {
-        try {
-          const response = await fetch(apkUrl, { cache: 'no-store' });
-          if (!response.ok) {
-            throw new Error(`HTTP ${response.status}`);
+      if (downloadingRef.current) return;
+      downloadingRef.current = true;
+      setDownloading(true);
+      setCompleted(false);
+      setDownloadError(null);
+      setProgress(0);
+
+      const waitMs = (ms: number) =>
+        new Promise<void>((resolve) => {
+          try {
+            window.setTimeout(resolve, ms);
+          } catch {
+            resolve();
           }
-          const totalBytes = Number(response.headers.get('content-length') || 0);
-          const reader = response.body?.getReader();
+        });
 
-          if (reader) {
-            const chunks: Uint8Array[] = [];
-            let received = 0;
+      const finalizeAndReload = async (delayMs = 550) => {
+        try {
+          await clearAllBrowserCaches();
+        } catch {
+          // Ignore cache deletion error
+        }
 
-            while (true) {
-              const { done, value } = await reader.read();
-              if (done) break;
-              if (value) {
-                chunks.push(value);
-                received += value.byteLength;
-                if (totalBytes > 0) {
-                  const pct = Math.min(96, Math.max(5, Math.round((received / totalBytes) * 95)));
-                  setProgress(pct);
-                } else {
-                  setProgress((prev) => Math.min(94, prev + 8));
-                }
-              }
+        // Activate any waiting Service Worker before reload
+        try {
+          if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+            const reg = await navigator.serviceWorker.getRegistration('/');
+            const waiting = waitingWorkerRef.current || reg?.waiting;
+            if (waiting) {
+              waiting.postMessage({ type: 'SKIP_WAITING' });
+              await waitMs(250);
             }
-
-            const blobParts: BlobPart[] = chunks.map((chunk) => {
-              const copy = new Uint8Array(chunk.byteLength);
-              copy.set(chunk);
-              return copy.buffer;
-            });
-            const blob = new Blob(blobParts, {
-              type: 'application/vnd.android.package-archive',
-            });
-            const blobUrl = URL.createObjectURL(blob);
-            setReadyApkDownloadUrl(blobUrl);
-            setProgress(100);
-            setCompleted(true);
-
-            try {
-              window.localStorage.setItem(APPLIED_VERSION_STORAGE_KEY, latestVersion);
-            } catch {
-              // Ignore storage errors
-            }
-
-            triggerAnchorDownload(blobUrl, `HEALTH-MATCH-${latestVersion || 'update'}.apk`);
-            downloadingRef.current = false;
-            return;
           }
         } catch {
-          // CORS or streaming unavailable: animate progress cleanly then open APK link directly
-          for (const pct of [25, 55, 82, 100]) {
+          // Ignore SW skipWaiting error
+        }
+
+        setProgress(100);
+        setCompleted(true);
+        await waitMs(delayMs);
+
+        try {
+          window.location.reload();
+        } catch {
+          downloadingRef.current = false;
+        }
+      };
+
+      // Case A: APK URL is provided -> download/open APK + progress 0%..100% -> clear caches + reload
+      if (apkUrl) {
+        let handledViaBlob = false;
+        try {
+          setProgress(5);
+          const response = await fetch(apkUrl, { cache: 'no-store' });
+          if (response.ok) {
+            const totalBytes = Number(response.headers.get('content-length') || 0);
+            const reader = response.body?.getReader();
+
+            if (reader) {
+              const chunks: Uint8Array[] = [];
+              let received = 0;
+
+              while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                if (value) {
+                  chunks.push(value);
+                  received += value.byteLength;
+                  if (totalBytes > 0) {
+                    const pct = Math.min(92, Math.max(8, Math.round((received / totalBytes) * 92)));
+                    setProgress(pct);
+                  } else {
+                    setProgress((prev) => Math.min(90, prev + 8));
+                  }
+                }
+              }
+
+              const blobParts: BlobPart[] = chunks.map((chunk) => {
+                const copy = new Uint8Array(chunk.byteLength);
+                copy.set(chunk);
+                return copy.buffer;
+              });
+              const blob = new Blob(blobParts, {
+                type: 'application/vnd.android.package-archive',
+              });
+              const blobUrl = URL.createObjectURL(blob);
+              setReadyApkDownloadUrl(blobUrl);
+              setProgress(96);
+              triggerAnchorDownload(blobUrl, `HEALTH-MATCH-${latestVersion || 'update'}.apk`);
+              handledViaBlob = true;
+            }
+          }
+        } catch {
+          // CORS or streaming blocked: smooth fallback progress and open apkUrl directly
+        }
+
+        if (!handledViaBlob) {
+          for (const pct of [15, 35, 58, 78, 92]) {
             setProgress(pct);
-            await new Promise((r) => window.setTimeout(r, 180));
+            await waitMs(160);
           }
           setReadyApkDownloadUrl(apkUrl);
-          setCompleted(true);
+          setProgress(96);
           triggerAnchorDownload(apkUrl, `HEALTH-MATCH-${latestVersion || 'update'}.apk`);
-          downloadingRef.current = false;
-          return;
         }
+
+        await finalizeAndReload(950);
+        return;
       }
 
-      // Case B: Web / PWA Update -> refresh SW & warm updated assets with real byte progress
+      // Case B: Web / PWA Update -> 0% to 100% progress bar -> clear caches -> reload
+      const progressSteps = [12, 26, 42, 58, 74, 88, 95];
       const targets = [
-        `/version.json?t=${Date.now()}`,
+        `/version.json?v=${Date.now()}`,
         '/',
         '/index.html',
         '/manifest.webmanifest',
         '/sw.js',
       ];
 
-      let completedSteps = 0;
-      const totalSteps = targets.length + 2;
-
-      const advanceStep = () => {
-        completedSteps += 1;
-        const pct = Math.min(92, Math.round((completedSteps / totalSteps) * 92));
-        setProgress((prev) => Math.max(prev, pct));
-      };
-
+      let stepIdx = 0;
       for (const url of targets) {
         try {
-          const res = await fetch(url, { cache: 'reload' });
-          if (res.body) {
-            const reader = res.body.getReader();
-            while (true) {
-              const { done } = await reader.read();
-              if (done) break;
-            }
-          } else {
-            await res.arrayBuffer();
-          }
+          await fetch(url, { cache: 'no-store' });
         } catch {
-          // Continue cleanly even if a single asset fails
+          // Offline or individual asset fetch error: continue safely without crashing
         }
-        advanceStep();
-        await new Promise((r) => window.setTimeout(r, 120));
+        if (stepIdx < progressSteps.length) {
+          setProgress(progressSteps[stepIdx]);
+          stepIdx += 1;
+        }
+        await waitMs(130);
       }
 
-      // Refresh Service Worker & activate waiting worker
-      if ('serviceWorker' in navigator) {
-        try {
-          const reg = await navigator.serviceWorker.getRegistration('/');
-          if (reg) {
-            await reg.update().catch(() => undefined);
-            advanceStep();
-
-            const waiting = waitingWorkerRef.current || reg.waiting;
-            if (waiting) {
-              await new Promise<void>((resolve) => {
-                let settled = false;
-                const done = () => {
-                  if (settled) return;
-                  settled = true;
-                  navigator.serviceWorker.removeEventListener('controllerchange', done);
-                  resolve();
-                };
-                navigator.serviceWorker.addEventListener('controllerchange', done);
-                waiting.postMessage({ type: 'SKIP_WAITING' });
-                window.setTimeout(done, 900);
-              });
-            }
-          }
-        } catch {
-          // Ignore SW activation errors
-        }
+      while (stepIdx < progressSteps.length) {
+        setProgress(progressSteps[stepIdx]);
+        stepIdx += 1;
+        await waitMs(130);
       }
 
-      setProgress(98);
-      await new Promise((r) => window.setTimeout(r, 200));
-      markAppliedAndReload(650);
+      await finalizeAndReload(550);
     } catch {
       setDownloadError('تعذر إكمال تنزيل التحديث. تأكد من اتصالك بالإنترنت وحاول مرة أخرى.');
       setDownloading(false);
       downloadingRef.current = false;
     }
-  }, [apkUrl, effectiveCurrentVersion, latestVersion]);
+  }, [apkUrl, latestVersion]);
 
   const dismissUpdate = useCallback(() => {
-    if (downloadingRef.current) return;
-    setDismissed(true);
+    try {
+      if (downloadingRef.current) return;
+      setDismissed(true);
+    } catch {
+      // Ignore dismiss error
+    }
   }, []);
 
   const updateAvailable = !dismissed && (hasVersionUpdate || hasServiceWorkerUpdate);
@@ -394,11 +396,8 @@ export function useAppUpdate(): AppUpdateState {
   return {
     updateAvailable,
     dismissed,
-    currentVersion: effectiveCurrentVersion,
-    latestVersion:
-      compareSemver(latestVersion, effectiveCurrentVersion) > 0
-        ? latestVersion
-        : effectiveCurrentVersion,
+    currentVersion: CURRENT_VERSION,
+    latestVersion: latestVersion && latestVersion !== CURRENT_VERSION ? latestVersion : CURRENT_VERSION,
     apkUrl,
     releaseNotes,
     hasServiceWorkerUpdate,

@@ -16,6 +16,7 @@ export interface FamilyProfile {
   gender: GenderOption;
   relation: string;
   phone?: string;
+  emergencyPhone?: string;
   governorate?: string;
   preferredBranch?: string;
   allergies: AllergyKey[];
@@ -135,13 +136,24 @@ export interface Brand {
   isEgyptian?: boolean;
 }
 
+export interface RecipeAllergenNotice {
+  label: string;
+  tone: 'safe' | 'warning';
+}
+
 export interface SafeRecipe {
   id: string;
   title: string;
   prepMinutes: number;
   servings: number;
+  lightnessLevel: string;
+  caloriesEstimate?: string;
+  isVegetarian?: boolean;
+  isVegan?: boolean;
   freeFrom: AllergyKey[];
   contains: AllergyKey[];
+  allergenNotices: RecipeAllergenNotice[];
+  safeSwapTip: string;
   image?: string;
   summary: string;
   ingredients: string[];
@@ -248,6 +260,7 @@ export interface RegisteredUserRecord {
   id: string;
   name: string;
   phone?: string;
+  emergencyPhone?: string;
   age: string;
   gender: GenderOption | string;
   relation: string;
@@ -295,4 +308,21 @@ export interface AppMaintenanceSettings {
   storageSource?: 'supabase' | 'local';
   supabaseConfigured?: boolean;
   updatedAt?: string;
+}
+
+export interface ActivityLogPayload {
+  id?: string;
+  actionType:
+    | 'product_scan'
+    | 'ocr_scan'
+    | 'sos_card_opened'
+    | 'alternative_selected'
+    | 'theme_changed'
+    | 'recipe_tip_viewed';
+  profileId?: string;
+  profileName?: string;
+  productName?: string;
+  alertLevel?: 'safe' | 'orange' | 'red';
+  details?: string;
+  createdAt?: string;
 }

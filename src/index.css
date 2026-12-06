@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-display: "Cairo", system-ui, sans-serif;
@@ -8,6 +9,7 @@
   --color-royal-orange-hover: #e64d0d;
   --color-royal-orange-soft: #fff5ea;
   --color-citrus-gold: #ff8a00;
+  --color-shield-gold: #d4af37;
   --color-med-teal: #0f4c5c;
   --color-fresh-mint: #059669;
 }
@@ -26,6 +28,16 @@
     scroll-behavior: smooth;
   }
 
+  html.dark {
+    color-scheme: dark;
+    background-color: #06151b;
+    background-image:
+      radial-gradient(ellipse 75% 440px at 85% 0%, rgba(15, 118, 110, 0.28) 0%, transparent 72%),
+      radial-gradient(ellipse 70% 420px at 15% 4%, rgba(212, 175, 55, 0.16) 0%, transparent 70%),
+      linear-gradient(180deg, #071e26 0%, #06151b 420px, #051116 100%);
+    color: #e6f4f6;
+  }
+
   h1, h2, h3, h4, .font-display {
     font-family: var(--font-display);
   }
@@ -37,6 +49,11 @@
   ::selection {
     background-color: #ffedd5;
     color: #9a3412;
+  }
+
+  html.dark ::selection {
+    background-color: rgba(212, 175, 55, 0.28);
+    color: #fef3c7;
   }
 }
 

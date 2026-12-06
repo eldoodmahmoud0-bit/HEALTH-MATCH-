@@ -3,7 +3,7 @@
 // Strictly bypasses supabase.co and app_settings (network-only) so maintenance mode
 // and live system status always reflect immediately on mobile devices.
 
-const CACHE_NAME = 'health-match-v3';
+const CACHE_NAME = 'health-match-v5';
 const SHELL_CACHE = `${CACHE_NAME}-shell`;
 const RUNTIME_CACHE = `${CACHE_NAME}-runtime`;
 const DATA_CACHE = `${CACHE_NAME}-data`;
@@ -28,11 +28,16 @@ function collectPrecacheUrls() {
   const urlSet = new Set(CORE_SHELL_ASSETS);
   if (Array.isArray(WB_MANIFEST)) {
     for (const entry of WB_MANIFEST) {
-      if (typeof entry === 'string') {
-        urlSet.add(entry.startsWith('/') ? entry : `/${entry}`);
-      } else if (entry && typeof entry.url === 'string') {
-        urlSet.add(entry.url.startsWith('/') ? entry.url : `/${entry.url}`);
-      }
+      const rawUrl =
+        typeof entry === 'string'
+          ? entry
+          : entry && typeof entry.url === 'string'
+            ? entry.url
+            : '';
+      if (!rawUrl) continue;
+      const normalized = rawUrl.startsWith('/') ? rawUrl : `/${rawUrl}`;
+      if (normalized.split('?')[0].toLowerCase() === '/version.json') continue;
+      urlSet.add(normalized);
     }
   }
   return Array.from(urlSet);

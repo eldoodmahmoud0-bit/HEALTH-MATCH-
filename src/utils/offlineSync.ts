@@ -1,9 +1,11 @@
-import { PRODUCTS_CATALOG, formatAllergyLabel } from '../data/catalog';
+import { PRODUCTS_CATALOG, SAFE_RECIPES, formatAllergyLabel } from '../data/catalog';
 import type {
+  ActivityLogPayload,
   AllergyKey,
   DeliveryOrder,
   FamilyProfile,
   Product,
+  SafeRecipe,
   ScanResult,
 } from '../types/healthMatch';
 
@@ -41,12 +43,20 @@ export type OfflineSyncJob =
       endpoint: '/api/scans/sync';
       payload: ScanHistoryEntry;
       createdAt: string;
+    }
+  | {
+      id: string;
+      type: 'activity';
+      endpoint: '/api/activity-logs';
+      payload: ActivityLogPayload;
+      createdAt: string;
     };
 
 export const OFFLINE_STORAGE_KEYS = {
   scanHistory: 'health_match_scan_history_v1',
   syncQueue: 'health_match_sync_queue_v1',
   catalogCache: 'health_match_catalog_cache_v1',
+  recipesCache: 'health_match_recipes_cache_v1',
   promotionsCache: 'health_match_promotions_cache_v1',
   lastSyncAt: 'health_match_last_sync_v1',
 };
@@ -78,6 +88,23 @@ export function ensureLocalCatalogSeed(): Product[] {
   }
   safeWriteJson(OFFLINE_STORAGE_KEYS.catalogCache, PRODUCTS_CATALOG);
   return PRODUCTS_CATALOG;
+}
+
+export function ensureLocalRecipesSeed(): SafeRecipe[] {
+  try {
+    const cached = safeReadJson<SafeRecipe[]>(OFFLINE_STORAGE_KEYS.recipesCache, []);
+    if (
+      Array.isArray(cached) &&
+      cached.length >= SAFE_RECIPES.length &&
+      cached[0]?.id === SAFE_RECIPES[0]?.id
+    ) {
+      return cached;
+    }
+    safeWriteJson(OFFLINE_STORAGE_KEYS.recipesCache, SAFE_RECIPES);
+    return SAFE_RECIPES;
+  } catch {
+    return SAFE_RECIPES;
+  }
 }
 
 export function loadScanHistory(): ScanHistoryEntry[] {
@@ -183,6 +210,43 @@ export async function flushOfflineSyncQueue(): Promise<{
   }
 
   return { syncedCount, syncedScanIds, remainingCount: remaining.length };
+}
+
+export function logActivityEvent(event: ActivityLogPayload): void {
+  const payload: ActivityLogPayload = {
+    ...event,
+    id: event.id || `act-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    createdAt: event.createdAt || new Date().toISOString(),
+  };
+
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    enqueueOfflineSync({
+      id: payload.id!,
+      type: 'activity',
+      endpoint: '/api/activity-logs',
+      payload,
+      createdAt: payload.createdAt!,
+    });
+    return;
+  }
+
+  void fetch('/api/activity-logs', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+    .then((res) => {
+      if (!res.ok) throw new Error('Activity sync failed');
+    })
+    .catch(() => {
+      enqueueOfflineSync({
+        id: payload.id!,
+        type: 'activity',
+        endpoint: '/api/activity-logs',
+        payload,
+        createdAt: payload.createdAt!,
+      });
+    });
 }
 
 // Offline Allergen Dictionary matching server rules for full offline operation

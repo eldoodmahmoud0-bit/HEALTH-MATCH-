@@ -78,6 +78,7 @@ const NOTIFICATIONS_FILE = path.resolve(DATA_DIR, 'notifications.json');
 const REGISTRATIONS_FILE = path.resolve(DATA_DIR, 'registrations.json');
 const ORDERS_FILE = path.resolve(DATA_DIR, 'orders.json');
 const SCAN_HISTORY_FILE = path.resolve(DATA_DIR, 'scan-history.json');
+const ACTIVITY_LOGS_FILE = path.resolve(DATA_DIR, 'activity-logs.json');
 const APP_SETTINGS_FILE = path.resolve(DATA_DIR, 'app-settings.json');
 const AD_AUDIO_DIR = path.resolve(DATA_DIR, 'ad-audio');
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
@@ -184,6 +185,88 @@ function broadcastAppSettingsUpdate(payload: StoredAppSettings & { storageSource
     } catch {
       sseClients.delete(client);
     }
+  }
+}
+
+interface StoredActivityLog {
+  id: string;
+  action_type: string;
+  profile_name: string;
+  product_name?: string;
+  alert_level?: string;
+  details?: string;
+  created_at: string;
+}
+
+function appendLocalActivityLog(entry: StoredActivityLog) {
+  try {
+    ensureDataDir();
+    assertInsideDataDir(ACTIVITY_LOGS_FILE);
+    let current: StoredActivityLog[] = [];
+    if (fs.existsSync(ACTIVITY_LOGS_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(ACTIVITY_LOGS_FILE, 'utf8'));
+      if (Array.isArray(parsed)) {
+        current = parsed as StoredActivityLog[];
+      }
+    }
+    const next = [entry, ...current.filter((item) => item.id !== entry.id)].slice(0, 500);
+    fs.writeFileSync(ACTIVITY_LOGS_FILE, JSON.stringify(next, null, 2), 'utf8');
+  } catch {
+    // Non-blocking local activity buffer
+  }
+}
+
+async function logActivityToSupabase(params: {
+  actionType: string;
+  profileName?: string;
+  productName?: string;
+  alertLevel?: string;
+  details?: string;
+  createdAt?: string;
+}): Promise<{ synced: boolean }> {
+  const createdAt = params.createdAt || new Date().toISOString();
+  const entry: StoredActivityLog = {
+    id: `act-${crypto.randomUUID().slice(0, 12)}`,
+    action_type: params.actionType.slice(0, 60),
+    profile_name: (params.profileName || 'Guest').slice(0, 120),
+    product_name: params.productName ? params.productName.slice(0, 160) : undefined,
+    alert_level: params.alertLevel ? params.alertLevel.slice(0, 20) : undefined,
+    details: params.details ? params.details.slice(0, 400) : undefined,
+    created_at: createdAt,
+  };
+  appendLocalActivityLog(entry);
+
+  const supabase = getServerSupabaseClient();
+  if (!supabase) return { synced: false };
+
+  try {
+    const detailsText = [
+      entry.product_name ? `المنتج: ${entry.product_name}` : '',
+      entry.alert_level ? `الحالة: ${entry.alert_level}` : '',
+      entry.details || '',
+    ]
+      .filter(Boolean)
+      .join(' · ')
+      .slice(0, 400);
+
+    const { error } = await supabase.from('activity_logs').insert({
+      action_type: entry.action_type,
+      profile_name: entry.profile_name,
+      product_name: entry.product_name || null,
+      alert_level: entry.alert_level || null,
+      details: detailsText || null,
+    });
+
+    if (!error) return { synced: true };
+
+    // Fallback insert with minimal columns if custom activity_logs table only defines action_type + details
+    const { error: minimalError } = await supabase.from('activity_logs').insert({
+      action_type: entry.action_type,
+      details: `${entry.profile_name}${detailsText ? ` — ${detailsText}` : ''}`,
+    });
+    return { synced: !minimalError };
+  } catch {
+    return { synced: false };
   }
 }
 
@@ -1428,9 +1511,13 @@ app.post('/api/scan', async (req, res) => {
       ? `ملاحظة هامة: الباركود (${cleanBarcode}) لمنتج خارج التطبيق ولم يُعثر له على سجل مكونات كامل في قاعدة البيانات المفتوحة. إذا كنت تعرف المنتج التجاري الشهير المرتبط بهذا الباركود بدقة يقينية فاذكره، وإلا فوضح بوضوح أن الباركود خارجي ولم ترد مكوناته تلقائياً واضبط alertLevel على "orange" مع نصيحة المستخدم بتصوير جدول المكونات في الخلف عبر كاميرا OCR للتحقق 100%.`
       : '';
 
-  const promptText = `أنت محلل المكونات والحساسية المعتمد في تطبيق HEALTH MATCH.
-قم بتحليل صورة ملصق المكونات أو صورة الباركود أو رقم الباركود أو قائمة المكونات للمستخدم "${profileName}" (العمر: ${body.profile?.age || 'غير محدد'}، النوع: ${body.profile?.gender || 'غير محدد'}).
+  const promptText = `أنت محلل المكونات والحساسية المعتمد في تطبيق HEALTH MATCH (نظام OCR ثنائي اللغة عربي وإنجليزي).
+قم بقراءة وتحليل صورة قائمة المكونات المكتوبة على العبوة (بالعربية أو الإنجليزية) أو صورة الباركود أو رقم الباركود أو قائمة المكونات للمستخدم "${profileName}" (العمر: ${body.profile?.age || 'غير محدد'}، النوع: ${body.profile?.gender || 'غير محدد'}).
 الحساسيات المختارة في ملف المستخدم: ${userAllergies.length > 0 ? userAllergies.join(', ') : 'غير محددة (وضح مسببات الحساسية الشائعة ومهيجات البشرة)'}.
+
+تعليمات استخراج المكونات (OCR):
+- استخرج جميع المكونات المكتوبة على العبوة بدقة في مصفوفة detectedIngredients سواء كانت مكتوبة بالعربية أو الإنجليزية (مع ترجمة المصطلحات الإنجليزية أو كتابتها بشكل واضح مثل "شرش اللبن (Whey)").
+- في matchedAllergens، اكتب في ingredientSource اسم المكون الفعلي كما ظهر في قائمة المكونات حتى يتم تمييزه باللون الأحمر للمستخدم، واكتب في explanation سبب التحذير بوضوح.
 
 تعريفات مسببات الحساسية:
 - lactose: الحليب، مصل اللبن (Whey)، الكازين، الزبدة، القشدة، اللاكتوز، السمن، الجبن، جوامد الحليب
@@ -1538,6 +1625,14 @@ ${body.ingredientsText ? `نص المكونات:\n${body.ingredientsText}` : ''}
         parsed.externalSource = 'External Barcode Lookup';
       }
       res.json(parsed);
+      void logActivityToSupabase({
+        actionType: body.mode === 'ocr' ? 'ocr_scan' : 'product_scan',
+        profileName,
+        productName: typeof parsed.productName === 'string' ? parsed.productName : undefined,
+        alertLevel: typeof parsed.alertLevel === 'string' ? parsed.alertLevel : undefined,
+        details:
+          typeof parsed.alertHeadline === 'string' ? parsed.alertHeadline : 'فحص منتج',
+      });
       return;
     } catch (err) {
       lastErr = err;
@@ -1783,6 +1878,7 @@ interface StoredRegistration {
   id: string;
   name: string;
   phone?: string;
+  emergencyPhone?: string;
   age: string;
   gender: string;
   relation: string;
@@ -1883,6 +1979,10 @@ app.post('/api/registrations', (req, res) => {
     id,
     name,
     phone: typeof body.phone === 'string' && body.phone.trim() ? body.phone.trim().slice(0, 32) : undefined,
+    emergencyPhone:
+      typeof body.emergencyPhone === 'string' && body.emergencyPhone.trim()
+        ? body.emergencyPhone.trim().slice(0, 32)
+        : undefined,
     age: typeof body.age === 'string' && body.age.trim() ? body.age.trim().slice(0, 12) : '28',
     gender: typeof body.gender === 'string' && body.gender.trim() ? body.gender.trim().slice(0, 30) : 'غير محدد',
     relation: typeof body.relation === 'string' && body.relation.trim() ? body.relation.trim().slice(0, 40) : 'العضو الرئيسي',
@@ -2034,7 +2134,38 @@ app.post('/api/scans/sync', (req, res) => {
 
   const existing = readScanHistoryStore();
   writeScanHistoryStore([record, ...existing.filter((item) => item.id !== id)]);
+  void logActivityToSupabase({
+    actionType: record.mode === 'ocr' ? 'ocr_scan' : 'product_scan',
+    profileName: record.profileName,
+    productName: record.productName,
+    alertLevel: record.alertLevel,
+    details: record.alertHeadline || 'مزامنة سجل فحص',
+    createdAt: record.scannedAt,
+  });
   res.status(201).json({ ok: true, scan: record });
+});
+
+app.post('/api/activity-logs', async (req, res) => {
+  const body = (req.body || {}) as Record<string, unknown>;
+  const actionType =
+    typeof body.actionType === 'string' && body.actionType.trim()
+      ? body.actionType.trim().slice(0, 60)
+      : '';
+  if (!actionType) {
+    res.status(400).json({ error: 'نوع النشاط (actionType) مطلوب.' });
+    return;
+  }
+
+  const outcome = await logActivityToSupabase({
+    actionType,
+    profileName: typeof body.profileName === 'string' ? body.profileName.trim() : undefined,
+    productName: typeof body.productName === 'string' ? body.productName.trim() : undefined,
+    alertLevel: typeof body.alertLevel === 'string' ? body.alertLevel.trim() : undefined,
+    details: typeof body.details === 'string' ? body.details.trim() : undefined,
+    createdAt: typeof body.createdAt === 'string' ? body.createdAt.trim() : undefined,
+  });
+
+  res.status(201).json({ ok: true, supabaseSynced: outcome.synced });
 });
 
 app.get('/api/admin/overview', requireAdmin, (_req, res) => {
@@ -2262,6 +2393,14 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(__dirname, 'dist');
+    app.use((req, res, next) => {
+      if (req.path === '/version.json' || req.path === '/sw.js') {
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+        res.setHeader('Pragma', 'no-cache');
+        res.setHeader('Expires', '0');
+      }
+      next();
+    });
     app.use(express.static(distDir));
     app.get('*', (_req, res) => {
       res.sendFile(path.join(distDir, 'index.html'));

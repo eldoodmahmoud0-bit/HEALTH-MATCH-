@@ -127,12 +127,12 @@ export function ProfileView({
 
   return (
     <div className="space-y-10 pb-16">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-orange-200/70 pb-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-orange-200/70 dark:border-teal-800/60 pb-6">
         <div>
-          <h1 className="font-display text-2xl md:text-3xl font-extrabold text-[#0F4C5C] tracking-tight">
+          <h1 className="font-display text-2xl md:text-3xl font-extrabold text-[#0F4C5C] dark:text-teal-100 tracking-tight">
             ملفات العائلة، نقاط صحتي، وبطاقة الطوارئ
           </h1>
-          <p className="text-sm text-slate-600 mt-1">
+          <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">
             أدر ملفات الحساسية لجميع أفراد الأسرة، استبدل نقاطك بخصومات، واحتفظ ببطاقة الطوارئ الطبية.
           </p>
         </div>
@@ -248,8 +248,8 @@ export function ProfileView({
                   key={prof.id}
                   className={`rounded-2xl border p-4 transition-all duration-200 ${
                     isSelected
-                      ? 'border-[#FF5E1A] bg-gradient-to-l from-[#FFEDD6] via-[#FFF9F0] to-[#E6FBF3] hm-shadow-card-hover'
-                      : 'border-orange-200/70 bg-white hm-shadow-card hover:border-[#FF8A00] hover:-translate-y-0.5'
+                      ? 'border-[#FF5E1A] bg-gradient-to-l from-[#FFEDD6] via-[#FFF9F0] to-[#E6FBF3] dark:from-[#0F3946] dark:via-[#0B262F] dark:to-[#0C352E] hm-shadow-card-hover'
+                      : 'border-orange-200/70 dark:border-teal-800/60 bg-white dark:bg-[#091F26] hm-shadow-card hover:border-[#FF8A00] hover:-translate-y-0.5'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-3">
@@ -393,31 +393,31 @@ export function ProfileView({
 
         {/* Active Member Editor + Emergency Allergy Card */}
         <div className="lg:col-span-7 space-y-6">
-          <div className="rounded-3xl border border-orange-200/80 bg-white p-6 space-y-5 hm-shadow-card">
-            <h2 className="font-display text-lg font-extrabold text-[#0F4C5C]">
+          <div className="rounded-3xl border border-orange-200/80 dark:border-teal-800/60 bg-white dark:bg-[#091F26] p-6 space-y-5 hm-shadow-card">
+            <h2 className="font-display text-lg font-extrabold text-[#0F4C5C] dark:text-teal-100">
               تعديل الملف النشط: {activeProfile.name}
             </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div>
-                <label className="block text-xs font-bold text-[#0F4C5C] mb-1">الاسم</label>
+                <label className="block text-xs font-bold text-[#0F4C5C] dark:text-teal-200 mb-1">الاسم</label>
                 <input
                   type="text"
                   value={activeProfile.name}
                   onChange={(e) => onSaveProfile({ ...activeProfile, name: e.target.value })}
-                  className="w-full rounded-xl border border-orange-200 px-3.5 py-2.5 text-sm min-h-[42px] focus:border-[#FF5E1A] focus:outline-none"
+                  className="w-full rounded-xl border border-orange-200 dark:border-teal-700/70 bg-white dark:bg-[#071920] dark:text-white px-3.5 py-2.5 text-sm min-h-[42px] focus:border-[#FF5E1A] focus:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-[#0F4C5C] mb-1">العمر</label>
+                <label className="block text-xs font-bold text-[#0F4C5C] dark:text-teal-200 mb-1">العمر</label>
                 <input
                   type="number"
                   value={activeProfile.age}
                   onChange={(e) => onSaveProfile({ ...activeProfile, age: e.target.value })}
-                  className="w-full rounded-xl border border-orange-200 px-3.5 py-2.5 text-sm tabular-nums min-h-[42px] focus:border-[#FF5E1A] focus:outline-none"
+                  className="w-full rounded-xl border border-orange-200 dark:border-teal-700/70 bg-white dark:bg-[#071920] dark:text-white px-3.5 py-2.5 text-sm tabular-nums min-h-[42px] focus:border-[#FF5E1A] focus:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-[#0F4C5C] mb-1">النوع</label>
+                <label className="block text-xs font-bold text-[#0F4C5C] dark:text-teal-200 mb-1">النوع</label>
                 <select
                   value={activeProfile.gender}
                   onChange={(e) =>
@@ -426,7 +426,7 @@ export function ProfileView({
                       gender: e.target.value as GenderOption,
                     })
                   }
-                  className="w-full rounded-xl border border-orange-200 px-3.5 py-2.5 text-sm min-h-[42px] focus:border-[#FF5E1A] focus:outline-none"
+                  className="w-full rounded-xl border border-orange-200 dark:border-teal-700/70 bg-white dark:bg-[#071920] dark:text-white px-3.5 py-2.5 text-sm min-h-[42px] focus:border-[#FF5E1A] focus:outline-none"
                 >
                   {GENDERS.map((g) => (
                     <option key={g} value={g}>
@@ -435,10 +435,22 @@ export function ProfileView({
                   ))}
                 </select>
               </div>
+              <div>
+                <label className="block text-xs font-bold text-[#0F4C5C] dark:text-teal-200 mb-1">رقم الطوارئ (SOS)</label>
+                <input
+                  type="tel"
+                  value={activeProfile.emergencyPhone || ''}
+                  onChange={(e) =>
+                    onSaveProfile({ ...activeProfile, emergencyPhone: e.target.value })
+                  }
+                  placeholder="010xxxxxxxx"
+                  className="w-full rounded-xl border border-orange-200 dark:border-teal-700/70 bg-white dark:bg-[#071920] dark:text-white px-3.5 py-2.5 text-sm font-mono tabular-nums min-h-[42px] focus:border-[#FF5E1A] focus:outline-none"
+                />
+              </div>
             </div>
 
             <div>
-              <p className="text-xs font-bold text-[#0F4C5C] mb-2.5">
+              <p className="text-xs font-bold text-[#0F4C5C] dark:text-teal-200 mb-2.5">
                 اختيارات الحساسية المعتمدة للفحص
               </p>
               <div className="flex flex-wrap gap-2">
@@ -469,6 +481,9 @@ export function ProfileView({
           <EmergencyAllergyCard
             profile={activeProfile}
             onScanEmergencyCode={onScanEmergencyCode}
+            onUpdateEmergencyPhone={(phone) =>
+              onSaveProfile({ ...activeProfile, emergencyPhone: phone })
+            }
           />
         </div>
       </section>

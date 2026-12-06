@@ -3,7 +3,9 @@ import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertTriangle,
   Barcode,
+  Camera,
   Flag,
+  HeartPulse,
   Loader2,
   Megaphone,
   Phone,
@@ -43,6 +45,7 @@ import {
   useAdVoicePlayer,
 } from '../utils/adVoicePlayer';
 import { playHapticFeedback } from '../utils/haptics';
+import type { ScanHistoryEntry } from '../utils/offlineSync';
 import { buildNonRepeatingMediaMap } from '../utils/productVisuals';
 import { EmergencyAllergyCard } from './EmergencyAllergyCard';
 import { ProductReviewModal } from './ProductReviewModal';
@@ -53,12 +56,15 @@ import { ReportErrorModal } from './ReportErrorModal';
 interface HomeViewProps {
   activeProfile: FamilyProfile;
   reviews?: CommunityReview[];
+  scanHistory?: ScanHistoryEntry[];
   refreshKey?: number;
   focusAllergySignal?: number;
   onNavigate: (tab: AppTab) => void;
   onAddToCart: (product: Product) => void;
   onQuickScanProduct: (product: Product) => void;
   onScanEmergencyCode?: (barcode: string) => void;
+  onOpenSOS?: () => void;
+  onUpdateEmergencyPhone?: (phone: string) => void;
   onAddReview?: (review: CommunityReview) => void;
 }
 
@@ -99,12 +105,15 @@ const PAGE_SIZE = 24;
 export function HomeView({
   activeProfile,
   reviews = [],
+  scanHistory = [],
   refreshKey = 0,
   focusAllergySignal = 0,
   onNavigate,
   onAddToCart,
   onQuickScanProduct,
   onScanEmergencyCode,
+  onOpenSOS,
+  onUpdateEmergencyPhone,
   onAddReview,
 }: HomeViewProps) {
   const [selectedCategory, setSelectedCategory] = useState<AllergyKey | 'my_allergies' | 'all'>(() =>
@@ -257,20 +266,108 @@ export function HomeView({
 
   const isFocusedAllergyMode = selectedCategory !== 'all';
 
+  const totalScannedCount = scanHistory.length;
+  const hazardsAvoidedCount = useMemo(
+    () =>
+      scanHistory.filter(
+        (entry) =>
+          entry.result.alertLevel === 'red' || entry.result.alertLevel === 'orange'
+      ).length,
+    [scanHistory]
+  );
+  const safeScannedCount = Math.max(0, totalScannedCount - hazardsAvoidedCount);
+
+  const protectionStatsSection = (
+    <section
+      aria-label="إحصائيات الحماية الذكية"
+      className="relative overflow-hidden rounded-3xl border border-teal-200/80 dark:border-[#D4AF37]/30 bg-gradient-to-l from-[#072B35] via-[#0B3C49] to-[#0F4C5C] text-white p-5 md:p-6 hm-shadow-hero"
+    >
+      <div
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_15%_15%,rgba(212,175,55,0.22),transparent_45%),radial-gradient(circle_at_85%_85%,rgba(16,185,129,0.22),transparent_45%)]"
+        aria-hidden="true"
+      />
+      <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+        <div className="space-y-1.5">
+          <div className="inline-flex items-center gap-2 text-xs font-extrabold text-[#F4D06F]">
+            <ShieldCheck className="w-4 h-4 shrink-0" />
+            <span>درع الحماية الذكي · HEALTH MATCH 2.0</span>
+          </div>
+          <h2 className="font-display text-lg md:text-xl font-extrabold text-white">
+            إحصائيات الحماية الشخصية لـ {activeProfile.name}
+          </h2>
+          <p className="text-xs text-teal-100/90">
+            رصد لحظي لكل منتج فحصته وحماية فورية من مسببات الحساسية أونلاين وأوفلاين.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-3 gap-2.5 sm:gap-3.5 shrink-0">
+          <div className="rounded-2xl border border-white/15 bg-white/10 backdrop-blur-xs px-3.5 py-2.5 text-center min-w-[92px]">
+            <p className="text-[11px] font-bold text-teal-100">منتجات مفحوصة</p>
+            <p className="font-display text-2xl font-extrabold text-white tabular-nums mt-0.5">
+              {totalScannedCount}
+            </p>
+          </div>
+          <div className="rounded-2xl border border-rose-300/35 bg-rose-500/20 backdrop-blur-xs px-3.5 py-2.5 text-center min-w-[92px]">
+            <p className="text-[11px] font-bold text-rose-100">مخاطر تم تجنبها</p>
+            <p className="font-display text-2xl font-extrabold text-[#FDE047] tabular-nums mt-0.5">
+              {hazardsAvoidedCount}
+            </p>
+          </div>
+          <div className="rounded-2xl border border-emerald-300/35 bg-emerald-500/20 backdrop-blur-xs px-3.5 py-2.5 text-center min-w-[92px]">
+            <p className="text-[11px] font-bold text-emerald-100">نتائج آمنة</p>
+            <p className="font-display text-2xl font-extrabold text-emerald-300 tabular-nums mt-0.5">
+              {safeScannedCount}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              playHapticFeedback('tap');
+              onNavigate('scanner');
+            }}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-4 py-2.5 text-xs font-extrabold text-white shadow-md hover:-translate-y-0.5 active:scale-[0.97] transition-all min-h-[42px] whitespace-nowrap"
+          >
+            <Camera className="w-4 h-4" />
+            <span>تصوير المكونات</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              playHapticFeedback('alert');
+              if (onOpenSOS) {
+                onOpenSOS();
+              } else {
+                setEmergencyModalOpen(true);
+              }
+            }}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-red-300/60 bg-red-600/90 px-4 py-2.5 text-xs font-extrabold text-white shadow-md hover:bg-red-600 active:scale-[0.97] transition-all min-h-[42px] whitespace-nowrap"
+          >
+            <HeartPulse className="w-4 h-4" />
+            <span>بطاقة الطوارئ SOS</span>
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+
   const profileStripSection = (
     <section
       aria-label="ملف الحساسية النشط"
-      className="rounded-3xl border border-orange-200/80 bg-gradient-to-l from-[#FFEDD6] via-[#FFF9F0] to-[#DFF9EE] p-5 md:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 hm-shadow-card"
+      className="rounded-3xl border border-orange-200/80 dark:border-teal-800/60 bg-gradient-to-l from-[#FFEDD6] via-[#FFF9F0] to-[#DFF9EE] dark:from-[#0B2933] dark:via-[#091F26] dark:to-[#0A2B26] p-5 md:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 hm-shadow-card"
     >
       <div className="space-y-1">
         <div className="flex items-center gap-2 text-xs font-extrabold text-[#FF5E1A]">
           <UserCheck className="w-4 h-4" />
           <span>ملف الحساسية النشط</span>
         </div>
-        <h2 className="font-display text-lg md:text-xl font-extrabold text-[#0F4C5C]">
+        <h2 className="font-display text-lg md:text-xl font-extrabold text-[#0F4C5C] dark:text-teal-100">
           {activeProfile.name} · {activeProfile.age} سنة · {activeProfile.gender}
         </h2>
-        <p className="text-xs sm:text-sm text-slate-700">
+        <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300">
           {activeProfile.allergies.length > 0
             ? `يتم الفحص والتنبيه لـ: ${activeProfile.allergies.map(formatAllergyLabel).join(' · ')}`
             : 'لم يتم تحديد حساسيات — يمكنك التخصيص من صفحة الملف الشخصي.'}
@@ -294,12 +391,16 @@ export function HomeView({
           type="button"
           onClick={() => {
             playHapticFeedback('tap');
-            setEmergencyModalOpen(true);
+            if (onOpenSOS) {
+              onOpenSOS();
+            } else {
+              setEmergencyModalOpen(true);
+            }
           }}
-          className="inline-flex items-center gap-2 rounded-xl border border-rose-300 bg-gradient-to-l from-white to-rose-50 px-4 py-2.5 text-xs sm:text-sm font-bold text-rose-700 shadow-xs hover:-translate-y-0.5 hover:border-rose-400 active:scale-[0.97] transition-all min-h-[44px] whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-2 rounded-xl border border-rose-300 dark:border-rose-500/50 bg-gradient-to-l from-white to-rose-50 dark:from-[#0D252C] dark:to-rose-950/40 px-4 py-2.5 text-xs sm:text-sm font-bold text-rose-700 dark:text-rose-200 shadow-xs hover:-translate-y-0.5 hover:border-rose-400 active:scale-[0.97] transition-all min-h-[44px] whitespace-nowrap shrink-0"
         >
           <Barcode className="w-4 h-4 shrink-0" />
-          <span>كرت الطوارئ بالباركود</span>
+          <span>بطاقة الطوارئ SOS</span>
         </button>
 
         <button
@@ -1102,7 +1203,7 @@ export function HomeView({
                 return (
                   <article
                     key={product.id}
-                    className="group rounded-2xl border border-orange-100/90 bg-white overflow-hidden flex flex-col justify-between hm-shadow-card transition-all duration-300 hover:-translate-y-1.5 hover:border-orange-300 hover:hm-shadow-card-hover"
+                    className="group rounded-2xl border border-orange-100/90 dark:border-teal-800/60 bg-white dark:bg-[#091F26] overflow-hidden flex flex-col justify-between hm-shadow-card transition-all duration-300 hover:-translate-y-1.5 hover:border-orange-300 dark:hover:border-amber-400/50 hover:hm-shadow-card-hover"
                   >
                     <div>
                       <ProductStudioImage
@@ -1117,11 +1218,11 @@ export function HomeView({
                       />
 
                       <div className="p-5 space-y-2.5">
-                        <div className="text-xs text-slate-500">
+                        <div className="text-xs text-slate-500 dark:text-slate-400">
                           {product.brandName}
                           {product.isEgyptian ? ' · صنع في مصر' : ''} · {product.unit}
                         </div>
-                        <h4 className="font-display text-lg font-extrabold text-[#0F4C5C] leading-snug">
+                        <h4 className="font-display text-lg font-extrabold text-[#0F4C5C] dark:text-teal-100 leading-snug">
                           {product.name}
                         </h4>
 
@@ -1186,8 +1287,8 @@ export function HomeView({
                       </div>
                     </div>
 
-                    <div className="px-5 pb-5 pt-3 flex items-center justify-between gap-3 border-t border-orange-100/80 bg-gradient-to-l from-[#FFF8EE] via-[#FFFDF9] to-[#F3FCF9]">
-                      <span className="font-display text-base font-extrabold text-[#0F4C5C] tabular-nums">
+                    <div className="px-5 pb-5 pt-3 flex items-center justify-between gap-3 border-t border-orange-100/80 dark:border-teal-800/60 bg-gradient-to-l from-[#FFF8EE] via-[#FFFDF9] to-[#F3FCF9] dark:from-[#0C262F] dark:via-[#091F26] dark:to-[#0A2624]">
+                      <span className="font-display text-base font-extrabold text-[#0F4C5C] dark:text-amber-300 tabular-nums">
                         {product.priceEgp} ج.م
                       </span>
 
@@ -1198,7 +1299,7 @@ export function HomeView({
                             playHapticFeedback('tap');
                             onQuickScanProduct(product);
                           }}
-                          className="rounded-xl border border-teal-200 bg-white px-3 py-2 text-xs font-bold text-[#0F4C5C] hover:border-teal-400 hover:bg-[#F0FDFA] active:scale-[0.97] transition-all min-h-[40px]"
+                          className="rounded-xl border border-teal-200 dark:border-teal-700/70 bg-white dark:bg-[#0D2A33] px-3 py-2 text-xs font-bold text-[#0F4C5C] dark:text-teal-100 hover:border-teal-400 hover:bg-[#F0FDFA] dark:hover:bg-[#113540] active:scale-[0.97] transition-all min-h-[40px]"
                         >
                           فحص المكونات
                         </button>
@@ -1244,13 +1345,14 @@ export function HomeView({
     <div className="space-y-10 pb-16">
       {isFocusedAllergyMode ? (
         <>
+          {protectionStatsSection}
           {profileStripSection}
           {catalogSection}
           {allergyCategoriesSection}
           {promotionalSection}
           {partnerAdsSection}
           <section aria-label="دليل الشركات المعتمدة" className="space-y-4">
-            <h3 className="font-display text-xl font-extrabold text-[#0F4C5C]">
+            <h3 className="font-display text-xl font-extrabold text-[#0F4C5C] dark:text-teal-100">
               دليل الشركات المصرية والعالمية المعتمدة
             </h3>
             {brandsDirectoryBlock}
@@ -1258,6 +1360,7 @@ export function HomeView({
         </>
       ) : (
         <>
+          {protectionStatsSection}
           {promotionalSection}
           {profileStripSection}
           {partnerAdsSection}
@@ -1365,6 +1468,7 @@ export function HomeView({
                       }
                     : undefined
                 }
+                onUpdateEmergencyPhone={onUpdateEmergencyPhone}
               />
             </motion.div>
           </motion.div>

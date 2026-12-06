@@ -16,22 +16,22 @@ export function MaintenanceView({
   return (
     <div
       dir="rtl"
-      className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-b from-[#FFF8EE] via-[#FFFCF7] to-[#F0FDFA] px-4 py-10 text-[#17252A]"
+      className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-b from-[#FFF8EE] via-[#FFFCF7] to-[#F0FDFA] dark:from-[#06181F] dark:via-[#06151B] dark:to-[#07211E] px-4 py-10 text-[#17252A] dark:text-slate-100"
     >
-      <div className="w-full max-w-lg rounded-3xl border border-red-200/80 bg-white p-6 sm:p-8 shadow-[0_24px_60px_-20px_rgba(15,76,92,0.2)] text-center space-y-6">
+      <div className="w-full max-w-lg rounded-3xl border border-red-200/80 dark:border-red-500/40 bg-white dark:bg-[#091F26] p-6 sm:p-8 shadow-[0_24px_60px_-20px_rgba(15,76,92,0.2)] text-center space-y-6">
         <div className="flex flex-col items-center gap-3">
           <HealthMatchLogo className="w-16 h-16" />
-          <div className="inline-flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-1.5 text-xs font-extrabold text-red-700">
+          <div className="inline-flex items-center gap-2 rounded-xl border border-red-200 dark:border-red-500/40 bg-red-50 dark:bg-red-950/40 px-3.5 py-1.5 text-xs font-extrabold text-red-700 dark:text-red-200">
             <Wrench className="w-4 h-4 shrink-0" />
             <span>التطبيق متوقف مؤقتاً للصيانة والتحديث</span>
           </div>
         </div>
 
         <div className="space-y-2">
-          <h1 className="font-display text-2xl font-extrabold text-[#0F4C5C]">
+          <h1 className="font-display text-2xl font-extrabold text-[#0F4C5C] dark:text-teal-100">
             HEALTH MATCH قيد التحديث
           </h1>
-          <p className="text-sm sm:text-base text-slate-700 leading-relaxed bg-[#FFF9F2] border border-orange-100 rounded-2xl p-4">
+          <p className="text-sm sm:text-base text-slate-700 dark:text-slate-200 leading-relaxed bg-[#FFF9F2] dark:bg-[#0C2933] border border-orange-100 dark:border-teal-700/60 rounded-2xl p-4">
             {message}
           </p>
         </div>
@@ -55,7 +55,7 @@ export function MaintenanceView({
               playHapticFeedback('tap');
               onOpenAdmin();
             }}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs font-bold text-[#0F4C5C] hover:border-[#0F4C5C] min-h-[44px]"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-teal-700/70 bg-white dark:bg-[#0D2B35] px-4 py-3 text-xs font-bold text-[#0F4C5C] dark:text-teal-100 hover:border-[#0F4C5C] min-h-[44px]"
           >
             <Lock className="w-3.5 h-3.5" />
             <span>دخول إدارة المالك</span>
