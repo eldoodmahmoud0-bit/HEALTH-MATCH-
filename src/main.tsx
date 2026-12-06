@@ -13,8 +13,20 @@ if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
 
   const registerOfflineServiceWorker = () => {
     navigator.serviceWorker
-      .register('/sw.js', { scope: '/' })
+      .register('/sw.js', { scope: '/', updateViaCache: 'none' })
       .then((registration) => {
+        void registration.update().catch(() => {});
+
+        const checkSwUpdateOnResume = () => {
+          if (document.visibilityState === 'visible') {
+            void registration.update().catch(() => {});
+          }
+        };
+        document.addEventListener('visibilitychange', checkSwUpdateOnResume);
+        window.addEventListener('focus', () => {
+          void registration.update().catch(() => {});
+        });
+
         if (registration.waiting) {
           notifyUpdateAvailable(registration.waiting);
         }

@@ -217,7 +217,13 @@ export function AdminDashboardView({
   const fetchMaintenanceSettings = useCallback(async () => {
     setLoadingMaintenance(true);
     try {
-      const res = await fetch('/api/app-settings');
+      const res = await fetch(`/api/app-settings?_t=${Date.now()}`, {
+        cache: 'no-store',
+        headers: {
+          'Cache-Control': 'no-cache, no-store, must-revalidate',
+          Pragma: 'no-cache',
+        },
+      });
       if (!res.ok) return;
       const data = (await res.json()) as AppMaintenanceSettings;
       setIsMaintenance(Boolean(data.is_maintenance));

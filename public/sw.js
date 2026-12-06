@@ -1,12 +1,12 @@
 // HEALTH MATCH Offline-First Service Worker
-// Caches core HTML, CSS, JS, images, logos, and read-only API data.
-// Strategy: Network First with Cache Fallback so online users always get fresh
-// data and offline users open the app & local product database with zero errors.
+// Caches core HTML, CSS, JS, images, logos, and read-only catalog/offer data.
+// Strictly bypasses supabase.co and app_settings (network-only) so maintenance mode
+// and live system status always reflect immediately on mobile devices.
 
-const CACHE_VERSION = 'v2';
-const SHELL_CACHE = `health-match-shell-${CACHE_VERSION}`;
-const RUNTIME_CACHE = `health-match-runtime-${CACHE_VERSION}`;
-const DATA_CACHE = `health-match-data-${CACHE_VERSION}`;
+const CACHE_NAME = 'health-match-v3';
+const SHELL_CACHE = `${CACHE_NAME}-shell`;
+const RUNTIME_CACHE = `${CACHE_NAME}-runtime`;
+const DATA_CACHE = `${CACHE_NAME}-data`;
 const ACTIVE_CACHES = new Set([SHELL_CACHE, RUNTIME_CACHE, DATA_CACHE]);
 
 // Replaced at build time by vite-plugin-pwa injectManifest; empty array in dev mode
@@ -39,6 +39,7 @@ function collectPrecacheUrls() {
 }
 
 self.addEventListener('install', (event) => {
+  self.skipWaiting();
   event.waitUntil(
     (async () => {
       const cache = await caches.open(SHELL_CACHE);
@@ -77,7 +78,23 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+function isLiveNetworkOnlyUrl(url) {
+  const href = url.href.toLowerCase();
+  const host = url.hostname.toLowerCase();
+  const pathname = url.pathname.toLowerCase();
+  return (
+    host === 'supabase.co' ||
+    host.endsWith('.supabase.co') ||
+    href.includes('supabase.co') ||
+    href.includes('app_settings') ||
+    pathname.includes('app-settings') ||
+    pathname === '/api/notifications/stream' ||
+    pathname === '/version.json'
+  );
+}
+
 function isCacheableStaticOrAppAsset(url) {
+  if (isLiveNetworkOnlyUrl(url)) return false;
   if (url.origin !== self.location.origin) {
     return (
       url.hostname === 'fonts.googleapis.com' ||
@@ -91,6 +108,7 @@ function isCacheableStaticOrAppAsset(url) {
 }
 
 function isReadOnlyCacheableApi(url) {
+  if (isLiveNetworkOnlyUrl(url)) return false;
   if (url.origin !== self.location.origin) return false;
   return (
     url.pathname === '/api/promotions' ||
@@ -150,7 +168,6 @@ async function networkFirstWithCacheFallback(request, cacheName, isNavigation) {
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-  if (request.method !== 'GET') return;
 
   let url;
   try {
@@ -159,9 +176,13 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Strictly network-only: never cache or intercept supabase.co or app_settings requests
+  if (isLiveNetworkOnlyUrl(url)) {
+    return;
+  }
+
+  if (request.method !== 'GET') return;
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
-  if (url.pathname === '/api/notifications/stream') return;
-  if (url.pathname === '/version.json') return;
 
   const isNavigation =
     request.mode === 'navigate' ||

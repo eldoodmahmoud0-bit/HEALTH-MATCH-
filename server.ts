@@ -2099,6 +2099,10 @@ app.delete('/api/admin/registrations/:id', requireAdmin, (req, res) => {
 });
 
 app.get('/api/app-settings', async (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+
   const supabase = getServerSupabaseClient();
   const localFallback = readLocalAppSettings();
 

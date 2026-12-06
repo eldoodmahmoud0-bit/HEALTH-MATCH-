@@ -183,7 +183,13 @@ export default function App() {
 
   const refreshAppSettings = useCallback(async () => {
     try {
-      const res = await fetch('/api/app-settings');
+      const res = await fetch(`/api/app-settings?_t=${Date.now()}`, {
+        cache: 'no-store',
+        headers: {
+          'Cache-Control': 'no-cache, no-store, must-revalidate',
+          Pragma: 'no-cache',
+        },
+      });
       if (!res.ok) return;
       const data = (await res.json()) as AppMaintenanceSettings;
       setAppSettings({
@@ -338,6 +344,36 @@ export default function App() {
         });
     };
 
+    let lastForegroundCheckAt = Date.now();
+    const checkMaintenanceOnForeground = () => {
+      if (document.visibilityState && document.visibilityState !== 'visible') {
+        return;
+      }
+      const now = Date.now();
+      if (now - lastForegroundCheckAt < 1200) return;
+      lastForegroundCheckAt = now;
+      void refreshAppSettings();
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        checkMaintenanceOnForeground();
+      }
+    };
+
+    const handleWindowFocus = () => {
+      checkMaintenanceOnForeground();
+    };
+
+    const handlePageShow = () => {
+      checkMaintenanceOnForeground();
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    document.addEventListener('resume', handleWindowFocus);
+    window.addEventListener('focus', handleWindowFocus);
+    window.addEventListener('pageshow', handlePageShow);
+
     window.addEventListener('online', handleOnlineReconnect);
     if (navigator.onLine) {
       void runAutoSync(false);
@@ -347,6 +383,10 @@ export default function App() {
       active = false;
       eventSource.close();
       unsubscribeRealtime();
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      document.removeEventListener('resume', handleWindowFocus);
+      window.removeEventListener('focus', handleWindowFocus);
+      window.removeEventListener('pageshow', handlePageShow);
       window.removeEventListener('online', handleOnlineReconnect);
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.removeEventListener('message', onSwMessage);
