@@ -2,8 +2,8 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-display: "Cairo", system-ui, sans-serif;
-  --font-sans: "IBM Plex Sans Arabic", system-ui, sans-serif;
+  --font-display: "Cairo", "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-sans: "IBM Plex Sans Arabic", "Plus Jakarta Sans", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
   --color-royal-orange: #ff5e1a;
   --color-royal-orange-hover: #e64d0d;
@@ -26,6 +26,11 @@
     color: #17252a;
     -webkit-font-smoothing: antialiased;
     scroll-behavior: smooth;
+  }
+
+  html[dir="ltr"] {
+    --font-display: "Plus Jakarta Sans", "Cairo", system-ui, sans-serif;
+    --font-sans: "Plus Jakarta Sans", "IBM Plex Sans Arabic", system-ui, sans-serif;
   }
 
   html.dark {

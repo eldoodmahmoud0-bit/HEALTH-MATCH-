@@ -7,6 +7,32 @@ export type AllergyKey =
   | 'eggs'
   | 'skin_allergies';
 
+export type AllergySubClassification =
+  | 'direct_allergen'
+  | 'hidden_derivative'
+  | 'trace_contamination'
+  | 'cross_reactivity';
+
+export interface CrossReactivityRule {
+  id: string;
+  primaryAllergy: AllergyKey;
+  triggerGroupLabel: string;
+  keywords: string[];
+  riskLevel: 'moderate' | 'low';
+  explanation: string;
+  safeAlternativeTip: string;
+}
+
+export interface ShoppingAllergenMatch {
+  allergen: string;
+  subClassification?: AllergySubClassification;
+  subClassificationLabel?: string;
+  sourceKeyword?: string;
+  crossReactiveWith?: AllergyKey;
+  explanation: string;
+  safeAlternativeTip?: string;
+}
+
 export type GenderOption = 'أنثى' | 'ذكر' | 'أفضل عدم التحديد';
 
 export interface FamilyProfile {
@@ -31,6 +57,7 @@ export interface AllergyCategory {
   image?: string;
   avoidKeywords: string[];
   accentTint: string;
+  crossReactivityNotes?: string[];
 }
 
 export interface PartnerAd {
@@ -183,6 +210,7 @@ export interface BranchSeed {
   deliveryEta: string;
   services: string[];
   heroImage?: string;
+  images?: string[];
   gallery?: BranchGalleryPhoto[];
 }
 
@@ -203,10 +231,7 @@ export interface ShoppingListItem {
   sourceRecipeTitle?: string;
   purchased: boolean;
   alertLevel: 'safe' | 'red' | 'orange';
-  matchedAllergens: Array<{
-    allergen: string;
-    explanation: string;
-  }>;
+  matchedAllergens: ShoppingAllergenMatch[];
   createdAt: string;
 }
 
@@ -232,6 +257,8 @@ export interface ScanResult {
     allergen: string;
     ingredientSource: string;
     severity: 'red' | 'orange';
+    subClassification?: AllergySubClassification;
+    crossReactiveWith?: AllergyKey;
     explanation: string;
   }>;
   benefits: string[];
@@ -283,6 +310,7 @@ export type AppTab =
   | 'branches'
   | 'wellness'
   | 'profile'
+  | 'settings'
   | 'admin'
   | 'delivery';
 
@@ -335,6 +363,7 @@ export interface AppMaintenanceSettings {
   id: number;
   is_maintenance: boolean;
   maintenance_message: string;
+  default_language?: string;
   storageSource?: 'supabase' | 'local';
   supabaseConfigured?: boolean;
   updatedAt?: string;

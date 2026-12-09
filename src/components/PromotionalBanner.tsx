@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowLeft,
+  ArrowRight,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -11,6 +12,7 @@ import {
   Square,
   Volume2,
 } from 'lucide-react';
+import { useI18n } from '../i18n/I18nContext';
 import { HERO_BANNERS } from '../data/catalog';
 import type {
   AppTab,
@@ -69,6 +71,8 @@ export function PromotionalBanner({
   onSelectBrand,
   onNavigate,
 }: PromotionalBannerProps) {
+  const { t, isRtl } = useI18n();
+  const isAr = isRtl && t.common.close === 'إغلاق';
   const [slides, setSlides] = useState<SeasonalBannerSlide[]>(fallbackSlides);
   const [loading, setLoading] = useState(true);
   const [activeIdx, setActiveIdx] = useState(0);
@@ -282,7 +286,7 @@ export function PromotionalBanner({
                     <span className="text-white/50" aria-hidden="true">
                       ·
                     </span>
-                    <span className="text-teal-200 font-normal">جاري تحديث العروض...</span>
+                    <span className="text-teal-200 font-normal">{t.common.loading}</span>
                   </>
                 )}
               </div>
@@ -298,7 +302,11 @@ export function PromotionalBanner({
               {isSafeForProfile && (
                 <div className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-300 pt-1">
                   <ShieldCheck className="w-4 h-4 shrink-0" />
-                  <span>خيارات هذا العرض آمنة لملف حساسية {activeProfile.name}</span>
+                  <span>
+                    {isAr
+                      ? `خيارات هذا العرض آمنة لملف حساسية ${activeProfile.name}`
+                      : `${t.common.safe} — ${activeProfile.name}`}
+                  </span>
                 </div>
               )}
             </motion.div>
@@ -317,14 +325,14 @@ export function PromotionalBanner({
                     }}
                     className="rounded-lg bg-amber-400 px-2.5 py-1 text-[11px] font-bold text-[#093642] hover:bg-amber-300"
                   >
-                    تشغيل بصوت الجهاز
+                    {isAr ? 'تشغيل بصوت الجهاز' : 'Play with Device Voice'}
                   </button>
                   <button
                     type="button"
                     onClick={clearAdVoiceError}
                     className="text-white/75 hover:text-white underline text-[11px]"
                   >
-                    إغلاق
+                    {t.common.close}
                   </button>
                 </div>
               </div>
@@ -338,7 +346,7 @@ export function PromotionalBanner({
                   className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-[#FF5E1A] via-[#FF7715] to-[#FF9800] px-6 py-3.5 text-sm font-bold text-white shadow-[0_12px_26px_-8px_rgba(255,94,26,0.55)] hover:-translate-y-0.5 hover:shadow-[0_16px_32px_-8px_rgba(255,94,26,0.65)] active:scale-[0.97] transition-all whitespace-nowrap shrink-0 min-h-[44px]"
                 >
                   <span>{currentSlide.ctaLabel}</span>
-                  <ArrowLeft className="w-4 h-4" />
+                  {isRtl ? <ArrowLeft className="w-4 h-4" /> : <ArrowRight className="w-4 h-4" />}
                 </button>
 
                 <button
@@ -353,18 +361,18 @@ export function PromotionalBanner({
                   {isHeroLoading ? (
                     <>
                       <Loader2 className="w-4 h-4 animate-spin text-amber-300" />
-                      <span>جاري تحضير الصوت...</span>
+                      <span>{t.common.loading}</span>
                     </>
                   ) : isHeroPlaying ? (
                     <>
                       <LiveEqualizerBars />
-                      <span>إيقاف صوت الإعلان</span>
+                      <span>{isAr ? 'إيقاف صوت الإعلان' : 'Stop Ad Audio'}</span>
                       <Square className="w-3.5 h-3.5 fill-current" />
                     </>
                   ) : (
                     <>
                       <Volume2 className="w-4 h-4 text-amber-300" />
-                      <span>اسمع الإعلان بالصوت</span>
+                      <span>{isAr ? 'اسمع الإعلان بالصوت' : 'Listen to Ad'}</span>
                     </>
                   )}
                 </button>
@@ -377,12 +385,12 @@ export function PromotionalBanner({
                   {copiedId === currentSlide.id ? (
                     <>
                       <Check className="w-4 h-4 text-emerald-300" />
-                      <span>تم نسخ {currentSlide.promoCode}</span>
+                      <span>{t.common.copied} {currentSlide.promoCode}</span>
                     </>
                   ) : (
                     <>
                       <Copy className="w-3.5 h-3.5 text-amber-300" />
-                      <span>كود الخصم: {currentSlide.promoCode}</span>
+                      <span>{isAr ? `كود الخصم: ${currentSlide.promoCode}` : `Code: ${currentSlide.promoCode}`}</span>
                     </>
                   )}
                 </button>
@@ -411,7 +419,15 @@ export function PromotionalBanner({
                   }`}
                 >
                   <Volume2 className="w-3.5 h-3.5" />
-                  <span>{autoVoiceOnSlide ? 'صوت الشرائح: مفعل' : 'صوت تلقائي'}</span>
+                  <span>
+                    {autoVoiceOnSlide
+                      ? isAr
+                        ? 'صوت الشرائح: مفعل'
+                        : 'Auto Voice: ON'
+                      : isAr
+                        ? 'صوت تلقائي'
+                        : 'Auto Voice'}
+                  </span>
                 </button>
 
                 <button
@@ -420,10 +436,10 @@ export function PromotionalBanner({
                     playHapticFeedback('tap');
                     setActiveIdx((prev) => (prev - 1 + slides.length) % slides.length);
                   }}
-                  aria-label="الإعلان السابق"
+                  aria-label={t.common.back}
                   className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/20 text-white backdrop-blur-md hover:bg-white/30 active:scale-[0.95] transition-all"
                 >
-                  <ChevronRight className="w-5 h-5" />
+                  {isRtl ? <ChevronRight className="w-5 h-5" /> : <ChevronLeft className="w-5 h-5" />}
                 </button>
                 <button
                   type="button"
@@ -431,10 +447,10 @@ export function PromotionalBanner({
                     playHapticFeedback('tap');
                     setActiveIdx((prev) => (prev + 1) % slides.length);
                   }}
-                  aria-label="الإعلان التالي"
+                  aria-label={t.common.next}
                   className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/20 text-white backdrop-blur-md hover:bg-white/30 active:scale-[0.95] transition-all"
                 >
-                  <ChevronLeft className="w-5 h-5" />
+                  {isRtl ? <ChevronLeft className="w-5 h-5" /> : <ChevronRight className="w-5 h-5" />}
                 </button>
               </div>
             </div>

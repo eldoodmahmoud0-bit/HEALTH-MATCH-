@@ -3,7 +3,7 @@
 // Strictly bypasses supabase.co and app_settings (network-only) so maintenance mode
 // and live system status always reflect immediately on mobile devices.
 
-const CACHE_NAME = 'health-match-v5';
+const CACHE_NAME = 'health-match-v7';
 const SHELL_CACHE = `${CACHE_NAME}-shell`;
 const RUNTIME_CACHE = `${CACHE_NAME}-runtime`;
 const DATA_CACHE = `${CACHE_NAME}-data`;
@@ -22,6 +22,16 @@ const CORE_SHELL_ASSETS = [
   '/pwa-maskable-512x512.png',
   '/apple-touch-icon.png',
   '/assets/aistudio/Gemini_Generated_Image_7rsi6t7rsi6t7rsi_fd7caffa.jpg',
+  '/assets/branches/storefront.jpg',
+  '/assets/branches/organic-aisle.jpg',
+  '/assets/branches/gf-bakery.jpg',
+  '/assets/branches/skincare-counter.jpg',
+  '/assets/branches/coastal-boutique.jpg',
+  '/assets/branches/express-pickup.jpg',
+  '/assets/branches/gf-shelves.jpg',
+  '/assets/branches/derma-care.jpg',
+  '/assets/branches/oat-beverages.jpg',
+  '/assets/branches/safe-pantry.jpg',
 ];
 
 function collectPrecacheUrls() {
@@ -83,11 +93,36 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+function isViteDevRequest(url) {
+  const pathname = url.pathname.toLowerCase();
+  if (
+    pathname.startsWith('/@vite') ||
+    pathname.startsWith('/@react-refresh') ||
+    pathname.startsWith('/@fs/') ||
+    pathname.startsWith('/@id/') ||
+    pathname.startsWith('/node_modules/')
+  ) {
+    return true;
+  }
+  if (
+    pathname.startsWith('/src/') &&
+    !pathname.startsWith('/src/assets/')
+  ) {
+    return true;
+  }
+  const params = url.searchParams;
+  if (params.has('t') || params.has('import') || params.has('direct') || params.has('html-proxy')) {
+    return true;
+  }
+  return false;
+}
+
 function isLiveNetworkOnlyUrl(url) {
   const href = url.href.toLowerCase();
   const host = url.hostname.toLowerCase();
   const pathname = url.pathname.toLowerCase();
   return (
+    isViteDevRequest(url) ||
     host === 'supabase.co' ||
     host.endsWith('.supabase.co') ||
     href.includes('supabase.co') ||

@@ -7,12 +7,14 @@ import {
   Bot,
   Check,
   Copy,
+  Globe,
   HeartPulse,
   Home,
   Lock,
   MapPin,
   Moon,
   ScanLine,
+  Settings,
   Sun,
   Truck,
   User,
@@ -33,9 +35,12 @@ import { OnboardingView } from './components/OnboardingView';
 import { ProfileView } from './components/ProfileView';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButton';
 import { ScannerView } from './components/ScannerView';
+import { SettingsView } from './components/SettingsView';
 import { WellnessHubView } from './components/WellnessHubView';
 import { useAppUpdate } from './hooks/useAppUpdate';
 import { BRANCH_SEEDS, INITIAL_REVIEWS } from './data/catalog';
+import { useI18n } from './i18n/I18nContext';
+import { WORLD_LANGUAGES } from './i18n/languages';
 import type {
   AppMaintenanceSettings,
   AppTab,
@@ -110,7 +115,14 @@ function readStorage<T>(key: string, fallback: T): T {
   try {
     const raw = window.localStorage.getItem(key);
     if (!raw) return fallback;
-    return JSON.parse(raw) as T;
+    const parsed = JSON.parse(raw) as unknown;
+    if (Array.isArray(fallback) && !Array.isArray(parsed)) {
+      return fallback;
+    }
+    if (parsed === null || parsed === undefined) {
+      return fallback;
+    }
+    return parsed as T;
   } catch {
     return fallback;
   }
@@ -128,6 +140,10 @@ function isOwnerDirectUrl(): boolean {
 }
 
 export default function App() {
+  const { lang, languageMeta, dir, t, setLanguage, syncAppDefaultLanguage } = useI18n();
+  const isAr = lang === 'ar';
+  const [langMenuOpen, setLangMenuOpen] = useState(false);
+
   const [activeTab, setActiveTab] = useState<AppTab>(() =>
     isOwnerDirectUrl() ? 'admin' : 'home'
   );
@@ -136,19 +152,36 @@ export default function App() {
   );
   const [quotaExceeded, setQuotaExceeded] = useState(false);
 
-  const [profiles, setProfiles] = useState<FamilyProfile[]>(() =>
-    readStorage(STORAGE_KEYS.profiles, DEFAULT_PROFILES)
-  );
-  const [activeProfileId, setActiveProfileId] = useState<string>(() =>
-    readStorage(STORAGE_KEYS.activeProfileId, DEFAULT_PROFILES[0].id)
-  );
-  const [onboardingComplete, setOnboardingComplete] = useState<boolean>(() =>
-    readStorage(STORAGE_KEYS.onboardingDone, false)
-  );
+  const [profiles, setProfiles] = useState<FamilyProfile[]>(() => {
+    const stored = readStorage(STORAGE_KEYS.profiles, DEFAULT_PROFILES);
+    const cleaned = (Array.isArray(stored) ? stored : DEFAULT_PROFILES)
+      .filter((p) => p && typeof p === 'object' && typeof p.id === 'string' && p.id !== 'prof-guest')
+      .map((p) => ({
+        ...p,
+        name: typeof p.name === 'string' && p.name.trim() ? p.name : 'عضو HEALTH MATCH',
+        age: typeof p.age === 'string' || typeof p.age === 'number' ? String(p.age) : '28',
+        gender: p.gender || 'أفضل عدم التحديد',
+        relation: typeof p.relation === 'string' ? p.relation : 'العضو الرئيسي',
+        allergies: Array.isArray(p.allergies) ? p.allergies : [],
+      }));
+    return cleaned.length > 0 ? cleaned : DEFAULT_PROFILES;
+  });
+  const [activeProfileId, setActiveProfileId] = useState<string>(() => {
+    const storedId = readStorage(STORAGE_KEYS.activeProfileId, DEFAULT_PROFILES[0].id);
+    return typeof storedId === 'string' && storedId !== 'prof-guest'
+      ? storedId
+      : DEFAULT_PROFILES[0].id;
+  });
+  const [onboardingComplete, setOnboardingComplete] = useState<boolean>(() => {
+    const storedId = readStorage(STORAGE_KEYS.activeProfileId, DEFAULT_PROFILES[0].id);
+    if (storedId === 'prof-guest') return false;
+    return Boolean(readStorage(STORAGE_KEYS.onboardingDone, false));
+  });
 
-  const [healthPoints, setHealthPoints] = useState<number>(() =>
-    readStorage(STORAGE_KEYS.points, 0)
-  );
+  const [healthPoints, setHealthPoints] = useState<number>(() => {
+    const val = Number(readStorage(STORAGE_KEYS.points, 0));
+    return Number.isFinite(val) && val >= 0 ? val : 0;
+  });
   const [pointsHistory, setPointsHistory] = useState<
     Array<{ id: string; label: string; delta: number }>
   >(() => readStorage(STORAGE_KEYS.pointsHistory, []));
@@ -232,14 +265,18 @@ export default function App() {
           typeof data.maintenance_message === 'string' && data.maintenance_message.trim()
             ? data.maintenance_message
             : 'جاري تحديث التطبيق الآن، سوف يتم بعت اشعار بعد الانتهاء من التحديث',
+        default_language: data.default_language,
         storageSource: data.storageSource,
         supabaseConfigured: data.supabaseConfigured,
         updatedAt: data.updatedAt,
       });
+      if (data.default_language) {
+        syncAppDefaultLanguage(data.default_language);
+      }
     } catch {
       // Keep current state when offline
     }
-  }, []);
+  }, [syncAppDefaultLanguage]);
 
   const showToast = useCallback((msg: string) => {
     setToastMsg(msg);
@@ -309,10 +346,14 @@ export default function App() {
             typeof incoming.maintenance_message === 'string' && incoming.maintenance_message.trim()
               ? incoming.maintenance_message
               : prev.maintenance_message,
+          default_language: incoming.default_language || prev.default_language,
           storageSource: incoming.storageSource,
           supabaseConfigured: incoming.supabaseConfigured,
           updatedAt: incoming.updatedAt,
         }));
+        if (incoming.default_language) {
+          syncAppDefaultLanguage(incoming.default_language);
+        }
       } catch {
         // Ignore malformed SSE frame
       }
@@ -425,7 +466,7 @@ export default function App() {
         navigator.serviceWorker.removeEventListener('message', onSwMessage);
       }
     };
-  }, [showToast, refreshAppSettings]);
+  }, [showToast, refreshAppSettings, syncAppDefaultLanguage]);
 
   const handleEnablePush = useCallback(async () => {
     const res = await subscribeToOfferPushNotifications();
@@ -1082,6 +1123,31 @@ export default function App() {
     showToast('تم مسح جميع بياناتك من الجهاز بنجاح');
   }, [showToast]);
 
+  const handleOpenSOSModal = useCallback(() => {
+    playHapticFeedback('alert');
+    setSosModalOpen(true);
+    logActivityEvent({
+      actionType: 'sos_card_opened',
+      profileId: activeProfile.id,
+      profileName: activeProfile.name,
+      details: `فتح بطاقة الطوارئ الطبية لـ ${activeProfile.name}`,
+    });
+  }, [activeProfile.id, activeProfile.name]);
+
+  const handleToggleTheme = useCallback(() => {
+    playHapticFeedback('tap');
+    setTheme((prev) => {
+      const next = prev === 'dark' ? 'light' : 'dark';
+      logActivityEvent({
+        actionType: 'theme_changed',
+        profileId: activeProfile.id,
+        profileName: activeProfile.name,
+        details: next === 'dark' ? 'تفعيل الوضع الليلي' : 'تفعيل الوضع النهاري',
+      });
+      return next;
+    });
+  }, [activeProfile.id, activeProfile.name]);
+
   if (!onboardingComplete && activeTab === 'admin') {
     return (
       <div className="min-h-screen text-[#17252A] flex flex-col bg-gradient-to-b from-[#FFF8EE] via-[#FFFCF7] to-[#F3FCF9]">
@@ -1094,7 +1160,7 @@ export default function App() {
                   HEALTH MATCH
                 </span>
                 <span className="text-[11px] font-bold text-[#FF5E1A] block mt-0.5">
-                  بوابة إدارة المالك المستقلة
+                  {t.admin.portalTitle}
                 </span>
               </div>
             </div>
@@ -1107,7 +1173,7 @@ export default function App() {
               }}
               className="rounded-xl border border-orange-200 bg-white px-3.5 py-2 text-xs font-bold text-[#0F4C5C] hover:border-[#FF5E1A] hover:text-[#FF5E1A] transition-colors min-h-[40px] shrink-0"
             >
-              العودة لتسجيل العملاء
+              {t.admin.backToAppBtn}
             </button>
           </div>
         </header>
@@ -1130,6 +1196,20 @@ export default function App() {
             onAppSettingsUpdated={(updated) => setAppSettings(updated)}
           />
         </main>
+        <footer className="border-t border-emerald-200/70 bg-gradient-to-l from-[#ECFDF5] via-[#FFFCF7] to-[#FFF4E6] px-4 py-3 text-center">
+          <div className="mx-auto max-w-7xl flex flex-wrap items-center justify-center gap-2.5 text-xs font-extrabold text-[#0F4C5C]">
+            <img
+              src="/assets/aistudio/Gemini_Generated_Image_2b78k22b78k22b78_45e9fc4d.jpeg"
+              alt={isAr ? 'فلسطين قضيتنا — مصر وفلسطين يد واحدة' : 'Palestine is Our Cause'}
+              className="h-8 w-14 rounded-lg border border-slate-200 object-cover object-center shrink-0"
+            />
+            <span>
+              {isAr
+                ? 'هذا التطبيق يدعم القضية الفلسطينية وأهل غزة'
+                : 'This application supports the Palestinian cause and the people of Gaza'}
+            </span>
+          </div>
+        </footer>
         <OfflineIndicator />
         <AppUpdateModal updateState={appUpdate} />
       </div>
@@ -1159,10 +1239,6 @@ export default function App() {
             setActiveTab('home');
             setFocusAllergySignal((s) => s + 1);
           }}
-          onSkip={() => {
-            setOnboardingComplete(true);
-            setActiveTab('home');
-          }}
           onOpenAdmin={() => setActiveTab('admin')}
         />
         <OfflineIndicator />
@@ -1174,54 +1250,33 @@ export default function App() {
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
   const navItems: Array<{ id: AppTab; label: string }> = [
-    { id: 'home', label: 'الرئيسية' },
-    { id: 'scanner', label: 'الماسح' },
-    { id: 'points', label: 'كرت النقاط' },
-    { id: 'branches', label: 'الفروع' },
-    { id: 'wellness', label: 'ركن الصحة' },
-    { id: 'profile', label: 'حسابي' },
+    { id: 'home', label: t.nav.home },
+    { id: 'scanner', label: t.nav.scanner },
+    { id: 'points', label: t.nav.points },
+    { id: 'branches', label: t.nav.branches },
+    { id: 'wellness', label: t.nav.wellness },
+    { id: 'profile', label: t.nav.profile },
+    { id: 'settings', label: t.nav.settings },
   ];
 
-  const handleOpenSOSModal = useCallback(() => {
-    playHapticFeedback('alert');
-    setSosModalOpen(true);
-    logActivityEvent({
-      actionType: 'sos_card_opened',
-      profileId: activeProfile.id,
-      profileName: activeProfile.name,
-      details: `فتح بطاقة الطوارئ الطبية لـ ${activeProfile.name}`,
-    });
-  }, [activeProfile.id, activeProfile.name]);
-
-  const handleToggleTheme = useCallback(() => {
-    playHapticFeedback('tap');
-    setTheme((prev) => {
-      const next = prev === 'dark' ? 'light' : 'dark';
-      logActivityEvent({
-        actionType: 'theme_changed',
-        profileId: activeProfile.id,
-        profileName: activeProfile.name,
-        details: next === 'dark' ? 'تفعيل الوضع الليلي' : 'تفعيل الوضع النهاري',
-      });
-      return next;
-    });
-  }, [activeProfile.id, activeProfile.name]);
+  const featuredLanguages = WORLD_LANGUAGES.filter((item) => item.featured);
 
   return (
-    <div className="min-h-screen text-[#17252A] dark:text-slate-100 flex flex-col">
+    <div dir={dir} className="min-h-screen text-[#17252A] dark:text-slate-100 flex flex-col">
       {quotaExceeded && (
         <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2.5 text-xs md:text-sm text-center sticky top-0 z-50 shadow-sm">
           <span>
-            تم الوصول للحد الأقصى لحصة خرائط جوجل (Google Maps Platform). إذا كنت مالك التطبيق، زر{' '}
+            {isAr
+              ? 'تم الوصول للحد الأقصى لحصة خرائط جوجل (Google Maps Platform). '
+              : 'Google Maps Platform quota limit reached. '}
             <a
               href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
               target="_blank"
               rel="noopener noreferrer"
               className="underline font-semibold text-amber-950 hover:text-amber-800"
             >
-              موقع مطوري خرائط جوجل
-            </a>{' '}
-            لمعرفة تعليمات تحديث حسابك.
+              Google Maps Platform Docs
+            </a>
           </span>
         </div>
       )}
@@ -1236,7 +1291,7 @@ export default function App() {
               playHapticFeedback('tap');
               setActiveTab('home');
             }}
-            className="flex items-center gap-2 whitespace-nowrap shrink-0 text-right group active:scale-[0.98] transition-transform"
+            className="flex items-center gap-2 whitespace-nowrap shrink-0 text-start group active:scale-[0.98] transition-transform"
           >
             <HealthMatchLogo className="w-8 h-8 sm:w-10 sm:h-10 transition-transform duration-200 group-hover:scale-105" />
             <span className="font-display text-sm sm:text-lg font-extrabold tracking-tight text-[#0F4C5C] dark:text-teal-100">
@@ -1245,7 +1300,7 @@ export default function App() {
           </button>
 
           {/* Zone 2: Single-line Navigation Links */}
-          <nav className="hidden md:flex items-center gap-4 lg:gap-6" aria-label="التنقل الرئيسي">
+          <nav className="hidden md:flex items-center gap-3 lg:gap-5" aria-label={t.nav.home}>
             {navItems.map((item) => {
               const isActive = activeTab === item.id;
               return (
@@ -1275,23 +1330,97 @@ export default function App() {
             })}
           </nav>
 
-          {/* Zone 3: SOS + Theme Toggle + PWA + Admin + Delivery */}
+          {/* Zone 3: SOS + Language Quick Switcher + Theme Toggle + PWA + Admin + Delivery */}
           <div className="shrink-0 flex items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={handleOpenSOSModal}
               className="inline-flex items-center gap-1.5 rounded-xl border border-red-300 dark:border-red-500/50 bg-red-50 dark:bg-red-950/50 px-2.5 sm:px-3 py-2 text-xs font-extrabold text-red-700 dark:text-red-200 hover:bg-red-600 hover:text-white transition-all whitespace-nowrap shrink-0 min-h-[40px]"
-              title="بطاقة الطوارئ الطبية (تعمل أوفلاين)"
+              title={t.header.sosBtn}
             >
               <HeartPulse className="w-4 h-4 shrink-0" />
-              <span className="hidden sm:inline">بطاقة الطوارئ</span>
+              <span className="hidden sm:inline">{t.header.sosBtn}</span>
             </button>
+
+            {/* Quick Language Switcher */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  playHapticFeedback('tap');
+                  setLangMenuOpen((v) => !v);
+                }}
+                aria-label={t.header.languageQuickBtn}
+                title={t.language.sectionTitle}
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-orange-200/80 dark:border-teal-700/70 bg-white dark:bg-[#0B2832] px-2.5 text-xs font-extrabold text-[#0F4C5C] dark:text-teal-100 hover:border-[#FF5E1A] transition-colors shrink-0"
+              >
+                <Globe className="w-3.5 h-3.5 text-[#FF5E1A]" />
+                <span className="font-mono">{languageMeta.shortBadge}</span>
+              </button>
+
+              {langMenuOpen && (
+                <div
+                  role="menu"
+                  className="absolute top-12 end-0 w-64 rounded-2xl border border-orange-200 dark:border-teal-700 bg-white dark:bg-[#081F26] p-2.5 shadow-xl z-50 space-y-1.5"
+                >
+                  <div className="flex items-center justify-between px-2 py-1 border-b border-orange-100 dark:border-teal-800">
+                    <span className="text-[11px] font-extrabold text-[#FF5E1A]">
+                      {t.header.languageQuickBtn} ({WORLD_LANGUAGES.length})
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setLangMenuOpen(false)}
+                      className="text-slate-400 hover:text-[#0F4C5C]"
+                      aria-label={t.common.close}
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-2 gap-1 max-h-52 overflow-y-auto">
+                    {featuredLanguages.map((item) => {
+                      const active = item.code === lang;
+                      return (
+                        <button
+                          key={item.code}
+                          type="button"
+                          onClick={() => {
+                            playHapticFeedback('tap');
+                            setLanguage(item.code, { manual: true });
+                            setLangMenuOpen(false);
+                            showToast(`${t.language.savedToast} ${item.nativeName}`);
+                          }}
+                          className={`rounded-lg px-2 py-1.5 text-start text-xs font-bold transition-colors flex items-center justify-between gap-1 ${
+                            active
+                              ? 'bg-[#FF5E1A] text-white'
+                              : 'hover:bg-[#FFF5EA] dark:hover:bg-[#0D2B35] text-[#0F4C5C] dark:text-teal-100'
+                          }`}
+                        >
+                          <span className="truncate">{item.nativeName}</span>
+                          <span className="font-mono text-[10px] opacity-80">{item.shortBadge}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playHapticFeedback('tap');
+                      setLangMenuOpen(false);
+                      setActiveTab('settings');
+                    }}
+                    className="w-full rounded-xl bg-[#F0FDFA] dark:bg-[#0D2B35] border border-teal-200 dark:border-teal-700 py-2 text-xs font-extrabold text-[#0F4C5C] dark:text-teal-100 hover:border-[#FF5E1A]"
+                  >
+                    {t.language.regionAll} ({WORLD_LANGUAGES.length}) →
+                  </button>
+                </div>
+              )}
+            </div>
 
             <button
               type="button"
               onClick={handleToggleTheme}
-              aria-label={theme === 'dark' ? 'تفعيل الوضع النهاري' : 'تفعيل الوضع الليلي'}
-              title={theme === 'dark' ? 'الوضع النهاري' : 'الوضع الليلي'}
+              aria-label={theme === 'dark' ? t.header.themeLight : t.header.themeDark}
+              title={theme === 'dark' ? t.header.themeLight : t.header.themeDark}
               className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-orange-200/80 dark:border-teal-700/70 bg-white dark:bg-[#0B2832] text-[#0F4C5C] dark:text-amber-300 hover:border-[#FF5E1A] transition-colors shrink-0"
             >
               {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
@@ -1309,10 +1438,10 @@ export default function App() {
                   ? 'border-[#0F4C5C] bg-[#0F4C5C] text-white'
                   : 'border-[#0F4C5C]/25 dark:border-teal-700/70 bg-[#F0FDFA] dark:bg-[#0B2832] text-[#0F4C5C] dark:text-teal-100 hover:border-[#0F4C5C]'
               }`}
-              title="لوحة إدارة المالك"
+              title={t.header.ownerBtn}
             >
               <Lock className="w-3.5 h-3.5 shrink-0" />
-              <span className="hidden lg:inline">إدارة المالك</span>
+              <span className="hidden lg:inline">{t.header.ownerBtn}</span>
             </button>
 
             <button
@@ -1468,6 +1597,26 @@ export default function App() {
               />
             )}
 
+            {activeTab === 'settings' && (
+              <SettingsView
+                activeProfile={activeProfile}
+                theme={theme}
+                onToggleTheme={handleToggleTheme}
+                hapticEnabled={hapticEnabled}
+                onToggleHaptic={handleToggleHaptic}
+                pushEnabled={pushEnabled}
+                pushPermission={pushPermission}
+                unreadNotifications={unreadNotifications}
+                onTogglePush={() => void handleTogglePush()}
+                onOpenNotifications={handleOpenNotificationsModal}
+                onCheckUpdates={() => appUpdate.checkForUpdates(true)}
+                onOpenAdmin={() => setActiveTab('admin')}
+                onOpenSOS={handleOpenSOSModal}
+                onReopenOnboarding={() => setOnboardingComplete(false)}
+                onClearAllData={handleClearAllLocalData}
+              />
+            )}
+
             {activeTab === 'admin' && (
               <AdminDashboardView
                 adminToken={adminToken}
@@ -1478,21 +1627,41 @@ export default function App() {
                 }}
                 onNavigate={(tab) => setActiveTab(tab)}
                 onUpdateLocalOrderStage={handleSetOrderStage}
-                onAppSettingsUpdated={(updated) => setAppSettings(updated)}
+                onAppSettingsUpdated={(updated) => {
+                  setAppSettings(updated);
+                  if (updated.default_language) {
+                    syncAppDefaultLanguage(updated.default_language);
+                  }
+                }}
               />
             )}
           </motion.div>
         </AnimatePresence>
       </main>
 
-      {/* Quiet Joyful Footer */}
-      <footer className="hidden md:block border-t border-orange-200/70 dark:border-teal-800/60 bg-gradient-to-l from-[#FFF4E6] via-[#FFFCF7] to-[#ECFDF5] dark:from-[#071D24] dark:via-[#06161C] dark:to-[#07211D]">
-        <div className="mx-auto max-w-7xl px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-slate-600 dark:text-slate-300">
+      {/* Global Footer + Palestine & Gaza Solidarity Strip on Every Page */}
+      <footer className="border-t border-orange-200/70 dark:border-teal-800/60 bg-gradient-to-l from-[#FFF4E6] via-[#FFFCF7] to-[#ECFDF5] dark:from-[#071D24] dark:via-[#06161C] dark:to-[#07211D] pb-20 md:pb-0">
+        <div className="hidden md:flex mx-auto max-w-7xl px-6 lg:px-8 py-6 flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-slate-600 dark:text-slate-300">
           <div>
-            <span className="font-display font-extrabold text-[#0F4C5C] dark:text-teal-200">HEALTH MATCH</span> · {BRANCH_SEEDS.length} فرعاً
-            في شرق وغرب الإسكندرية، الساحل الشمالي ومرسى مطروح، البحيرة وطنطا ودمياط، والرحاب وبدر.
+            <span className="font-display font-extrabold text-[#0F4C5C] dark:text-teal-200">
+              HEALTH MATCH
+            </span>{' '}
+            ·{' '}
+            {isAr
+              ? `${BRANCH_SEEDS.length} فرعاً في شرق وغرب الإسكندرية، الساحل الشمالي ومرسى مطروح، البحيرة وطنطا ودمياط، والرحاب وبدر.`
+              : t.footer.branchesStat}
           </div>
           <div className="flex items-center gap-4">
+            <button
+              type="button"
+              onClick={() => {
+                playHapticFeedback('tap');
+                setActiveTab('settings');
+              }}
+              className="font-semibold text-[#0F4C5C] dark:text-teal-200 hover:text-[#FF5E1A] hover:underline"
+            >
+              {t.nav.settings}
+            </button>
             <button
               type="button"
               onClick={() => {
@@ -1501,35 +1670,62 @@ export default function App() {
               }}
               className="font-semibold text-[#0F4C5C] dark:text-teal-200 hover:text-[#FF5E1A] hover:underline"
             >
-              إدارة المالك
+              {t.header.ownerBtn}
             </button>
             <a href="tel:15260" className="font-mono font-bold text-[#FF5E1A] hover:underline">
-              الخط الساخن للتوصيل 15260
+              {t.footer.hotlineStat}
             </a>
-            <span>© 2026 HEALTH MATCH V2.0</span>
+            <span>© 2027 HEALTH MATCH · Group13</span>
+          </div>
+        </div>
+
+        {/* Solidarity Footer Bar Visible on Every Page (Desktop & Mobile) */}
+        <div className="border-t border-emerald-200/70 dark:border-emerald-800/60 bg-gradient-to-l from-[#ECFDF5] via-white/90 to-[#FFF5EA] dark:from-[#072620] dark:via-[#081F26] dark:to-[#0A252D] px-4 py-3">
+          <div className="mx-auto max-w-7xl flex flex-wrap items-center justify-center gap-2.5 text-center">
+            <img
+              src="/assets/aistudio/Gemini_Generated_Image_2b78k22b78k22b78_45e9fc4d.jpeg"
+              alt={isAr ? 'فلسطين قضيتنا — مصر وفلسطين يد واحدة' : 'Palestine is Our Cause'}
+              className="h-8 w-14 rounded-lg border border-slate-200 dark:border-teal-700 object-cover object-center shrink-0 shadow-2xs"
+            />
+            <button
+              type="button"
+              onClick={() => {
+                playHapticFeedback('tap');
+                setActiveTab('settings');
+                setTimeout(() => {
+                  document.getElementById('gaza-support')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }, 180);
+              }}
+              className="text-xs sm:text-sm font-extrabold text-[#0F4C5C] dark:text-emerald-100 hover:text-[#059669] transition-colors"
+            >
+              {isAr
+                ? 'هذا التطبيق يدعم القضية الفلسطينية وأهل غزة'
+                : 'This application supports the Palestinian cause and the people of Gaza'}
+            </button>
           </div>
         </div>
       </footer>
 
       {/* Mobile Bottom Thumb Navigation (<= 64px height) */}
       <nav
-        aria-label="التنقل السفلي للجوال"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-16 bg-white/95 dark:bg-[#081E26]/95 backdrop-blur-md border-t border-orange-200/70 dark:border-teal-800/60 grid grid-cols-6 items-center px-1 shadow-[0_-8px_24px_-8px_rgba(255,94,26,0.16)]"
+        aria-label={t.nav.home}
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-16 bg-white/95 dark:bg-[#081E26]/95 backdrop-blur-md border-t border-orange-200/70 dark:border-teal-800/60 grid grid-cols-7 items-center px-0.5 shadow-[0_-8px_24px_-8px_rgba(255,94,26,0.16)]"
       >
         {[
-          { id: 'home' as const, label: 'الرئيسية', Icon: Home },
-          { id: 'scanner' as const, label: 'الماسح', Icon: ScanLine },
-          { id: 'points' as const, label: 'النقاط', Icon: Award },
-          { id: 'branches' as const, label: 'الفروع', Icon: MapPin },
-          { id: 'wellness' as const, label: 'الصحة', Icon: Bot },
-          { id: 'profile' as const, label: 'حسابي', Icon: User },
+          { id: 'home' as const, label: t.nav.home, Icon: Home },
+          { id: 'scanner' as const, label: t.nav.scanner, Icon: ScanLine },
+          { id: 'points' as const, label: t.nav.points, Icon: Award },
+          { id: 'branches' as const, label: t.nav.branches, Icon: MapPin },
+          { id: 'wellness' as const, label: t.nav.wellness, Icon: Bot },
+          { id: 'profile' as const, label: t.nav.profile, Icon: User },
+          { id: 'settings' as const, label: t.nav.settings, Icon: Settings },
         ].map(({ id, label, Icon }) => {
           const active = activeTab === id;
           return (
             <motion.button
               key={id}
               type="button"
-              whileTap={{ scale: 1.1, y: -2 }}
+              whileTap={{ scale: 1.08, y: -2 }}
               transition={{ type: 'spring', stiffness: 520, damping: 24 }}
               onClick={() => {
                 playHapticFeedback('tap');
@@ -1550,11 +1746,11 @@ export default function App() {
                 />
               )}
               <Icon
-                className={`relative z-10 w-5 h-5 transition-all duration-200 group-active:scale-115 group-active:text-[#FF5E1A] ${
+                className={`relative z-10 w-[18px] h-[18px] transition-all duration-200 group-active:scale-115 group-active:text-[#FF5E1A] ${
                   active ? '-translate-y-0.5 scale-110' : ''
                 }`}
               />
-              <span className="relative z-10 text-[10px] font-bold mt-0.5 transition-colors duration-150">
+              <span className="relative z-10 text-[9.5px] font-bold mt-0.5 transition-colors duration-150 whitespace-nowrap truncate max-w-full px-0.5">
                 {label}
               </span>
             </motion.button>
@@ -1663,13 +1859,13 @@ export default function App() {
                 <div className="flex items-center gap-2">
                   <Bell className="w-5 h-5 text-[#FF5E1A]" />
                   <h2 className="font-display text-lg font-extrabold text-[#0F4C5C]">
-                    إشعارات الشركات والعروض
+                    {t.header.notificationsTitle}
                   </h2>
                 </div>
                 <button
                   type="button"
                   onClick={() => setNotificationsModalOpen(false)}
-                  aria-label="إغلاق سجل التنبيهات"
+                  aria-label={t.common.close}
                   className="flex h-9 w-9 items-center justify-center rounded-xl border border-orange-200 text-[#0F4C5C] hover:bg-[#FFF5EA]"
                 >
                   <X className="w-4 h-4" />
@@ -1679,8 +1875,12 @@ export default function App() {
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-orange-200/70 bg-gradient-to-l from-[#FFF5EA] to-[#ECFDF5] p-3.5">
                 <div className="text-xs text-[#0F4C5C] font-semibold">
                   {pushEnabled
-                    ? 'إشعارات الدفع الفورية مفعلة لتنبيهات الشركات'
-                    : 'فعّل إشعارات الدفع لتصلك أخبار الشركات وإعلاناتها فور صدورها'}
+                    ? isAr
+                      ? 'إشعارات الدفع الفورية مفعلة لتنبيهات الشركات'
+                      : 'Instant push alerts are enabled'
+                    : isAr
+                      ? 'فعّل إشعارات الدفع لتصلك أخبار الشركات وإعلاناتها فور صدورها'
+                      : 'Enable push alerts for instant brand offers'}
                 </div>
                 <button
                   type="button"
@@ -1691,14 +1891,14 @@ export default function App() {
                       : 'bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] text-white'
                   }`}
                 >
-                  {pushEnabled ? 'إيقاف الإشعارات' : 'تفعيل الإشعارات الآن'}
+                  {pushEnabled ? t.settings.disablePush : t.settings.enablePush}
                 </button>
               </div>
 
               <div className="space-y-3">
                 {notifications.length === 0 ? (
                   <p className="text-center text-xs text-slate-500 py-6">
-                    لا توجد إشعارات عروض مسجلة بعد.
+                    {t.header.noNotifications}
                   </p>
                 ) : (
                   notifications.map((notif) => (
@@ -1725,7 +1925,7 @@ export default function App() {
                             className="inline-flex items-center gap-1 rounded-lg border border-orange-200 bg-[#FFF5EA] px-2.5 py-1 text-[11px] font-mono font-bold text-[#FF5E1A]"
                           >
                             <Copy className="w-3 h-3" />
-                            <span>كود {notif.promoCode}</span>
+                            <span>{notif.promoCode}</span>
                           </button>
                           <button
                             type="button"
@@ -1740,7 +1940,7 @@ export default function App() {
                             className="inline-flex items-center gap-1 rounded-lg border border-teal-200 bg-[#F0FDFA] px-2.5 py-1 text-[11px] font-bold text-[#0F4C5C]"
                           >
                             <Volume2 className="w-3 h-3" />
-                            <span>اسمع العرض</span>
+                            <span>{isAr ? 'اسمع العرض' : 'Listen'}</span>
                           </button>
                           <button
                             type="button"
@@ -1750,7 +1950,7 @@ export default function App() {
                             }}
                             className="rounded-lg bg-[#0F4C5C] px-2.5 py-1 text-[11px] font-bold text-white"
                           >
-                            عرض العروض
+                            {t.common.viewAll}
                           </button>
                         </div>
                       </div>
@@ -1773,7 +1973,7 @@ export default function App() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 10, scale: 0.96 }}
             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className="fixed bottom-20 md:bottom-6 left-4 md:left-6 z-50 rounded-2xl bg-gradient-to-l from-[#0F4C5C] to-[#0D6B73] border border-teal-300/30 px-5 py-3 text-xs font-bold text-white shadow-[0_16px_36px_-10px_rgba(15,76,92,0.45)]"
+            className="fixed bottom-20 md:bottom-6 end-4 md:end-6 z-50 rounded-2xl bg-gradient-to-l from-[#0F4C5C] to-[#0D6B73] border border-teal-300/30 px-5 py-3 text-xs font-bold text-white shadow-[0_16px_36px_-10px_rgba(15,76,92,0.45)]"
           >
             {toastMsg}
           </motion.div>
@@ -1791,7 +1991,7 @@ export default function App() {
             className="fixed inset-0 z-50 flex items-center justify-center bg-[#06181F]/70 backdrop-blur-xs p-4 overflow-y-auto"
             role="dialog"
             aria-modal="true"
-            aria-label="بطاقة الطوارئ الطبية SOS"
+            aria-label={t.header.sosBtn}
             onClick={() => setSosModalOpen(false)}
           >
             <motion.div
@@ -1804,7 +2004,7 @@ export default function App() {
             >
               <div className="flex items-center justify-between gap-4 border-b border-orange-100 dark:border-teal-800/60 pb-3">
                 <span className="font-display text-sm font-extrabold text-[#0F4C5C] dark:text-teal-100">
-                  بطاقة الطوارئ الطبية السريعة (SOS) · {activeProfile.name}
+                  {t.header.sosBtn} · {activeProfile.name}
                 </span>
                 <button
                   type="button"
@@ -1812,7 +2012,7 @@ export default function App() {
                     playHapticFeedback('tap');
                     setSosModalOpen(false);
                   }}
-                  aria-label="إغلاق بطاقة الطوارئ"
+                  aria-label={t.common.close}
                   className="flex h-9 w-9 items-center justify-center rounded-xl border border-orange-200 dark:border-teal-700 text-[#0F4C5C] dark:text-teal-100 hover:bg-[#FFF5EA] dark:hover:bg-[#0F2E38] active:scale-[0.95]"
                 >
                   <X className="w-4 h-4" />

@@ -25,6 +25,8 @@ import {
   Truck,
 } from 'lucide-react';
 import { formatBranchName } from '../data/catalog';
+import { useI18n } from '../i18n/I18nContext';
+import { translateOrderStage } from '../i18n/translations';
 import type { BranchSeed, DeliveryOrder } from '../types/healthMatch';
 import { playHapticFeedback } from '../utils/haptics';
 
@@ -151,6 +153,8 @@ function LiveMapCanvas({
   activeOrder,
   onSyncOrderStage,
 }: LiveMapCanvasProps) {
+  const { language, dir, t } = useI18n();
+  const isAr = language === 'ar';
   const map = useMap();
   const isLoaded = useApiIsLoaded();
   const loadingStatus = useApiLoadingStatus();
@@ -558,21 +562,21 @@ function LiveMapCanvas({
             <Navigation className="w-4 h-4" />
             <span>
               {activeOrder
-                ? `تتبع حي للطلب #${activeOrder.id} · ${STAGE_LABELS[currentStageIdx]}`
-                : `معاينة مسار الدليفري من ${formatBranchName(branchSeed.name)} إلى ${customerArea}`}
+                ? `#${activeOrder.id} · ${translateOrderStage(currentStageIdx, language, STAGE_LABELS[currentStageIdx])}`
+                : `${formatBranchName(branchSeed.name)} → ${customerArea}`}
             </span>
           </div>
           {routeStats ? (
             <p className="text-xs sm:text-sm text-[#0F4C5C] tabular-nums">
-              المسافة الكلية: <strong>{totalKm.toFixed(1)} كم</strong> · المتبقي:{' '}
-              <strong className="text-[#FF5E1A]">{remainingKm.toFixed(1)} كم</strong> · الوقت المتبقي للوصول:{' '}
+              <strong>{totalKm.toFixed(1)} km</strong> ·{' '}
+              <strong className="text-[#FF5E1A]">{remainingKm.toFixed(1)} km</strong> ·{' '}
               <strong>
-                {remainingMins === 0 ? 'وصل المندوب للموقع' : `${remainingMins} دقيقة`}
+                {remainingMins === 0 ? (isAr ? 'وصل المندوب' : 'Arrived') : `${remainingMins} ${isAr ? 'دقيقة' : 'min'}`}
               </strong>
             </p>
           ) : (
             <p className="text-xs text-slate-600">
-              جارٍ حساب مسار القيادة الفعلي عبر خرائط جوجل...
+              {t.common.loading}
             </p>
           )}
         </div>
@@ -590,7 +594,7 @@ function LiveMapCanvas({
               <Crosshair className="w-3.5 h-3.5 text-[#FF5E1A]" />
             )}
             <span>
-              {locationSource === 'gps' ? 'تحديث موقعي (GPS)' : 'تحديد موقعي الحالي (GPS)'}
+              {t.branches.gpsLocateBtn}
             </span>
           </button>
 
@@ -604,7 +608,7 @@ function LiveMapCanvas({
               }}
               className="rounded-xl border border-orange-200 bg-white px-3 py-2 text-xs font-bold text-[#0F4C5C] hover:border-[#FF5E1A] min-h-[38px] whitespace-nowrap"
             >
-              استخدام عنوان المنطقة
+              {isAr ? 'استخدام عنوان المنطقة' : 'Use Area Address'}
             </button>
           )}
 
@@ -625,12 +629,12 @@ function LiveMapCanvas({
             {liveTrackingActive ? (
               <>
                 <Pause className="w-3.5 h-3.5" />
-                <span>إيقاف الحركة مؤقتاً</span>
+                <span>{isAr ? 'إيقاف الحركة مؤقتاً' : 'Pause Live Tracking'}</span>
               </>
             ) : (
               <>
                 <Play className="w-3.5 h-3.5" />
-                <span>استئناف التتبع الحي</span>
+                <span>{isAr ? 'استئناف التتبع الحي' : 'Resume Tracking'}</span>
               </>
             )}
           </button>
@@ -754,9 +758,9 @@ function LiveMapCanvas({
 
           {openInfo === 'branch' && branchMarker && (
             <InfoWindow anchor={branchMarker} onCloseClick={() => setOpenInfo(null)}>
-              <div className="p-1 max-w-[220px] space-y-1 text-[#17252A]" dir="rtl">
+              <div className="p-1 max-w-[220px] space-y-1 text-[#17252A]" dir={dir}>
                 <p className="font-display text-xs font-extrabold text-[#0F4C5C]">
-                  نقطة الانطلاق · {formatBranchName(branchSeed.name)}
+                  {formatBranchName(branchSeed.name)}
                 </p>
                 <p className="text-[11px] text-slate-600">{branchAddress}</p>
               </div>
@@ -765,11 +769,11 @@ function LiveMapCanvas({
 
           {openInfo === 'customer' && customerMarker && (
             <InfoWindow anchor={customerMarker} onCloseClick={() => setOpenInfo(null)}>
-              <div className="p-1 max-w-[220px] space-y-1 text-[#17252A]" dir="rtl">
-                <p className="font-display text-xs font-extrabold text-[#059669]">موقع الاستلام</p>
+              <div className="p-1 max-w-[220px] space-y-1 text-[#17252A]" dir={dir}>
+                <p className="font-display text-xs font-extrabold text-[#059669]">{isAr ? 'موقع الاستلام' : 'Drop-off Location'}</p>
                 <p className="text-[11px] text-slate-600">
                   {locationSource === 'gps'
-                    ? 'موقعك الحالي عبر GPS'
+                    ? 'GPS'
                     : `${customerArea}${customerAddress ? ` · ${customerAddress}` : ''}`}
                 </p>
               </div>
@@ -778,15 +782,15 @@ function LiveMapCanvas({
 
           {openInfo === 'courier' && courierMarker && (
             <InfoWindow anchor={courierMarker} onCloseClick={() => setOpenInfo(null)}>
-              <div className="p-1 max-w-[220px] space-y-1 text-[#17252A]" dir="rtl">
+              <div className="p-1 max-w-[220px] space-y-1 text-[#17252A]" dir={dir}>
                 <p className="font-display text-xs font-extrabold text-[#FF5E1A]">
-                  مندوب توصيل HEALTH MATCH · 15260
+                  HEALTH MATCH · 15260
                 </p>
                 <p className="text-[11px] font-bold text-[#0F4C5C]">
-                  الحالة: {STAGE_LABELS[currentStageIdx]}
+                  {translateOrderStage(currentStageIdx, language, STAGE_LABELS[currentStageIdx])}
                 </p>
                 <p className="text-[11px] text-slate-600 tabular-nums">
-                  المتبقي: {remainingKm.toFixed(1)} كم ({remainingMins} دقيقة)
+                  {remainingKm.toFixed(1)} km ({remainingMins} min)
                 </p>
               </div>
             </InfoWindow>
@@ -803,18 +807,18 @@ function LiveMapCanvas({
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-full bg-[#FF5E1A] inline-block" />
-            <span>مندوب الدليفري المباشر</span>
+            <span>{isAr ? 'مندوب الدليفري المباشر' : 'Live Courier'}</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-full bg-[#059669] inline-block" />
             <span>
-              موقع العميل ({locationSource === 'gps' ? 'GPS' : customerArea})
+              {locationSource === 'gps' ? 'GPS' : customerArea}
             </span>
           </span>
         </div>
 
         <span className="tabular-nums font-bold text-[#0F4C5C]">
-          تقدم الرحلة: {Math.round(progress * 100)}%
+          {Math.round(progress * 100)}%
         </span>
       </div>
     </div>
@@ -829,14 +833,15 @@ export function LiveDeliveryMap({
   activeOrder,
   onSyncOrderStage,
 }: LiveDeliveryMapProps) {
+  const { language, t } = useI18n();
   if (!mapsApiKey) {
     const query = encodeURIComponent(`${branchSeed.lat},${branchSeed.lng}`);
     return (
       <div className="space-y-3">
         <div className="h-[340px] md:h-[420px] w-full overflow-hidden rounded-2xl border border-orange-200/70 bg-[#FFF9F2]">
           <iframe
-            title={`خريطة توصيل ${formatBranchName(branchSeed.name)}`}
-            src={`https://maps.google.com/maps?q=${query}&hl=ar&z=14&output=embed`}
+            title={formatBranchName(branchSeed.name)}
+            src={`https://maps.google.com/maps?q=${query}&hl=${language}&z=14&output=embed`}
             className="w-full h-full border-0"
             loading="lazy"
             referrerPolicy="no-referrer-when-downgrade"
@@ -844,7 +849,7 @@ export function LiveDeliveryMap({
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-orange-200/70 bg-[#FFF9F2] px-3.5 py-2.5 text-xs">
           <span className="font-bold text-[#0F4C5C]">
-            انطلاق الطلب: {formatBranchName(branchSeed.name)} → {customerArea}
+            {formatBranchName(branchSeed.name)} → {customerArea}
           </span>
           <a
             href={`https://www.google.com/maps/dir/?api=1&origin=${query}&destination=${encodeURIComponent(
@@ -855,7 +860,7 @@ export function LiveDeliveryMap({
             className="inline-flex items-center gap-1 rounded-lg bg-[#0F4C5C] px-3 py-1.5 text-[11px] font-bold text-white"
           >
             <ExternalLink className="w-3.5 h-3.5" />
-            <span>عرض المسار في خرائط جوجل</span>
+            <span>{t.branches.directionsBtn}</span>
           </a>
         </div>
       </div>
@@ -866,7 +871,7 @@ export function LiveDeliveryMap({
     <APIProvider
       apiKey={mapsApiKey}
       libraries={['places', 'marker', 'routes']}
-      language="ar"
+      language={language}
       region="EG"
     >
       <LiveMapCanvas

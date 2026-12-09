@@ -112,6 +112,7 @@ interface StoredAppSettings {
   id: number;
   is_maintenance: boolean;
   maintenance_message: string;
+  default_language: string;
   updatedAt?: string;
 }
 
@@ -162,6 +163,12 @@ function getServerSupabaseClient(): SupabaseClient | null {
   }
 }
 
+function normalizeDefaultLanguage(raw: unknown, fallback = 'ar'): string {
+  if (typeof raw !== 'string') return fallback;
+  const cleaned = raw.trim().slice(0, 16);
+  return /^[a-zA-Z]{2,3}(-[a-zA-Z]{2,4})?$/.test(cleaned) ? cleaned : fallback;
+}
+
 function readLocalAppSettings(): StoredAppSettings {
   ensureDataDir();
   assertInsideDataDir(APP_SETTINGS_FILE);
@@ -170,6 +177,7 @@ function readLocalAppSettings(): StoredAppSettings {
       id: 1,
       is_maintenance: false,
       maintenance_message: DEFAULT_MAINTENANCE_MESSAGE,
+      default_language: 'ar',
       updatedAt: new Date().toISOString(),
     };
   }
@@ -182,6 +190,7 @@ function readLocalAppSettings(): StoredAppSettings {
         typeof parsed.maintenance_message === 'string' && parsed.maintenance_message.trim()
           ? parsed.maintenance_message.trim()
           : DEFAULT_MAINTENANCE_MESSAGE,
+      default_language: normalizeDefaultLanguage(parsed.default_language, 'ar'),
       updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : undefined,
     };
   } catch {
@@ -189,6 +198,7 @@ function readLocalAppSettings(): StoredAppSettings {
       id: 1,
       is_maintenance: false,
       maintenance_message: DEFAULT_MAINTENANCE_MESSAGE,
+      default_language: 'ar',
     };
   }
 }
@@ -2310,6 +2320,7 @@ app.get('/api/app-settings', async (_req, res) => {
             typeof data.maintenance_message === 'string' && data.maintenance_message.trim()
               ? data.maintenance_message.trim()
               : DEFAULT_MAINTENANCE_MESSAGE,
+          default_language: localFallback.default_language || 'ar',
           updatedAt: new Date().toISOString(),
         };
         writeLocalAppSettings(resolved);
@@ -2340,9 +2351,11 @@ app.get('/api/app-settings', async (_req, res) => {
 });
 
 async function handleAdminUpdateAppSettings(req: express.Request, res: express.Response) {
+  const existingLocal = readLocalAppSettings();
   const body = (req.body || {}) as {
     is_maintenance?: unknown;
     maintenance_message?: unknown;
+    default_language?: unknown;
   };
 
   if (typeof body.is_maintenance !== 'boolean') {
@@ -2355,10 +2368,15 @@ async function handleAdminUpdateAppSettings(req: express.Request, res: express.R
       ? body.maintenance_message.trim().slice(0, 600)
       : '';
   const maintenanceMessage = rawMessage || DEFAULT_MAINTENANCE_MESSAGE;
+  const defaultLanguage = normalizeDefaultLanguage(
+    body.default_language,
+    existingLocal.default_language || 'ar'
+  );
   const nextSettings: StoredAppSettings = {
     id: 1,
     is_maintenance: body.is_maintenance,
     maintenance_message: maintenanceMessage,
+    default_language: defaultLanguage,
     updatedAt: new Date().toISOString(),
   };
 

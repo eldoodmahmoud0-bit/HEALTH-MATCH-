@@ -2,6 +2,7 @@ import { Component, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { CheckCircle2, Download, ExternalLink, RefreshCw, Sparkles, X } from 'lucide-react';
 import { CURRENT_VERSION, type AppUpdateState } from '../hooks/useAppUpdate';
+import { useI18n } from '../i18n/I18nContext';
 import { playHapticFeedback } from '../utils/haptics';
 
 interface AppUpdateModalProps {
@@ -32,6 +33,9 @@ class UpdateModalErrorBoundary extends Component<BoundaryProps, BoundaryState> {
 }
 
 export function AppUpdateModal({ updateState }: AppUpdateModalProps) {
+  const { t, language, dir } = useI18n();
+  const isAr = language === 'ar';
+
   if (!updateState) return null;
 
   const {
@@ -63,7 +67,7 @@ export function AppUpdateModal({ updateState }: AppUpdateModalProps) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            dir="rtl"
+            dir={dir}
             role="dialog"
             aria-modal="true"
             aria-labelledby="hm-update-modal-title"
@@ -74,7 +78,7 @@ export function AppUpdateModal({ updateState }: AppUpdateModalProps) {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
               transition={{ type: 'spring', stiffness: 360, damping: 28 }}
-              className="w-full max-w-md rounded-3xl border border-teal-200 dark:border-teal-800 bg-white dark:bg-[#081F26] p-6 space-y-5 hm-shadow-hero text-right"
+              className="w-full max-w-md rounded-3xl border border-teal-200 dark:border-teal-800 bg-white dark:bg-[#081F26] p-6 space-y-5 hm-shadow-hero text-start"
             >
               {/* Header */}
               <div className="flex items-start justify-between gap-3 border-b border-teal-100 dark:border-teal-800/70 pb-4">
@@ -95,12 +99,18 @@ export function AppUpdateModal({ updateState }: AppUpdateModalProps) {
                     >
                       {downloading
                         ? completed
-                          ? 'اكتمل تنزيل التحديث'
-                          : 'جاري تنزيل التحديث...'
-                        : 'يرجى تنزيل التحديث'}
+                          ? isAr
+                            ? 'اكتمل تنزيل التحديث'
+                            : 'Update Ready'
+                          : isAr
+                            ? 'جاري تنزيل التحديث...'
+                            : 'Downloading Update...'
+                        : isAr
+                          ? 'يرجى تنزيل التحديث'
+                          : 'App Update Available'}
                     </h2>
                     <p className="text-xs font-semibold text-[#137868] dark:text-emerald-300 mt-0.5 tabular-nums">
-                      الإصدار الحالي {displayCurrent} ← الإصدار الجديد {latestVersion}
+                      {displayCurrent} → {latestVersion}
                     </p>
                   </div>
                 </div>
@@ -116,7 +126,7 @@ export function AppUpdateModal({ updateState }: AppUpdateModalProps) {
                       }
                       dismissUpdate();
                     }}
-                    aria-label="إغلاق"
+                    aria-label={t.common.close}
                     className="flex h-9 w-9 items-center justify-center rounded-xl border border-teal-200 dark:border-teal-800 text-[#0F4C5C] dark:text-teal-200 hover:bg-teal-50 dark:hover:bg-teal-900/50 shrink-0"
                   >
                     <X className="w-4 h-4" />
@@ -127,7 +137,15 @@ export function AppUpdateModal({ updateState }: AppUpdateModalProps) {
               {!downloading ? (
                 <div className="space-y-4">
                   <p className="text-sm text-slate-700 dark:text-teal-100/90 leading-relaxed">
-                    يتوفر إصدار جديد من تطبيق <strong>HEALTH MATCH</strong>. يرجى تنزيل التحديث للحصول على أحدث التحسينات وقاعدة فحص الحساسية.
+                    {isAr ? (
+                      <>
+                        يتوفر إصدار جديد من تطبيق <strong>HEALTH MATCH</strong>. يرجى تنزيل التحديث للحصول على أحدث التحسينات وقاعدة فحص الحساسية.
+                      </>
+                    ) : (
+                      <>
+                        A new release of <strong>HEALTH MATCH</strong> is ready with the latest allergy safety updates and improvements.
+                      </>
+                    )}
                   </p>
 
                   {releaseNotes && (
@@ -156,7 +174,7 @@ export function AppUpdateModal({ updateState }: AppUpdateModalProps) {
                       className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#137868] to-[#0F4C5C] px-5 py-3 text-sm font-extrabold text-white shadow-[0_10px_24px_-8px_rgba(19,120,104,0.5)] hover:brightness-110 active:scale-[0.98] transition-all min-h-[46px]"
                     >
                       <Download className="w-4 h-4 shrink-0" />
-                      <span>تنزيل التحديث</span>
+                      <span>{isAr ? 'تنزيل التحديث' : 'Download Update'}</span>
                     </button>
 
                     <button
@@ -171,7 +189,7 @@ export function AppUpdateModal({ updateState }: AppUpdateModalProps) {
                       }}
                       className="rounded-xl border border-slate-200 dark:border-teal-800 bg-white dark:bg-[#0D2B35] px-4 py-3 text-xs font-bold text-slate-600 dark:text-teal-200 hover:border-teal-300 hover:text-[#0F4C5C] dark:hover:text-white transition-colors min-h-[46px]"
                     >
-                      لاحقاً
+                      {isAr ? 'لاحقاً' : 'Later'}
                     </button>
                   </div>
                 </div>
@@ -182,10 +200,16 @@ export function AppUpdateModal({ updateState }: AppUpdateModalProps) {
                       <Download className="w-3.5 h-3.5 text-[#137868] dark:text-emerald-400" />
                       <span>
                         {completed
-                          ? apkUrl
-                            ? 'تم تجهيز التحديث — جاري مسح الكاش وإعادة التشغيل'
-                            : 'تم مسح الكاش — جاري إعادة تحميل التطبيق...'
-                          : 'جاري تنزيل التحديث ومسح الكاش القديم...'}
+                          ? isAr
+                            ? apkUrl
+                              ? 'تم تجهيز التحديث — جاري مسح الكاش وإعادة التشغيل'
+                              : 'تم مسح الكاش — جاري إعادة تحميل التطبيق...'
+                            : apkUrl
+                              ? 'Package ready — refreshing cache & reloading'
+                              : 'Cache cleared — reloading app...'
+                          : isAr
+                            ? 'جاري تنزيل التحديث ومسح الكاش القديم...'
+                            : 'Downloading update & clearing cache...'}
                       </span>
                     </span>
                     <span className="font-mono text-sm text-[#137868] dark:text-emerald-300 tabular-nums">
@@ -211,8 +235,12 @@ export function AppUpdateModal({ updateState }: AppUpdateModalProps) {
 
                   <p className="text-[11px] text-slate-500 dark:text-teal-300/80 text-center">
                     {completed
-                      ? 'اكتمل التحميل بنسبة 100% — يتم الآن إعادة تشغيل التطبيق بأحدث نسخة.'
-                      : 'يرجى الانتظار حتى اكتمال التحميل إلى 100%.'}
+                      ? isAr
+                        ? 'اكتمل التحميل بنسبة 100% — يتم الآن إعادة تشغيل التطبيق بأحدث نسخة.'
+                        : '100% complete — restarting with the latest release.'
+                      : isAr
+                        ? 'يرجى الانتظار حتى اكتمال التحميل إلى 100%.'
+                        : 'Please wait until download reaches 100%.'}
                   </p>
 
                   {completed && readyApkDownloadUrl && (
@@ -224,7 +252,7 @@ export function AppUpdateModal({ updateState }: AppUpdateModalProps) {
                       className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-5 py-3 text-sm font-extrabold text-white shadow-sm min-h-[44px]"
                     >
                       <ExternalLink className="w-4 h-4 shrink-0" />
-                      <span>فتح / تثبيت ملف التحديث APK</span>
+                      <span>{isAr ? 'فتح / تثبيت ملف التحديث APK' : 'Install APK Update'}</span>
                     </a>
                   )}
                 </div>

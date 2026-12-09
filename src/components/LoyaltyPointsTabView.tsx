@@ -13,6 +13,8 @@ import {
   Truck,
 } from 'lucide-react';
 import { BRANCH_SEEDS, LOYALTY_REWARDS, PRODUCT_DATA_LAST_UPDATED } from '../data/catalog';
+import { useI18n } from '../i18n/I18nContext';
+import { translateLoyaltyReward } from '../i18n/translations';
 import type {
   AppTab,
   FamilyProfile,
@@ -35,6 +37,9 @@ interface LoyaltyPointsTabViewProps {
 }
 
 const REWARD_COUPON_CODES: Record<string, string> = {
+  'rew-delivery': 'HM-DELIVERY15',
+  'rew-pantry': 'HM-PANTRY100',
+  'rew-skin': 'HM-DERMA150',
   'rew-1': 'HM-DELIVERY15',
   'rew-2': 'HM-PANTRY100',
   'rew-3': 'HM-DERMA150',
@@ -51,6 +56,8 @@ export function LoyaltyPointsTabView({
   onAddToCart,
   onNavigate,
 }: LoyaltyPointsTabViewProps) {
+  const { t, language, dir } = useI18n();
+  const isAr = language === 'ar';
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
   const handleCopyCoupon = async (code: string) => {
@@ -69,19 +76,23 @@ export function LoyaltyPointsTabView({
   };
 
   return (
-    <div dir="rtl" className="space-y-8 pb-16">
+    <div dir={dir} className="space-y-8 pb-16">
       {/* Page Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-orange-200/70 dark:border-teal-800/70 pb-6">
         <div>
           <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#FF5E1A] dark:text-amber-300 mb-1">
             <Award className="w-4 h-4" />
-            <span>برنامج الولاء والمكافآت · HEALTH MATCH</span>
+            <span>
+              {isAr
+                ? 'برنامج الولاء والمكافآت · HEALTH MATCH'
+                : 'Loyalty & Rewards Program · HEALTH MATCH'}
+            </span>
           </div>
           <h1 className="font-display text-2xl md:text-3xl font-extrabold text-[#0F4C5C] dark:text-teal-50">
-            كرت النقاط الصحية وعجلة الحظ
+            {t.loyalty.title}
           </h1>
           <p className="text-sm text-slate-600 dark:text-teal-200/80 mt-1">
-            اجمع نقاطك من فحص المنتجات (+15)، إتمام الوصفات الصحية (+20)، أو طلبات الدليفري — تُحفظ على جهازك وتزامن تلقائياً مع السحابة.
+            {t.loyalty.subtitle}
           </p>
         </div>
 
@@ -95,7 +106,7 @@ export function LoyaltyPointsTabView({
             className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-4 py-2.5 text-xs sm:text-sm font-bold text-white shadow-sm hover:from-[#E64D0D] hover:to-[#F57C00] active:scale-[0.97] transition-all min-h-[44px] whitespace-nowrap"
           >
             <ScanLine className="w-4 h-4" />
-            <span>امسح منتج (+15)</span>
+            <span>{isAr ? 'امسح منتج (+15)' : `${t.nav.scanner} (+15)`}</span>
           </button>
 
           <button
@@ -107,14 +118,14 @@ export function LoyaltyPointsTabView({
             className="inline-flex items-center gap-2 rounded-xl border border-teal-200 dark:border-teal-700 bg-white dark:bg-[#0B2832] px-4 py-2.5 text-xs sm:text-sm font-bold text-[#0F4C5C] dark:text-teal-100 hover:border-[#137868] active:scale-[0.97] transition-all min-h-[44px] whitespace-nowrap"
           >
             <ChefHat className="w-4 h-4 text-[#137868] dark:text-emerald-300" />
-            <span>وصفات صحية (+20)</span>
+            <span>{isAr ? 'وصفات صحية (+20)' : `${t.wellness.recipesTab} (+20)`}</span>
           </button>
         </div>
       </div>
 
       {/* Zero-start Earning Rules Strip */}
       <section
-        aria-label="طرق تجميع النقاط"
+        aria-label={isAr ? 'طرق تجميع النقاط' : 'How to Earn Points'}
         className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4"
       >
         <div className="rounded-2xl border border-orange-200/80 dark:border-teal-800 bg-white dark:bg-[#081F26] p-4 flex items-start gap-3 hm-shadow-card">
@@ -123,10 +134,12 @@ export function LoyaltyPointsTabView({
           </div>
           <div>
             <h2 className="font-display text-sm font-extrabold text-[#0F4C5C] dark:text-teal-50">
-              1. مسح أي منتج (+15 نقطة)
+              {isAr ? '1. مسح أي منتج (+15 نقطة)' : '1. Scan Any Product (+15 pts)'}
             </h2>
             <p className="text-xs text-slate-600 dark:text-teal-200/80 mt-0.5 leading-relaxed">
-              افحص باركود أو مكونات أي منتج داخل أو خارج التطبيق من الماسح لتحصل على 15 نقطة فوراً.
+              {isAr
+                ? 'افحص باركود أو مكونات أي منتج داخل أو خارج التطبيق من الماسح لتحصل على 15 نقطة فوراً.'
+                : 'Scan any barcode or ingredients label in the Smart Scanner to earn 15 points instantly.'}
             </p>
           </div>
         </div>
@@ -137,10 +150,12 @@ export function LoyaltyPointsTabView({
           </div>
           <div>
             <h2 className="font-display text-sm font-extrabold text-[#0F4C5C] dark:text-teal-50">
-              2. إتمام وصفة صحية (+20 نقطة)
+              {isAr ? '2. إتمام وصفة صحية (+20 نقطة)' : '2. Complete a Safe Recipe (+20 pts)'}
             </h2>
             <p className="text-xs text-slate-600 dark:text-teal-200/80 mt-0.5 leading-relaxed">
-              حضّر أي وصفة آمنة في ركن الصحة واضغط «أتممت تحضير الوصفة» لإضافة 20 نقطة مباشرة.
+              {isAr
+                ? 'حضّر أي وصفة آمنة في ركن الصحة واضغط «أتممت تحضير الوصفة» لإضافة 20 نقطة مباشرة.'
+                : 'Prepare any allergy-safe recipe in Wellness Hub and mark it completed for +20 points.'}
             </p>
           </div>
         </div>
@@ -151,10 +166,14 @@ export function LoyaltyPointsTabView({
           </div>
           <div>
             <h2 className="font-display text-sm font-extrabold text-[#0F4C5C] dark:text-teal-50">
-              3. الشراء من فروعنا الـ {BRANCH_SEEDS.length}
+              {isAr
+                ? `3. الشراء من فروعنا الـ ${BRANCH_SEEDS.length}`
+                : `3. Shop at ${BRANCH_SEEDS.length} Branches`}
             </h2>
             <p className="text-xs text-slate-600 dark:text-teal-200/80 mt-0.5 leading-relaxed">
-              اعرض باركود كرت النقاط عند الكاشير في أي فرع بالإسكندرية أو الساحل أو الدلتا أو القاهرة.
+              {isAr
+                ? 'اعرض باركود كرت النقاط عند الكاشير في أي فرع بالإسكندرية أو الساحل أو الدلتا أو القاهرة.'
+                : 'Present your digital loyalty barcode at checkout across Alexandria, North Coast, Delta & Cairo.'}
             </p>
           </div>
         </div>
@@ -165,10 +184,12 @@ export function LoyaltyPointsTabView({
           </div>
           <div>
             <h2 className="font-display text-sm font-extrabold text-[#0F4C5C] dark:text-teal-50">
-              4. طلبات الدليفري 15260
+              {isAr ? '4. طلبات الدليفري 15260' : '4. Express Orders 15260'}
             </h2>
             <p className="text-xs text-slate-600 dark:text-teal-200/80 mt-0.5 leading-relaxed">
-              مع كل طلب توصيل مؤكد عبر السلة أو 15260 تُضاف نقاط صحة جديدة تلقائياً إلى رصيدك.
+              {isAr
+                ? 'مع كل طلب توصيل مؤكد عبر السلة أو 15260 تُضاف نقاط صحة جديدة تلقائياً إلى رصيدك.'
+                : 'Every confirmed delivery order via the app or hotline 15260 automatically credits new points.'}
             </p>
           </div>
         </div>
@@ -189,10 +210,13 @@ export function LoyaltyPointsTabView({
           <div>
             <h2 className="font-display text-xl font-extrabold text-[#0F4C5C] dark:text-teal-50 flex items-center gap-2">
               <Sparkles className="w-5 h-5 text-[#FF5E1A]" />
-              <span>كوبونات ومكافآت المنتجات الصحية</span>
+              <span>{t.loyalty.rewardsTitle}</span>
             </h2>
             <p className="text-xs text-slate-600 dark:text-teal-200/80 mt-0.5">
-              رصيدك الحالي: <strong className="text-[#FF5E1A] dark:text-amber-300 tabular-nums">{healthPoints} نقطة</strong>
+              {t.loyalty.currentPoints}:{' '}
+              <strong className="text-[#FF5E1A] dark:text-amber-300 tabular-nums">
+                {healthPoints} {t.common.points}
+              </strong>
             </p>
           </div>
         </div>
@@ -202,6 +226,7 @@ export function LoyaltyPointsTabView({
             const canAfford = healthPoints >= reward.pointsCost;
             const isApplied = activeReward?.id === reward.id;
             const couponCode = REWARD_COUPON_CODES[reward.id] || `HM-${reward.id.toUpperCase()}`;
+            const localizedReward = translateLoyaltyReward(reward, language);
             return (
               <div
                 key={reward.id}
@@ -214,7 +239,8 @@ export function LoyaltyPointsTabView({
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-bold text-[#FF5E1A] dark:text-amber-300 tabular-nums">
-                      {reward.pointsCost} نقطة · وفر {reward.discountEgp} ج.م
+                      {reward.pointsCost} {t.common.points} ·{' '}
+                      {isAr ? 'مكافأة حصرية' : 'Exclusive Reward'}
                     </span>
                     <button
                       type="button"
@@ -230,10 +256,10 @@ export function LoyaltyPointsTabView({
                     </button>
                   </div>
                   <h3 className="font-display text-base font-extrabold text-[#0F4C5C] dark:text-teal-50">
-                    {reward.title}
+                    {localizedReward.title}
                   </h3>
                   <p className="text-xs text-slate-600 dark:text-teal-200/80 leading-relaxed">
-                    {reward.description}
+                    {localizedReward.description}
                   </p>
                 </div>
 
@@ -253,10 +279,12 @@ export function LoyaltyPointsTabView({
                   }`}
                 >
                   {isApplied
-                    ? 'مفعلة على الطلب القادم (إلغاء)'
+                    ? `${t.loyalty.redeemedBtn} (${t.common.cancel})`
                     : canAfford
-                      ? 'استبدال وتفعيل الكوبون'
-                      : `تحتاج ${reward.pointsCost - healthPoints} نقطة إضافية`}
+                      ? t.loyalty.redeemBtn
+                      : isAr
+                        ? `تحتاج ${reward.pointsCost - healthPoints} نقطة إضافية`
+                        : `Need ${reward.pointsCost - healthPoints} more ${t.common.points}`}
                 </button>
               </div>
             );
@@ -269,20 +297,22 @@ export function LoyaltyPointsTabView({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-display text-base font-extrabold text-[#0F4C5C] dark:text-teal-50 flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 text-[#059669] dark:text-emerald-300" />
-            <span>سجل حركات النقاط</span>
+            <span>{t.loyalty.historyTitle}</span>
           </h2>
           <span className="text-[11px] text-slate-500 dark:text-teal-300/80">
-            آخر تحديث: {PRODUCT_DATA_LAST_UPDATED}
+            {isAr ? 'آخر تحديث:' : 'Last updated:'} {PRODUCT_DATA_LAST_UPDATED}
           </span>
         </div>
 
         {pointsHistory.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-orange-200 dark:border-teal-700 bg-[#FFFBF5] dark:bg-[#0B262F] p-6 text-center space-y-2">
             <p className="text-sm font-bold text-[#0F4C5C] dark:text-teal-50">
-              رصيدك الآن 0 نقطة — لم تبدأ تجميع النقاط بعد
+              {t.loyalty.noHistory}
             </p>
             <p className="text-xs text-slate-600 dark:text-teal-200/80">
-              امسح باركود أي منتج في خانة الماسح أو أتمم تحضير وصفة في ركن الصحة ليظهر رصيدك وسجل نقاطك هنا فوراً.
+              {isAr
+                ? 'امسح باركود أي منتج في خانة الماسح أو أتمم تحضير وصفة في ركن الصحة ليظهر رصيدك وسجل نقاطك هنا فوراً.'
+                : 'Scan any barcode or complete a safe recipe in Wellness Hub to earn points instantly.'}
             </p>
           </div>
         ) : (
@@ -292,7 +322,7 @@ export function LoyaltyPointsTabView({
                 key={entry.id}
                 className="flex items-center justify-between rounded-xl bg-[#FFFDF9] dark:bg-[#0B262F] border border-orange-100 dark:border-teal-800 px-3.5 py-2.5 text-xs"
               >
-                <span className="text-slate-700 dark:text-teal-100 truncate pl-2">{entry.label}</span>
+                <span className="text-slate-700 dark:text-teal-100 truncate pe-2">{entry.label}</span>
                 <span
                   className={`font-mono font-bold tabular-nums ${
                     entry.delta >= 0 ? 'text-[#059669] dark:text-emerald-300' : 'text-[#FF5E1A] dark:text-amber-300'
@@ -307,7 +337,11 @@ export function LoyaltyPointsTabView({
 
         <div className="pt-2 border-t border-orange-100 dark:border-teal-800/70 flex items-center gap-2 text-xs text-slate-600 dark:text-teal-200/80">
           <Lock className="w-3.5 h-3.5 text-[#0F4C5C] dark:text-teal-300 shrink-0" />
-          <span>يُحفظ رصيدك محلياً للعمل أوفلاين، ويُزامن تلقائياً مع قاعدة بيانات HEALTH MATCH السحابية فور توفر الاتصال.</span>
+          <span>
+            {isAr
+              ? 'يُحفظ رصيدك محلياً للعمل أوفلاين، ويُزامن تلقائياً مع قاعدة بيانات HEALTH MATCH السحابية فور توفر الاتصال.'
+              : 'Your balance is saved locally for offline reliability and syncs automatically when online.'}
+          </span>
         </div>
       </section>
     </div>

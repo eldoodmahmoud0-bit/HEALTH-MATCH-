@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-export const CURRENT_VERSION = '1.0.0';
+export const CURRENT_VERSION = '3.0.0';
 export const CURRENT_APP_VERSION = CURRENT_VERSION;
 export const DISMISSED_VERSION_STORAGE_KEY = 'health_match_dismissed_version';
 

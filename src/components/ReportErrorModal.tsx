@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { CheckCircle2, Flag, Loader2, Send, X } from 'lucide-react';
+import { useI18n } from '../i18n/I18nContext';
 import { playHapticFeedback } from '../utils/haptics';
 
 interface ReportErrorModalProps {
@@ -10,11 +11,18 @@ interface ReportErrorModalProps {
   onClose: () => void;
 }
 
-const REPORT_REASONS = [
+const REPORT_REASONS_AR = [
   'مكونات غير مطابقة للعبوة الأصلية',
   'تحذير حساسية مفقود أو غير دقيق',
   'مكتوب خالي من مسبب لكن العبوة تحتوي عليه',
   'اسم المنتج أو الصورة غير مطابقة',
+];
+
+const REPORT_REASONS_EN = [
+  'Ingredients do not match original package',
+  'Missing or inaccurate allergen warning',
+  'Marked allergen-free but package lists traces',
+  'Incorrect product title or photo',
 ];
 
 export function ReportErrorModal({
@@ -23,7 +31,10 @@ export function ReportErrorModal({
   barcode,
   onClose,
 }: ReportErrorModalProps) {
-  const [reason, setReason] = useState(REPORT_REASONS[0]);
+  const { t, language, dir } = useI18n();
+  const isAr = language === 'ar';
+  const reasonsList = isAr ? REPORT_REASONS_AR : REPORT_REASONS_EN;
+  const [reason, setReason] = useState(reasonsList[0]);
   const [details, setDetails] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submittedId, setSubmittedId] = useState<string | null>(null);
@@ -71,6 +82,7 @@ export function ReportErrorModal({
     <AnimatePresence>
       {open && (
         <motion.div
+          dir={dir}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -78,7 +90,7 @@ export function ReportErrorModal({
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#093642]/60 backdrop-blur-xs p-4 overflow-y-auto"
           role="dialog"
           aria-modal="true"
-          aria-label="بلّغ عن معلومة غير صحيحة"
+          aria-label={isAr ? 'بلّغ عن معلومة غير صحيحة' : 'Report Product Data Error'}
           onClick={resetAndClose}
         >
           <motion.div
@@ -92,12 +104,14 @@ export function ReportErrorModal({
             <div className="flex items-center justify-between gap-3 border-b border-orange-100 pb-3">
               <div className="flex items-center gap-2 text-[#0F4C5C]">
                 <Flag className="w-5 h-5 text-[#FF5E1A]" />
-                <h2 className="font-display text-lg font-extrabold">بلّغ عن غلط في البيانات</h2>
+                <h2 className="font-display text-lg font-extrabold">
+                  {isAr ? 'بلّغ عن غلط في البيانات' : 'Report Data Issue'}
+                </h2>
               </div>
               <button
                 type="button"
                 onClick={resetAndClose}
-                aria-label="إغلاق نافذة البلاغ"
+                aria-label={t.common.close}
                 className="flex h-9 w-9 items-center justify-center rounded-xl border border-orange-200 text-[#0F4C5C] hover:bg-[#FFF5EA]"
               >
                 <X className="w-4 h-4" />
@@ -110,17 +124,21 @@ export function ReportErrorModal({
                   <CheckCircle2 className="w-6 h-6" />
                 </div>
                 <h3 className="font-display text-base font-extrabold text-[#0F4C5C]">
-                  شكراً لحرصك! تم استلام بلاغك للمراجعة الفورية
+                  {isAr
+                    ? 'شكراً لحرصك! تم استلام بلاغك للمراجعة الفورية'
+                    : 'Thank you! Your report was submitted for review'}
                 </h3>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  رقم المتابعة: <span className="font-mono font-bold text-[#FF5E1A]">{submittedId}</span> · سيقوم فريق التغذية بتحديث بيانات «{itemName}» فوراً.
+                  {isAr
+                    ? `رقم المتابعة: ${submittedId} · سيقوم فريق التغذية بتحديث بيانات «${itemName}» فوراً.`
+                    : `Reference: ${submittedId} · Our safety team will verify "${itemName}" promptly.`}
                 </p>
                 <button
                   type="button"
                   onClick={resetAndClose}
                   className="rounded-xl bg-[#0F4C5C] px-6 py-2.5 text-xs font-bold text-white hover:bg-[#0B3B49] min-h-[40px]"
                 >
-                  إغلاق
+                  {t.common.close}
                 </button>
               </div>
             ) : (
@@ -129,21 +147,21 @@ export function ReportErrorModal({
                   <p className="font-bold text-[#0F4C5C] truncate">{itemName}</p>
                   {barcode && (
                     <p className="font-mono text-[11px] text-slate-500 mt-0.5 tabular-nums">
-                      باركود: {barcode}
+                      {t.scanner.barcodeTab}: {barcode}
                     </p>
                   )}
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
-                    نوع الخطأ المكتشف
+                    {isAr ? 'نوع الخطأ المكتشف' : 'Issue Type'}
                   </label>
                   <select
                     value={reason}
                     onChange={(e) => setReason(e.target.value)}
                     className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-800 focus:border-[#FF5E1A] focus:outline-none min-h-[42px]"
                   >
-                    {REPORT_REASONS.map((r) => (
+                    {reasonsList.map((r) => (
                       <option key={r} value={r}>
                         {r}
                       </option>
@@ -153,13 +171,19 @@ export function ReportErrorModal({
 
                 <div>
                   <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
-                    تفاصيل الملاحظة (ما المكتوب على العبوة؟)
+                    {isAr
+                      ? 'تفاصيل الملاحظة (ما المكتوب على العبوة؟)'
+                      : 'Details (What does the physical label state?)'}
                   </label>
                   <textarea
                     rows={3}
                     value={details}
                     onChange={(e) => setDetails(e.target.value)}
-                    placeholder="مثال: مكتوب على العبوة قد يحتوي على آثار مكسرات أو شرش لبن..."
+                    placeholder={
+                      isAr
+                        ? 'مثال: مكتوب على العبوة قد يحتوي على آثار مكسرات أو شرش لبن...'
+                        : 'e.g. Label mentions trace nuts or whey derivative...'
+                    }
                     className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-xs text-slate-800 focus:border-[#FF5E1A] focus:outline-none"
                   />
                 </div>
@@ -176,7 +200,7 @@ export function ReportErrorModal({
                     onClick={resetAndClose}
                     className="rounded-xl border border-orange-200 px-4 py-2 text-xs font-bold text-[#0F4C5C] min-h-[40px]"
                   >
-                    إلغاء
+                    {t.common.cancel}
                   </button>
                   <button
                     type="submit"
@@ -188,7 +212,7 @@ export function ReportErrorModal({
                     ) : (
                       <Send className="w-3.5 h-3.5" />
                     )}
-                    <span>إرسال البلاغ</span>
+                    <span>{isAr ? 'إرسال البلاغ' : 'Submit Report'}</span>
                   </button>
                 </div>
               </form>

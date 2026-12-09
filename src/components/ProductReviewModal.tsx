@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { CheckCircle2, MessageSquarePlus, Send, Star, X } from 'lucide-react';
 import { formatAllergyLabel } from '../data/catalog';
+import { useI18n } from '../i18n/I18nContext';
+import { translateAllergyLabel } from '../i18n/translations';
 import type { CommunityReview, FamilyProfile, Product } from '../types/healthMatch';
 import { playHapticFeedback } from '../utils/haptics';
 
@@ -14,12 +16,20 @@ interface ProductReviewModalProps {
   onSubmitReview: (review: CommunityReview) => void;
 }
 
-const RATING_LABELS: Record<number, string> = {
+const RATING_LABELS_AR: Record<number, string> = {
   1: 'غير مناسب',
   2: 'مقبول',
   3: 'جيد',
   4: 'جيد جداً',
   5: 'ممتاز وآمن',
+};
+
+const RATING_LABELS_EN: Record<number, string> = {
+  1: 'Not Suitable',
+  2: 'Fair',
+  3: 'Good',
+  4: 'Very Good',
+  5: 'Excellent & Safe',
 };
 
 export function ProductReviewModal({
@@ -30,6 +40,9 @@ export function ProductReviewModal({
   onClose,
   onSubmitReview,
 }: ProductReviewModalProps) {
+  const { t, language, dir } = useI18n();
+  const isAr = language === 'ar';
+  const ratingLabels = isAr ? RATING_LABELS_AR : RATING_LABELS_EN;
   const [rating, setRating] = useState<number>(5);
   const [hoverRating, setHoverRating] = useState<number>(0);
   const [authorName, setAuthorName] = useState<string>(activeProfile.name);
@@ -87,6 +100,7 @@ export function ProductReviewModal({
     <AnimatePresence>
       {open && product && (
         <motion.div
+          dir={dir}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -94,7 +108,7 @@ export function ProductReviewModal({
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#093642]/60 backdrop-blur-xs p-4 overflow-y-auto"
           role="dialog"
           aria-modal="true"
-          aria-label={`تقييم ${product.name}`}
+          aria-label={`${t.home.reviewsBtn}: ${product.name}`}
           onClick={onClose}
         >
           <motion.div
@@ -109,7 +123,7 @@ export function ProductReviewModal({
               <div className="flex items-center gap-2 text-[#0F4C5C] min-w-0">
                 <MessageSquarePlus className="w-5 h-5 text-[#FF5E1A] shrink-0" />
                 <h2 className="font-display text-lg font-extrabold truncate">
-                  تقييم المنتج السريع
+                  {isAr ? 'تقييم المنتج السريع' : `Quick ${t.home.reviewsBtn}`}
                 </h2>
               </div>
               <button
@@ -118,7 +132,7 @@ export function ProductReviewModal({
                   playHapticFeedback('tap');
                   onClose();
                 }}
-                aria-label="إغلاق نافذة التقييم"
+                aria-label={t.common.close}
                 className="flex h-10 w-10 items-center justify-center rounded-xl border border-orange-200 text-[#0F4C5C] hover:bg-[#FFF5EA] active:scale-[0.94] transition-all shrink-0"
               >
                 <X className="w-4 h-4" />
@@ -132,8 +146,12 @@ export function ProductReviewModal({
               </p>
               <p className="text-[11px] text-slate-600 mt-1">
                 {activeProfile.allergies.length > 0
-                  ? `ملف الحساسية: ${activeProfile.allergies.map(formatAllergyLabel).join(' · ')}`
-                  : 'شارك رأيك حول الطعم والأمان مع مجتمع HEALTH MATCH'}
+                  ? `${t.home.allergensLabel} ${activeProfile.allergies
+                      .map((a) => translateAllergyLabel(a, language, formatAllergyLabel(a)))
+                      .join(' · ')}`
+                  : isAr
+                    ? 'شارك رأيك حول الطعم والأمان مع مجتمع HEALTH MATCH'
+                    : 'Share your feedback on taste and safety with HEALTH MATCH'}
               </p>
             </div>
 
@@ -143,10 +161,14 @@ export function ProductReviewModal({
                   <CheckCircle2 className="w-6 h-6" />
                 </div>
                 <h3 className="font-display text-base font-extrabold text-[#0F4C5C]">
-                  شكراً لمشاركتك! تم نشر تقييمك بنجاح
+                  {isAr
+                    ? 'شكراً لمشاركتك! تم نشر تقييمك بنجاح'
+                    : 'Thank you! Your review has been published'}
                 </h3>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  أُضيف تقييمك ({rating} من 5 نجوم) إلى آراء مجتمع HEALTH MATCH وحصلت على +25 نقطة صحة.
+                  {isAr
+                    ? `أُضيف تقييمك (${rating} من 5 نجوم) إلى آراء مجتمع HEALTH MATCH وحصلت على +25 نقطة صحة.`
+                    : `Your ${rating}/5 rating is now live and +25 health points were credited.`}
                 </p>
                 <button
                   type="button"
@@ -156,7 +178,7 @@ export function ProductReviewModal({
                   }}
                   className="rounded-xl bg-[#0F4C5C] px-6 py-2.5 text-xs font-bold text-white hover:bg-[#0B3B49] active:scale-[0.97] transition-all min-h-[42px]"
                 >
-                  تم
+                  {t.common.close}
                 </button>
               </div>
             ) : (
@@ -164,10 +186,10 @@ export function ProductReviewModal({
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-2">
                     <label className="text-xs font-bold text-[#0F4C5C]">
-                      تقييمك بالنجوم (من 1 إلى 5)
+                      {isAr ? 'تقييمك بالنجوم (من 1 إلى 5)' : 'Your Star Rating (1-5)'}
                     </label>
                     <span className="text-xs font-extrabold text-[#FF5E1A] tabular-nums">
-                      {displayRating} / 5 · {RATING_LABELS[displayRating]}
+                      {displayRating} / 5 · {ratingLabels[displayRating]}
                     </span>
                   </div>
                   <div
@@ -188,7 +210,7 @@ export function ProductReviewModal({
                             playHapticFeedback('tap');
                             setRating(starValue);
                           }}
-                          aria-label={`تقييم ${starValue} من 5 نجوم`}
+                          aria-label={`${starValue} / 5`}
                           aria-pressed={rating === starValue}
                           className={`flex h-11 w-11 items-center justify-center rounded-xl transition-colors ${
                             active
@@ -205,27 +227,31 @@ export function ProductReviewModal({
 
                 <div>
                   <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
-                    الاسم الظاهر في التقييم
+                    {t.onboarding.nameLabel}
                   </label>
                   <input
                     type="text"
                     value={authorName}
                     onChange={(e) => setAuthorName(e.target.value)}
-                    placeholder="اكتب اسمك"
+                    placeholder={t.onboarding.namePlaceholder}
                     className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-xs text-slate-800 focus:border-[#FF5E1A] focus:outline-none min-h-[42px]"
                   />
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
-                    تعليقك وتجربتك مع المنتج
+                    {isAr ? 'تعليقك وتجربتك مع المنتج' : 'Your Experience & Review'}
                   </label>
                   <textarea
                     rows={3}
                     required
                     value={comment}
                     onChange={(e) => setComment(e.target.value)}
-                    placeholder="شارك تجربتك مع المنتج، الطعم، وملاءمته لحساسيتك..."
+                    placeholder={
+                      isAr
+                        ? 'شارك تجربتك مع المنتج، الطعم، وملاءمته لحساسيتك...'
+                        : 'Share taste, quality, and allergy safety feedback...'
+                    }
                     className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-xs text-slate-800 focus:border-[#FF5E1A] focus:outline-none"
                   />
                 </div>
@@ -239,7 +265,7 @@ export function ProductReviewModal({
                     }}
                     className="rounded-xl border border-orange-200 px-4 py-2.5 text-xs font-bold text-[#0F4C5C] hover:bg-[#FFF5EA] min-h-[42px]"
                   >
-                    إلغاء
+                    {t.common.cancel}
                   </button>
                   <button
                     type="submit"
@@ -247,7 +273,7 @@ export function ProductReviewModal({
                     className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-5 py-2.5 text-xs font-bold text-white shadow-sm hover:from-[#E64D0D] hover:to-[#F57C00] active:scale-[0.97] disabled:opacity-50 transition-all min-h-[42px]"
                   >
                     <Send className="w-3.5 h-3.5" />
-                    <span>نشر التقييم (+25 نقطة)</span>
+                    <span>{isAr ? 'نشر التقييم (+25 نقطة)' : 'Publish (+25 pts)'}</span>
                   </button>
                 </div>
               </form>
@@ -256,9 +282,9 @@ export function ProductReviewModal({
             {productReviews.length > 0 && (
               <div className="border-t border-orange-100 pt-3 space-y-2">
                 <p className="text-xs font-bold text-[#0F4C5C]">
-                  آراء العملاء السابقة ({productReviews.length})
+                  {t.home.reviewsBtn} ({productReviews.length})
                 </p>
-                <div className="space-y-2 max-h-36 overflow-y-auto pl-1">
+                <div className="space-y-2 max-h-36 overflow-y-auto ps-1">
                   {productReviews.slice(0, 3).map((rev) => (
                     <div
                       key={rev.id}

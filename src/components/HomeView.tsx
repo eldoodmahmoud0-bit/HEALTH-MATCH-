@@ -45,6 +45,12 @@ import {
   useAdVoicePlayer,
 } from '../utils/adVoicePlayer';
 import { playHapticFeedback } from '../utils/haptics';
+import { useI18n } from '../i18n/I18nContext';
+import {
+  translateAllergyDesc,
+  translateAllergyLabel,
+  translateGender,
+} from '../i18n/translations';
 import type { ScanHistoryEntry } from '../utils/offlineSync';
 import { buildNonRepeatingMediaMap } from '../utils/productVisuals';
 import { EmergencyAllergyCard } from './EmergencyAllergyCard';
@@ -116,6 +122,8 @@ export function HomeView({
   onUpdateEmergencyPhone,
   onAddReview,
 }: HomeViewProps) {
+  const { language, t, dir } = useI18n();
+  const isAr = language === 'ar';
   const [selectedCategory, setSelectedCategory] = useState<AllergyKey | 'my_allergies' | 'all'>(() =>
     activeProfile.allergies.length === 1
       ? activeProfile.allergies[0]
@@ -290,31 +298,33 @@ export function HomeView({
         <div className="space-y-1.5">
           <div className="inline-flex items-center gap-2 text-xs font-extrabold text-[#F4D06F]">
             <ShieldCheck className="w-4 h-4 shrink-0" />
-            <span>درع الحماية الذكي · HEALTH MATCH 2.0</span>
+            <span>{t.hero.kicker}</span>
           </div>
           <h2 className="font-display text-lg md:text-xl font-extrabold text-white">
-            إحصائيات الحماية الشخصية لـ {activeProfile.name}
+            {isAr
+              ? `إحصائيات الحماية الشخصية لـ ${activeProfile.name}`
+              : `${t.header.safetyTitle} — ${activeProfile.name}`}
           </h2>
           <p className="text-xs text-teal-100/90">
-            رصد لحظي لكل منتج فحصته وحماية فورية من مسببات الحساسية أونلاين وأوفلاين.
+            {t.hero.subtitle}
           </p>
         </div>
 
         <div className="grid grid-cols-3 gap-2.5 sm:gap-3.5 shrink-0">
           <div className="rounded-2xl border border-white/15 bg-white/10 backdrop-blur-xs px-3.5 py-2.5 text-center min-w-[92px]">
-            <p className="text-[11px] font-bold text-teal-100">منتجات مفحوصة</p>
+            <p className="text-[11px] font-bold text-teal-100">{isAr ? 'منتجات مفحوصة' : 'Scanned'}</p>
             <p className="font-display text-2xl font-extrabold text-white tabular-nums mt-0.5">
               {totalScannedCount}
             </p>
           </div>
           <div className="rounded-2xl border border-rose-300/35 bg-rose-500/20 backdrop-blur-xs px-3.5 py-2.5 text-center min-w-[92px]">
-            <p className="text-[11px] font-bold text-rose-100">مخاطر تم تجنبها</p>
+            <p className="text-[11px] font-bold text-rose-100">{isAr ? 'مخاطر تم تجنبها' : 'Avoided'}</p>
             <p className="font-display text-2xl font-extrabold text-[#FDE047] tabular-nums mt-0.5">
               {hazardsAvoidedCount}
             </p>
           </div>
           <div className="rounded-2xl border border-emerald-300/35 bg-emerald-500/20 backdrop-blur-xs px-3.5 py-2.5 text-center min-w-[92px]">
-            <p className="text-[11px] font-bold text-emerald-100">نتائج آمنة</p>
+            <p className="text-[11px] font-bold text-emerald-100">{isAr ? 'نتائج آمنة' : 'Safe Scans'}</p>
             <p className="font-display text-2xl font-extrabold text-emerald-300 tabular-nums mt-0.5">
               {safeScannedCount}
             </p>
@@ -331,7 +341,7 @@ export function HomeView({
             className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-4 py-2.5 text-xs font-extrabold text-white shadow-md hover:-translate-y-0.5 active:scale-[0.97] transition-all min-h-[42px] whitespace-nowrap"
           >
             <Camera className="w-4 h-4" />
-            <span>تصوير المكونات</span>
+            <span>{t.hero.scanCta}</span>
           </button>
 
           <button
@@ -347,7 +357,7 @@ export function HomeView({
             className="inline-flex items-center gap-1.5 rounded-xl border border-red-300/60 bg-red-600/90 px-4 py-2.5 text-xs font-extrabold text-white shadow-md hover:bg-red-600 active:scale-[0.97] transition-all min-h-[42px] whitespace-nowrap"
           >
             <HeartPulse className="w-4 h-4" />
-            <span>بطاقة الطوارئ SOS</span>
+            <span>{t.header.sosBtn}</span>
           </button>
         </div>
       </div>
@@ -356,21 +366,25 @@ export function HomeView({
 
   const profileStripSection = (
     <section
-      aria-label="ملف الحساسية النشط"
+      aria-label={t.header.safetyTitle}
       className="rounded-3xl border border-orange-200/80 dark:border-teal-800/60 bg-gradient-to-l from-[#FFEDD6] via-[#FFF9F0] to-[#DFF9EE] dark:from-[#0B2933] dark:via-[#091F26] dark:to-[#0A2B26] p-5 md:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 hm-shadow-card"
     >
       <div className="space-y-1">
         <div className="flex items-center gap-2 text-xs font-extrabold text-[#FF5E1A]">
           <UserCheck className="w-4 h-4" />
-          <span>ملف الحساسية النشط</span>
+          <span>{t.header.safetyTitle}</span>
         </div>
         <h2 className="font-display text-lg md:text-xl font-extrabold text-[#0F4C5C] dark:text-teal-100">
-          {activeProfile.name} · {activeProfile.age} سنة · {activeProfile.gender}
+          {activeProfile.name} · {activeProfile.age} {isAr ? 'سنة' : 'yrs'} · {translateGender(activeProfile.gender, language)}
         </h2>
         <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300">
           {activeProfile.allergies.length > 0
-            ? `يتم الفحص والتنبيه لـ: ${activeProfile.allergies.map(formatAllergyLabel).join(' · ')}`
-            : 'لم يتم تحديد حساسيات — يمكنك التخصيص من صفحة الملف الشخصي.'}
+            ? `${t.home.showingSafeFor} ${activeProfile.allergies
+                .map((a) => translateAllergyLabel(a, language, formatAllergyLabel(a)))
+                .join(' · ')}`
+            : isAr
+              ? 'لم يتم تحديد حساسيات — يمكنك التخصيص من صفحة الملف الشخصي.'
+              : 'No allergies selected yet — customize in Profile.'}
         </p>
       </div>
 
@@ -384,7 +398,7 @@ export function HomeView({
           className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-[#FF5E1A] via-[#FF7715] to-[#FF9800] px-4 py-2.5 text-xs sm:text-sm font-bold text-white shadow-[0_10px_22px_-8px_rgba(255,94,26,0.48)] hover:-translate-y-0.5 active:scale-[0.97] transition-all min-h-[44px] whitespace-nowrap shrink-0"
         >
           <Truck className="w-4 h-4 shrink-0" />
-          <span>خانة الدليفري 15260</span>
+          <span>{t.nav.delivery} · 15260</span>
         </button>
 
         <button
@@ -400,7 +414,7 @@ export function HomeView({
           className="inline-flex items-center gap-2 rounded-xl border border-rose-300 dark:border-rose-500/50 bg-gradient-to-l from-white to-rose-50 dark:from-[#0D252C] dark:to-rose-950/40 px-4 py-2.5 text-xs sm:text-sm font-bold text-rose-700 dark:text-rose-200 shadow-xs hover:-translate-y-0.5 hover:border-rose-400 active:scale-[0.97] transition-all min-h-[44px] whitespace-nowrap shrink-0"
         >
           <Barcode className="w-4 h-4 shrink-0" />
-          <span>بطاقة الطوارئ SOS</span>
+          <span>{t.header.sosBtn}</span>
         </button>
 
         <button
@@ -411,7 +425,7 @@ export function HomeView({
           }}
           className="rounded-xl bg-gradient-to-l from-[#0F4C5C] to-[#13697A] px-5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-[0_8px_20px_-8px_rgba(15,76,92,0.4)] hover:-translate-y-0.5 active:scale-[0.97] transition-all min-h-[44px] whitespace-nowrap shrink-0"
         >
-          تعديل الحساسية · ملفات العائلة
+          {t.nav.profile}
         </button>
       </div>
     </section>
@@ -588,14 +602,16 @@ export function HomeView({
   );
 
   const allergyCategoriesSection = (
-      <section aria-label="أقسام الحساسية بالصور" className="space-y-6">
+      <section aria-label={t.home.allCategories} className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
-            <h2 className="font-display text-2xl md:text-3xl font-extrabold text-[#0F4C5C]">
-              تصفح حسب نوع الحساسية
+            <h2 className="font-display text-2xl md:text-3xl font-extrabold text-[#0F4C5C] dark:text-teal-100">
+              {isAr ? 'تصفح حسب نوع الحساسية' : 'Browse by Allergy Type'}
             </h2>
-            <p className="text-sm text-slate-600 mt-1">
-              اضغط على أي قسم لعرض المنتجات الغذائية والعناية الشخصية الخالية من مسببه.
+            <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">
+              {isAr
+                ? 'اضغط على أي قسم لعرض المنتجات الغذائية والعناية الشخصية الخالية من مسببه.'
+                : 'Select an allergy category to view certified food and skin-care safe alternatives.'}
             </p>
           </div>
 
@@ -608,7 +624,7 @@ export function HomeView({
               }}
               className="text-sm font-bold text-[#FF5E1A] hover:underline whitespace-nowrap self-start sm:self-auto min-h-[44px] flex items-center"
             >
-              عرض جميع الأقسام
+              {t.home.allCategories}
             </button>
           )}
         </div>
@@ -619,6 +635,8 @@ export function HomeView({
             const isUserAllergy = activeProfile.allergies.includes(cat.id);
             const catCount = categoryCounts[cat.id];
             const catAd = CATEGORY_FIXED_ADS[cat.id];
+            const localizedLabel = translateAllergyLabel(cat.id, language, cat.label);
+            const localizedDesc = translateAllergyDesc(cat.id, language, cat.description);
             return (
               <button
                 key={cat.id}
@@ -638,7 +656,7 @@ export function HomeView({
                 style={{
                   backgroundImage: `linear-gradient(155deg, ${cat.accentTint} 0%, #FFFFFF 100%)`,
                 }}
-                className={`group text-right rounded-2xl overflow-hidden border transition-all duration-300 flex flex-col active:scale-[0.98] ${
+                className={`group text-start rounded-2xl overflow-hidden border transition-all duration-300 flex flex-col active:scale-[0.98] ${
                   isSelected
                     ? 'border-[#FF5E1A] ring-2 ring-[#FF5E1A]/30 -translate-y-1.5 hm-shadow-card-hover'
                     : 'border-white/90 hm-shadow-card hover:border-[#FF5E1A]/60 hover:-translate-y-1.5 hover:hm-shadow-card-hover'
@@ -648,7 +666,7 @@ export function HomeView({
                   {cat.image ? (
                     <img
                       src={cat.image}
-                      alt={cat.label}
+                      alt={localizedLabel}
                       referrerPolicy="no-referrer"
                       className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.06]"
                     />
@@ -660,22 +678,22 @@ export function HomeView({
                   <div>
                     <div className="flex items-center justify-between gap-2">
                       <h3 className="font-display text-base font-extrabold text-[#0F4C5C]">
-                        {cat.label}
+                        {localizedLabel}
                       </h3>
                       {isUserAllergy && (
                         <span className="text-xs font-extrabold text-[#FF5E1A]">
-                          يطابق ملفك
+                          {isAr ? 'يطابق ملفك' : 'Matches Profile'}
                         </span>
                       )}
                     </div>
                     <p className="text-xs text-slate-700 mt-1 line-clamp-2 leading-relaxed">
-                      {cat.description}
+                      {localizedDesc}
                     </p>
                     <p className="text-[11px] font-bold text-[#FF5E1A] mt-2 truncate">
-                      إعلان ثابت: {catAd.companyName}
+                      {isAr ? `إعلان ثابت: ${catAd.companyName}` : `Featured: ${catAd.companyName}`}
                     </p>
                     <p className="text-xs font-extrabold text-[#059669] mt-0.5 tabular-nums">
-                      {catCount} منتج بالصور جاهز فوراً
+                      {isAr ? `${catCount} منتج بالصور جاهز فوراً` : `${catCount} verified items`}
                     </p>
                   </div>
                 </div>
@@ -738,17 +756,27 @@ export function HomeView({
       >
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-orange-200/70 pb-5">
           <div className="space-y-2">
-            <h2 className="font-display text-2xl md:text-3xl font-extrabold text-[#0F4C5C]">
+            <h2 className="font-display text-2xl md:text-3xl font-extrabold text-[#0F4C5C] dark:text-teal-100">
               {selectedCategory === 'all'
-                ? 'دليل الشركات والمنتجات الآمنة بالصور'
+                ? t.home.productsHeading
                 : selectedCategory === 'my_allergies'
-                  ? `منتجات مخصصة لحساسيتك المختارة (${activeProfile.allergies.map(formatAllergyLabel).join(' · ')})`
-                  : `قسم: ${ALLERGY_CATEGORIES.find((c) => c.id === selectedCategory)?.label}`}
+                  ? `${t.home.safeOnlyToggle} (${activeProfile.allergies
+                      .map((a) => translateAllergyLabel(a, language, formatAllergyLabel(a)))
+                      .join(' · ')})`
+                  : `${translateAllergyLabel(
+                      selectedCategory,
+                      language,
+                      ALLERGY_CATEGORIES.find((c) => c.id === selectedCategory)?.label || ''
+                    )}`}
             </h2>
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-slate-600 dark:text-slate-300">
               {isFocusedAllergyMode
-                ? 'تظهر لك الآن منتجات حساسيتك المختارة بالصور فقط — ويمكنك التبديل لأي قسم آخر بالأسفل.'
-                : 'اختاري أي حساسية بالأعلى لعرض إعلانها الثابت ومنتجاتها المصوّرة مباشرة.'}
+                ? isAr
+                  ? 'تظهر لك الآن منتجات حساسيتك المختارة بالصور فقط — ويمكنك التبديل لأي قسم آخر بالأسفل.'
+                  : 'Showing safe products matching your selected allergy filter — switch categories anytime below.'
+                : isAr
+                  ? 'اختاري أي حساسية بالأعلى لعرض إعلانها الثابت ومنتجاتها المصوّرة مباشرة.'
+                  : 'Select an allergy above to view verified brands and safe products immediately.'}
             </p>
             {activeProfile.allergies.length > 0 && (
               <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -767,7 +795,7 @@ export function HomeView({
                         : 'border border-orange-200 bg-white text-[#0F4C5C] hover:border-[#FF5E1A]'
                     }`}
                   >
-                    كل حساسياتي المختارة
+                    {t.home.safeOnlyToggle}
                   </button>
                 )}
                 {activeProfile.allergies.map((allergyKey) => (
@@ -786,7 +814,7 @@ export function HomeView({
                         : 'border border-orange-200 bg-white text-[#0F4C5C] hover:border-[#0F4C5C]'
                     }`}
                   >
-                    {formatAllergyLabel(allergyKey)}
+                    {translateAllergyLabel(allergyKey, language, formatAllergyLabel(allergyKey))}
                   </button>
                 ))}
                 {isFocusedAllergyMode && (
@@ -800,7 +828,7 @@ export function HomeView({
                     }}
                     className="text-xs font-bold text-[#FF5E1A] hover:underline px-2 py-1.5"
                   >
-                    تصفح جميع الأقسام والشركات
+                    {t.home.allCategories}
                   </button>
                 )}
               </div>
@@ -808,7 +836,7 @@ export function HomeView({
           </div>
 
           <div className="relative w-full md:w-80">
-            <Search className="w-4 h-4 text-orange-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-orange-400 absolute start-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="search"
               value={searchQuery}
@@ -816,8 +844,8 @@ export function HomeView({
                 setSearchQuery(e.target.value);
                 setVisibleCount(PAGE_SIZE);
               }}
-              placeholder="ابحث باسم الشركة، المنتج، أو الباركود..."
-              className="w-full rounded-xl border border-orange-200 bg-white pr-10 pl-4 py-2.5 text-sm text-slate-900 focus:border-[#FF5E1A] focus:outline-none min-h-[44px]"
+              placeholder={t.home.searchPlaceholder}
+              className="w-full rounded-xl border border-orange-200 dark:border-teal-700/70 bg-white dark:bg-[#071920] dark:text-white ps-10 pe-4 py-2.5 text-sm text-slate-900 focus:border-[#FF5E1A] focus:outline-none min-h-[44px]"
             />
           </div>
         </div>
@@ -1137,15 +1165,11 @@ export function HomeView({
 
         {/* Product Grid */}
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="font-display text-lg font-extrabold text-[#0F4C5C]">
-              {selectedCategory === 'all'
-                ? 'المنتجات الغذائية والطبية المصرية والمستوردة'
-                : selectedCategory === 'my_allergies'
-                  ? `المنتجات المخصصة لملف ${activeProfile.name} (${activeProfile.allergies.map(formatAllergyLabel).join(' · ')})`
-                  : `منتجات قسم: ${ALLERGY_CATEGORIES.find((c) => c.id === selectedCategory)?.label}`}
-              <span className="mr-2 text-sm font-normal text-slate-500 tabular-nums">
-                (عرض {displayedProducts.length} من أصل {filteredProducts.length} منتج)
+            <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-display text-lg font-extrabold text-[#0F4C5C] dark:text-teal-100">
+              {t.home.productsHeading}
+              <span className="ms-2 text-sm font-normal text-slate-500 tabular-nums">
+                ({displayedProducts.length} / {filteredProducts.length})
               </span>
             </h3>
             {(selectedBrandId !== 'all' || selectedCategory !== 'all') && (
@@ -1159,7 +1183,7 @@ export function HomeView({
                 }}
                 className="text-xs font-bold text-[#FF5E1A] hover:underline"
               >
-                عرض جميع المنتجات
+                {t.common.viewAll}
               </button>
             )}
           </div>
@@ -1167,7 +1191,7 @@ export function HomeView({
           {filteredProducts.length === 0 ? (
             <div className="rounded-2xl border border-orange-200/80 bg-gradient-to-br from-[#FFF4E6] via-white to-[#ECFDF5] p-10 text-center space-y-3 hm-shadow-card">
               <p className="text-sm font-bold text-[#0F4C5C]">
-                لا توجد منتجات مطابقة لبحثك الحالي.
+                {t.home.noProductsFound}
               </p>
               <button
                 type="button"
@@ -1180,7 +1204,7 @@ export function HomeView({
                 }}
                 className="rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-5 py-2.5 text-xs font-bold text-white shadow-sm hover:from-[#E64D0D] hover:to-[#F57C00] active:scale-[0.97] transition-all"
               >
-                عرض جميع المنتجات
+                {t.common.viewAll}
               </button>
             </div>
           ) : (
@@ -1220,7 +1244,7 @@ export function HomeView({
                       <div className="p-5 space-y-2.5">
                         <div className="text-xs text-slate-500 dark:text-slate-400">
                           {product.brandName}
-                          {product.isEgyptian ? ' · صنع في مصر' : ''} · {product.unit}
+                          {product.isEgyptian ? (isAr ? ' · صنع في مصر' : ' · Made in Egypt') : ''} · {product.unit}
                         </div>
                         <h4 className="font-display text-lg font-extrabold text-[#0F4C5C] dark:text-teal-100 leading-snug">
                           {product.name}
@@ -1230,20 +1254,26 @@ export function HomeView({
                           <div className="flex items-center gap-1.5 text-xs font-bold text-rose-700">
                             <ShieldAlert className="w-4 h-4 shrink-0" />
                             <span>
-                              تنبيه أحمر — يحتوي على {safety.hits.map(formatAllergyLabel).join('، ')}
+                              {t.common.danger} —{' '}
+                              {safety.hits
+                                .map((a) => translateAllergyLabel(a, language, formatAllergyLabel(a)))
+                                .join(' · ')}
                             </span>
                           </div>
                         ) : safety.status === 'orange' ? (
                           <div className="flex items-center gap-1.5 text-xs font-bold text-amber-700">
                             <AlertTriangle className="w-4 h-4 shrink-0" />
                             <span>
-                              تنبيه برتقالي — احتمال آثار: {safety.hits.map(formatAllergyLabel).join('، ')}
+                              {t.common.warning} —{' '}
+                              {safety.hits
+                                .map((a) => translateAllergyLabel(a, language, formatAllergyLabel(a)))
+                                .join(' · ')}
                             </span>
                           </div>
                         ) : (
                           <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-700">
                             <ShieldCheck className="w-4 h-4 shrink-0" />
-                            <span>آمن ومطابق لملف {activeProfile.name}</span>
+                            <span>{t.common.safe} · {activeProfile.name}</span>
                           </div>
                         )}
 
@@ -1252,7 +1282,7 @@ export function HomeView({
                         </p>
 
                         <div className="pt-1 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 border-t border-orange-50">
-                          <span>تأكدي من العبوة بنفسك · {updatedDate}</span>
+                          <span>{isAr ? `تأكدي من العبوة بنفسك · ${updatedDate}` : `Verify pack label · ${updatedDate}`}</span>
                           <div className="flex items-center gap-2.5 shrink-0">
                             {onAddReview && (
                               <button
@@ -1266,8 +1296,8 @@ export function HomeView({
                                 <Star className="w-3 h-3 text-[#FF8A00] fill-[#FF8A00]" />
                                 <span className="tabular-nums">
                                   {avgRating
-                                    ? `${avgRating} (${matchedReviews.length}) · قيّم`
-                                    : 'قيّم المنتج'}
+                                    ? `${avgRating} (${matchedReviews.length}) · ${t.home.reviewsBtn}`
+                                    : t.home.reviewsBtn}
                                 </span>
                               </button>
                             )}
@@ -1280,7 +1310,7 @@ export function HomeView({
                               className="inline-flex items-center gap-1 font-bold text-rose-700 hover:text-rose-900 hover:underline shrink-0"
                             >
                               <Flag className="w-3 h-3" />
-                              <span>بلّغ عن غلط</span>
+                              <span>{isAr ? 'بلّغ عن غلط' : 'Report'}</span>
                             </button>
                           </div>
                         </div>
@@ -1288,8 +1318,8 @@ export function HomeView({
                     </div>
 
                     <div className="px-5 pb-5 pt-3 flex items-center justify-between gap-3 border-t border-orange-100/80 dark:border-teal-800/60 bg-gradient-to-l from-[#FFF8EE] via-[#FFFDF9] to-[#F3FCF9] dark:from-[#0C262F] dark:via-[#091F26] dark:to-[#0A2624]">
-                      <span className="font-display text-base font-extrabold text-[#0F4C5C] dark:text-amber-300 tabular-nums">
-                        {product.priceEgp} ج.م
+                      <span className="text-xs font-bold text-[#0F4C5C] dark:text-teal-200 truncate">
+                        {product.unit}
                       </span>
 
                       <div className="flex items-center gap-2">
@@ -1301,7 +1331,7 @@ export function HomeView({
                           }}
                           className="rounded-xl border border-teal-200 dark:border-teal-700/70 bg-white dark:bg-[#0D2A33] px-3 py-2 text-xs font-bold text-[#0F4C5C] dark:text-teal-100 hover:border-teal-400 hover:bg-[#F0FDFA] dark:hover:bg-[#113540] active:scale-[0.97] transition-all min-h-[40px]"
                         >
-                          فحص المكونات
+                          {t.common.scanNow}
                         </button>
                         <button
                           type="button"
@@ -1312,7 +1342,7 @@ export function HomeView({
                           className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#FF5E1A] via-[#FF7715] to-[#FF9800] px-4 py-2 text-xs font-bold text-white shadow-[0_8px_18px_-6px_rgba(255,94,26,0.42)] hover:from-[#E64D0D] hover:to-[#F57C00] active:scale-[0.96] transition-all min-h-[40px] whitespace-nowrap"
                         >
                           <Plus className="w-3.5 h-3.5" />
-                          <span>أضف للسلة</span>
+                          <span>{t.common.addToCart}</span>
                         </button>
                       </div>
                     </div>
@@ -1331,7 +1361,7 @@ export function HomeView({
                     }}
                     className="rounded-xl border border-[#FF5E1A]/60 bg-gradient-to-l from-white to-[#FFF5EA] px-7 py-3 text-sm font-bold text-[#FF5E1A] hm-shadow-card hover:from-[#FF5E1A] hover:to-[#FF8A00] hover:text-white active:scale-[0.97] transition-all min-h-[44px]"
                   >
-                    عرض المزيد من الأصناف ({filteredProducts.length - displayedProducts.length} متبقي)
+                    {t.common.viewAll} ({filteredProducts.length - displayedProducts.length})
                   </button>
                 </div>
               )}
@@ -1388,13 +1418,13 @@ export function HomeView({
 
         <div className="relative z-10 space-y-1.5 drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]">
           <p className="text-xs font-extrabold text-amber-300">
-            خدمة التوصيل السريع · 24 فرعاً في الإسكندرية والساحل والدلتا والقاهرة
+            {t.hero.branchesStat} · 15260
           </p>
           <h3 className="font-display text-xl md:text-2xl font-extrabold text-white">
-            اطلب منتجاتك الآمنة مباشرة من أقرب فرع عبر الخط الساخن 15260
+            {t.delivery.title}
           </h3>
           <p className="text-sm text-teal-50/95">
-            توصيل فوري من 24 فرعاً: شرق وغرب الإسكندرية (بما فيها فرع النصر وسموحة)، الساحل الشمالي ومرسى مطروح، البحيرة وطنطا ودمياط، والرحاب وبدر.
+            {t.delivery.subtitle}
           </p>
         </div>
 
@@ -1408,7 +1438,7 @@ export function HomeView({
             className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-[#FF5E1A] via-[#FF7715] to-[#FF9800] px-5 py-3 text-sm font-bold text-white shadow-[0_10px_24px_-8px_rgba(255,94,26,0.55)] hover:-translate-y-0.5 active:scale-[0.97] transition-all min-h-[44px] whitespace-nowrap"
           >
             <Truck className="w-4 h-4" />
-            <span>طلب دليفري أونلاين</span>
+            <span>{t.nav.delivery}</span>
           </button>
           <a
             href="tel:15260"
@@ -1416,7 +1446,7 @@ export function HomeView({
             className="inline-flex items-center gap-2 rounded-xl bg-white/15 backdrop-blur-sm border border-white/25 px-5 py-3 text-sm font-bold text-white hover:-translate-y-0.5 hover:bg-white/25 active:scale-[0.97] transition-all min-h-[44px] font-mono tabular-nums whitespace-nowrap"
           >
             <Phone className="w-4 h-4" />
-            <span>اتصل 15260</span>
+            <span>{t.common.call15260}</span>
           </a>
           <button
             type="button"
@@ -1426,7 +1456,7 @@ export function HomeView({
             }}
             className="rounded-xl bg-white/15 backdrop-blur-sm border border-white/25 px-5 py-3 text-sm font-semibold text-white hover:-translate-y-0.5 hover:bg-white/25 active:scale-[0.97] transition-all min-h-[44px] whitespace-nowrap"
           >
-            استعراض الفروع (24 فرعاً)
+            {t.common.branchCountLabel}
           </button>
         </div>
       </section>
@@ -1544,14 +1574,11 @@ export function HomeView({
                       {previewProduct.name}
                     </h3>
                   </div>
-                  <span className="font-display text-lg font-extrabold text-[#FF5E1A] tabular-nums whitespace-nowrap shrink-0">
-                    {previewProduct.priceEgp} ج.م
-                  </span>
                 </div>
 
                 {previewProduct.ingredients.length > 0 && (
                   <div className="border-t border-orange-100 pt-3 space-y-1">
-                    <p className="text-xs font-bold text-[#0F4C5C]">المكونات</p>
+                    <p className="text-xs font-bold text-[#0F4C5C]">{t.wellness.ingredientsLabel}</p>
                     <p className="text-xs text-slate-600 leading-relaxed">
                       {previewProduct.ingredients.join(' · ')}
                     </p>
@@ -1560,7 +1587,7 @@ export function HomeView({
 
                 {previewProduct.benefits.length > 0 && (
                   <div className="border-t border-orange-100 pt-3 space-y-1">
-                    <p className="text-xs font-bold text-[#0F4C5C]">المزايا والفوائد</p>
+                    <p className="text-xs font-bold text-[#0F4C5C]">{isAr ? 'المزايا والفوائد' : 'Benefits & Highlights'}</p>
                     <p className="text-xs text-slate-600 leading-relaxed">
                       {previewProduct.benefits.join(' · ')}
                     </p>
@@ -1569,12 +1596,10 @@ export function HomeView({
 
                 <div className="rounded-2xl border border-amber-300 bg-amber-50/85 px-3.5 py-2.5 text-[11px] font-bold text-amber-950 leading-relaxed space-y-1">
                   <p>
-                    النتيجة دي إرشاد بس، اقري العبوة واسألي دكتور · لازم تتأكدي من العبوة بنفسك قبل الاستخدام · آخر تحديث:{' '}
+                    {isAr
+                      ? 'النتيجة دي إرشاد بس، اقري العبوة واسألي دكتور · لازم تتأكدي من العبوة بنفسك قبل الاستخدام · آخر تحديث:'
+                      : 'Guidance only — always inspect product packaging & consult your physician · Last updated:'}{' '}
                     <span className="text-[#0F4C5C]">{previewProduct.lastUpdated || PRODUCT_DATA_LAST_UPDATED}</span>
-                  </p>
-                  <p className="text-[#0F4C5C] flex items-center gap-1.5">
-                    <ScanBarcode className="w-3.5 h-3.5 text-[#059669] shrink-0" />
-                    <span>لو مش متأكد من المنتج افحص بالاسكنر فوراً للتأكد من المكونات والباركود.</span>
                   </p>
                 </div>
 
@@ -1592,7 +1617,7 @@ export function HomeView({
                         className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs font-bold text-[#0F4C5C] hover:border-[#FF5E1A] hover:bg-[#FFF5EA] active:scale-[0.97] transition-all min-h-[42px] whitespace-nowrap"
                       >
                         <Star className="w-3.5 h-3.5 text-[#FF8A00] fill-[#FF8A00]" />
-                        <span>أضف تقييم</span>
+                        <span>{t.home.reviewsBtn}</span>
                       </button>
                     )}
                     <button
@@ -1606,7 +1631,7 @@ export function HomeView({
                       className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-bold text-rose-800 hover:bg-rose-600 hover:text-white transition-colors min-h-[42px] whitespace-nowrap"
                     >
                       <Flag className="w-3.5 h-3.5" />
-                      <span>بلّغ عن غلط</span>
+                      <span>{isAr ? 'بلّغ عن غلط' : 'Report Issue'}</span>
                     </button>
                   </div>
 
@@ -1621,7 +1646,7 @@ export function HomeView({
                       }}
                       className="rounded-xl border border-teal-200 bg-[#F0FDFA] px-4 py-2.5 text-xs font-bold text-[#0F4C5C] hover:border-teal-400 active:scale-[0.97] transition-all min-h-[42px] whitespace-nowrap"
                     >
-                      فحص المكونات
+                      {t.common.scanNow}
                     </button>
                     <button
                       type="button"
@@ -1633,7 +1658,7 @@ export function HomeView({
                       className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-5 py-2.5 text-xs font-bold text-white shadow-[0_8px_18px_-6px_rgba(255,94,26,0.42)] hover:from-[#E64D0D] hover:to-[#F57C00] active:scale-[0.97] transition-all min-h-[42px] whitespace-nowrap"
                     >
                       <Plus className="w-3.5 h-3.5" />
-                      <span>أضف للسلة</span>
+                      <span>{t.common.addToCart}</span>
                     </button>
                   </div>
                 </div>

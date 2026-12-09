@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Award, Check, Copy, Gift, ScanLine, Sparkles } from 'lucide-react';
 import { LOYALTY_REWARDS } from '../data/catalog';
+import { useI18n } from '../i18n/I18nContext';
 import type { FamilyProfile, Product } from '../types/healthMatch';
 import { encodeEan13Modules } from '../utils/emergencyBarcode';
 import { playHapticFeedback } from '../utils/haptics';
@@ -22,6 +23,8 @@ export function LoyaltyPointsCard({
   onPointsEarned,
   onAddToCart,
 }: LoyaltyPointsCardProps) {
+  const { t, language, dir } = useI18n();
+  const isAr = language === 'ar';
   const [copied, setCopied] = useState(false);
   const [wheelOpen, setWheelOpen] = useState(true);
 
@@ -51,29 +54,34 @@ export function LoyaltyPointsCard({
   };
 
   return (
-    <div className="rounded-3xl border border-amber-300/80 bg-gradient-to-br from-[#0F4C5C] via-[#135E6E] to-[#0B3945] text-white p-5 sm:p-6 shadow-[0_14px_34px_-14px_rgba(15,76,92,0.55)]">
+    <div
+      dir={dir}
+      className="rounded-3xl border border-amber-300/80 bg-gradient-to-br from-[#0F4C5C] via-[#135E6E] to-[#0B3945] text-white p-5 sm:p-6 shadow-[0_14px_34px_-14px_rgba(15,76,92,0.55)]"
+    >
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
         {/* Member Loyalty Details */}
         <div className="lg:col-span-7 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div className="inline-flex items-center gap-2 text-xs font-extrabold text-amber-300">
               <Award className="w-4 h-4" />
-              <span>كرت نقاط صحتي الرقمي · باركود وعجلة حظ</span>
+              <span>{t.loyalty.barcodeCardTitle}</span>
             </div>
             <span className="font-mono text-xs text-teal-200">{loyaltyId}</span>
           </div>
 
           <div className="flex flex-wrap items-baseline justify-between gap-4">
             <div>
-              <p className="text-xs text-teal-100/85">صاحب الكرت</p>
+              <p className="text-xs text-teal-100/85">
+                {isAr ? 'صاحب الكرت' : 'Cardholder'}
+              </p>
               <h3 className="font-display text-xl font-extrabold text-white">
                 {profile.name}
               </h3>
             </div>
-            <div className="text-right">
-              <p className="text-xs text-amber-200/90">رصيد النقاط الحالي</p>
+            <div className="text-end">
+              <p className="text-xs text-amber-200/90">{t.loyalty.currentPoints}</p>
               <p className="font-display text-2xl sm:text-3xl font-extrabold text-amber-300 tabular-nums">
-                {healthPoints} نقطة
+                {healthPoints} {t.common.points}
               </p>
             </div>
           </div>
@@ -82,8 +90,12 @@ export function LoyaltyPointsCard({
             <Sparkles className="w-3.5 h-3.5 text-amber-300 shrink-0" />
             <span>
               {unlockedRewardsCount > 0
-                ? `متاح لديك حالياً ${unlockedRewardsCount} مكافآت جاهزة للاستبدال عند مسح الكرت في الكاشير أو الماسح.`
-                : `اكسب ${Math.max(0, 120 - healthPoints)} نقطة إضافية لفتح مكافأة التوصيل المجاني عبر 15260.`}
+                ? isAr
+                  ? `متاح لديك حالياً ${unlockedRewardsCount} مكافآت جاهزة للاستبدال عند مسح الكرت في الكاشير أو الماسح.`
+                  : `You have ${unlockedRewardsCount} rewards ready to redeem at checkout or via scanner.`
+                : isAr
+                  ? `اكسب ${Math.max(0, 120 - healthPoints)} نقطة إضافية لفتح مكافأة التوصيل المجاني عبر 15260.`
+                  : `Earn ${Math.max(0, 120 - healthPoints)} more ${t.common.points} to unlock free delivery via 15260.`}
             </span>
           </p>
 
@@ -98,7 +110,13 @@ export function LoyaltyPointsCard({
               className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-amber-400 to-amber-300 px-4 py-2 text-xs font-extrabold text-[#093642] shadow-sm hover:from-amber-300 hover:to-amber-200 active:scale-[0.97] transition-all min-h-[40px]"
             >
               <Gift className="w-3.5 h-3.5" />
-              <span>{wheelOpen ? 'إخفاء عجلة الحظ' : 'العب عجلة الحظ الآن'}</span>
+              <span>
+                {wheelOpen
+                  ? isAr
+                    ? 'إخفاء عجلة الحظ'
+                    : 'Hide Lucky Wheel'
+                  : t.loyalty.spinWheelTitle}
+              </span>
             </button>
 
             {onScanLoyaltyCode && (
@@ -111,7 +129,7 @@ export function LoyaltyPointsCard({
                 className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF9500] px-4 py-2 text-xs font-bold text-white shadow-sm hover:from-[#E64D0D] hover:to-[#F57C00] active:scale-[0.97] transition-all min-h-[40px]"
               >
                 <ScanLine className="w-3.5 h-3.5" />
-                <span>فحص وتفعيل الكرت بالماسح</span>
+                <span>{isAr ? 'فحص وتفعيل الكرت بالماسح' : t.common.scanNow}</span>
               </button>
             )}
 
@@ -121,7 +139,13 @@ export function LoyaltyPointsCard({
               className="inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-white/10 px-3.5 py-2 text-xs font-bold text-white hover:bg-white/20 active:scale-[0.97] transition-all min-h-[40px]"
             >
               {copied ? <Check className="w-3.5 h-3.5 text-emerald-300" /> : <Copy className="w-3.5 h-3.5 text-amber-300" />}
-              <span>{copied ? 'تم نسخ رقم الكرت' : 'نسخ باركود النقاط'}</span>
+              <span>
+                {copied
+                  ? t.common.copied
+                  : isAr
+                    ? 'نسخ باركود النقاط'
+                    : `${t.common.copy} Barcode`}
+              </span>
             </button>
           </div>
         </div>
@@ -136,7 +160,7 @@ export function LoyaltyPointsCard({
             viewBox={`0 0 ${modules.length} 46`}
             className="w-full max-w-[230px] h-14"
             role="img"
-            aria-label={`باركود كرت نقاط صحتي ${ean13}`}
+            aria-label={`HEALTH MATCH Loyalty Barcode ${ean13}`}
           >
             <rect width={modules.length} height="46" fill="#FFFFFF" />
             {Array.from(modules).map((bit, idx) =>
@@ -148,8 +172,10 @@ export function LoyaltyPointsCard({
           <p className="font-mono text-xs font-bold tracking-[0.22em] text-slate-900 mt-1.5 tabular-nums">
             {ean13}
           </p>
-          <span className="text-[10px] text-slate-500 mt-0.5">
-            امسح هذا الباركود بماسح التطبيق أو في الفروع
+          <span className="text-[10px] text-slate-500 mt-0.5 text-center">
+            {isAr
+              ? 'امسح هذا الباركود بماسح التطبيق أو في الفروع'
+              : 'Scan this barcode in the app or at any branch'}
           </span>
         </div>
       </div>

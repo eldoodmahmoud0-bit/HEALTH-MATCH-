@@ -12,6 +12,8 @@ import {
   X,
 } from 'lucide-react';
 import { BRANCH_SEEDS, formatBranchName } from '../data/catalog';
+import { useI18n } from '../i18n/I18nContext';
+import { translateBranchRegion } from '../i18n/translations';
 import type { CartItem, DeliveryOrder, LoyaltyReward } from '../types/healthMatch';
 import { playHapticFeedback } from '../utils/haptics';
 import { ProductStudioImage } from './ProductStudioImage';
@@ -41,6 +43,8 @@ export function CartDrawer({
   onOrderConfirmed,
   onOpenDeliveryPage,
 }: CartDrawerProps) {
+  const { lang, isRtl, t } = useI18n();
+  const isAr = lang === 'ar';
   const [fulfillmentType, setFulfillmentType] = useState<'delivery' | 'pickup'>('delivery');
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
@@ -49,14 +53,11 @@ export function CartDrawer({
   const [confirmedOrder, setConfirmedOrder] = useState<{
     orderId: string;
     branch: string;
-    totalEgp: number;
+    itemsCount: number;
     eta: string;
   } | null>(null);
 
-  const subtotal = items.reduce((sum, item) => sum + item.product.priceEgp * item.quantity, 0);
-  const deliveryFee = fulfillmentType === 'pickup' || subtotal >= 500 || subtotal === 0 ? 0 : 45;
-  const discount = activeReward ? Math.min(activeReward.discountEgp, subtotal + deliveryFee) : 0;
-  const total = Math.max(0, subtotal + deliveryFee - discount);
+  const itemsCount = items.reduce((sum, item) => sum + item.quantity, 0);
   const branchInfo = BRANCH_SEEDS.find((b) => b.name === selectedBranchName) || BRANCH_SEEDS[0];
 
   const handleCheckout = (e: React.FormEvent) => {
@@ -64,7 +65,7 @@ export function CartDrawer({
     if (items.length === 0) return;
     playHapticFeedback('success');
     const orderId = `HM-${Math.floor(1000 + Math.random() * 9000)}`;
-    const earned = Math.max(20, Math.round(total / 10));
+    const earned = Math.max(20, itemsCount * 15);
     const eta = fulfillmentType === 'pickup' ? 'جاهز خلال 15 دقيقة' : branchInfo.deliveryEta;
     const newOrder: DeliveryOrder = {
       id: orderId,
@@ -83,19 +84,19 @@ export function CartDrawer({
           : deliveryAddress.trim(),
       deliverySlot: 'instant',
       paymentMethod,
-      itemsCount: items.reduce((sum, item) => sum + item.quantity, 0),
+      itemsCount,
       itemsSummary: items.map((item) => `${item.product.name} × ${item.quantity}`),
-      subtotalEgp: subtotal,
-      deliveryFeeEgp: deliveryFee,
-      discountEgp: discount,
-      totalEgp: total,
+      subtotalEgp: 0,
+      deliveryFeeEgp: 0,
+      discountEgp: 0,
+      totalEgp: 0,
       eta,
       stageIndex: 0,
     };
     setConfirmedOrder({
       orderId,
       branch: selectedBranchName,
-      totalEgp: total,
+      itemsCount,
       eta,
     });
     onOrderConfirmed(orderId, earned, newOrder);
@@ -112,26 +113,26 @@ export function CartDrawer({
           className="fixed inset-0 z-50 flex justify-end bg-[#093642]/50 backdrop-blur-xs"
           role="dialog"
           aria-modal="true"
-          aria-label="الطلب المباشر والتوصيل من الفرع"
+          aria-label={t.cart.title}
           onClick={() => {
             setConfirmedOrder(null);
             onClose();
           }}
         >
           <motion.div
-            initial={{ opacity: 0, x: -36 }}
+            initial={{ opacity: 0, x: isRtl ? -36 : 36 }}
             animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -36 }}
+            exit={{ opacity: 0, x: isRtl ? -36 : 36 }}
             transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-md bg-[#FFFCF7] h-full flex flex-col hm-shadow-hero border-r border-orange-200/70"
+            className="relative w-full max-w-md bg-[#FFFCF7] h-full flex flex-col hm-shadow-hero border-e border-orange-200/70"
           >
             {/* Header */}
             <div className="flex items-center justify-between border-b border-orange-200/70 bg-gradient-to-l from-[#FFF8EE] to-white px-6 py-4">
           <div className="flex items-center gap-2.5">
             <ShoppingBag className="w-5 h-5 text-[#FF5E1A]" />
             <h2 className="font-display text-lg font-extrabold text-[#0F4C5C]">
-              طلب مباشر من الفرع · 15260
+              {t.cart.title} · 15260
             </h2>
           </div>
           <button
@@ -141,7 +142,7 @@ export function CartDrawer({
               setConfirmedOrder(null);
               onClose();
             }}
-            aria-label="إغلاق سلة الطلب"
+            aria-label={t.common.close}
             className="flex h-10 w-10 items-center justify-center rounded-xl text-[#0F4C5C] hover:bg-[#FFF5EA]"
           >
             <X className="w-5 h-5" />
@@ -160,8 +161,8 @@ export function CartDrawer({
                 يتم تجهيز طلبك وإرساله مباشرة من <strong>HEALTH MATCH · {formatBranchName(confirmedOrder.branch)}</strong>.
               </p>
               <div className="border-t border-emerald-200 pt-3 text-xs text-emerald-900 space-y-1 tabular-nums">
-                <div>الوقت المتوقع: {confirmedOrder.eta}</div>
-                <div>الإجمالي المطلوب: {confirmedOrder.totalEgp} ج.م</div>
+                <div>{isAr ? `الوقت المتوقع: ${confirmedOrder.eta}` : `Estimated time: ${confirmedOrder.eta}`}</div>
+                <div>{isAr ? `عدد المنتجات: ${confirmedOrder.itemsCount}` : `Total items: ${confirmedOrder.itemsCount}`}</div>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
                 <a
@@ -240,7 +241,7 @@ export function CartDrawer({
               <div className="space-y-2">
                 <label className="flex items-center gap-1.5 text-xs font-bold text-[#0F4C5C]">
                   <MapPin className="w-3.5 h-3.5 text-[#FF5E1A]" />
-                  <span>فرع التجهيز والتوصيل</span>
+                  <span>{t.delivery.selectedBranchLabel}</span>
                 </label>
                 <select
                   value={selectedBranchName}
@@ -252,7 +253,7 @@ export function CartDrawer({
                 >
                   {BRANCH_SEEDS.map((b) => (
                     <option key={b.id} value={b.name}>
-                      {b.name} ({b.region} · {b.deliveryEta})
+                      {b.name} ({translateBranchRegion(b.region, lang)} · {b.deliveryEta})
                     </option>
                   ))}
                 </select>
@@ -272,7 +273,7 @@ export function CartDrawer({
                       : 'text-slate-600'
                   }`}
                 >
-                  توصيل للمنزل
+                  {isAr ? 'توصيل للمنزل' : 'Home Delivery'}
                 </button>
                 <button
                   type="button"
@@ -286,7 +287,7 @@ export function CartDrawer({
                       : 'text-slate-600'
                   }`}
                 >
-                  استلام من الفرع (مجاناً)
+                  {isAr ? 'استلام من الفرع (مجاناً)' : 'Branch Pickup (Free)'}
                 </button>
               </div>
 
@@ -294,10 +295,8 @@ export function CartDrawer({
               {items.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-orange-300 bg-white p-8 text-center space-y-2">
                   <ShoppingBag className="w-7 h-7 text-[#FF8A00] mx-auto" />
-                  <p className="text-sm font-bold text-[#0F4C5C]">سلة الطلب فارغة</p>
-                  <p className="text-xs text-slate-500">
-                    أضف المنتجات الآمنة المعتمدة من الصفحة الرئيسية أو قسم الوصفات.
-                  </p>
+                  <p className="text-sm font-bold text-[#0F4C5C]">{t.cart.emptyTitle}</p>
+                  <p className="text-xs text-slate-500">{t.cart.emptySubtitle}</p>
                 </div>
               ) : (
                 <div className="space-y-3">
@@ -312,8 +311,8 @@ export function CartDrawer({
                           <p className="text-sm font-bold text-[#0F4C5C] truncate">
                             {item.product.name}
                           </p>
-                          <p className="text-xs text-slate-500 tabular-nums">
-                            {item.product.priceEgp} ج.م · {item.product.unit}
+                          <p className="text-xs text-slate-500">
+                            {item.product.brandName} · {item.product.unit}
                           </p>
                         </div>
                       </div>
@@ -427,27 +426,37 @@ export function CartDrawer({
           )}
         </div>
 
-        {/* Footer Totals */}
+        {/* Footer Order Summary */}
         {!confirmedOrder && items.length > 0 && (
           <div className="border-t border-orange-200/70 bg-white p-6 space-y-3">
-            <div className="space-y-1 text-xs text-slate-600 tabular-nums">
+            <div className="space-y-1.5 text-xs text-slate-600 tabular-nums">
               <div className="flex justify-between">
-                <span>المجموع الفرعي</span>
-                <span>{subtotal} ج.م</span>
+                <span>{isAr ? 'الفرع المختار' : 'Selected Branch'}</span>
+                <span className="font-bold text-[#0F4C5C]">{selectedBranchName}</span>
               </div>
               <div className="flex justify-between">
-                <span>التوصيل ({selectedBranchName})</span>
-                <span>{deliveryFee === 0 ? 'مجاني' : `${deliveryFee} ج.م`}</span>
+                <span>{isAr ? 'طريقة الاستلام' : 'Fulfillment'}</span>
+                <span className="font-semibold text-[#059669]">
+                  {fulfillmentType === 'pickup'
+                    ? isAr
+                      ? 'استلام من الفرع'
+                      : 'Branch Pickup'
+                    : isAr
+                      ? 'توصيل للمنزل'
+                      : 'Home Delivery'}
+                </span>
               </div>
-              {discount > 0 && (
+              {activeReward && (
                 <div className="flex justify-between text-[#FF5E1A] font-bold">
-                  <span>خصم النقاط ({activeReward?.title})</span>
-                  <span>-{discount} ج.م</span>
+                  <span>{isAr ? 'المكافأة المفعلة' : 'Active Reward'}</span>
+                  <span>{activeReward.title}</span>
                 </div>
               )}
               <div className="flex justify-between text-sm font-extrabold text-[#0F4C5C] pt-1.5 border-t border-orange-100">
-                <span>الإجمالي (توصيل مجاني ≥ 500 ج.م)</span>
-                <span>{total} ج.م</span>
+                <span>{isAr ? 'إجمالي القطع' : 'Total Items'}</span>
+                <span>
+                  {itemsCount} {isAr ? 'منتجات' : 'items'}
+                </span>
               </div>
             </div>
 
@@ -456,7 +465,7 @@ export function CartDrawer({
               form="branch-checkout-form"
               className="w-full rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] py-3 text-sm font-bold text-white shadow-sm shadow-orange-500/25 hover:from-[#E64D0D] hover:to-[#F57C00] transition-all min-h-[46px]"
             >
-              تأكيد الطلب المباشر · {total} ج.م
+              {t.delivery.submitOrderBtn}
             </button>
           </div>
         )}

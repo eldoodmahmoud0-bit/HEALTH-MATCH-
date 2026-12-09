@@ -1641,43 +1641,43 @@ export const BRANCH_REGIONS = [
 
 const BRANCH_INTERIOR_SHOTS = [
   {
-    url: '/src/assets/images/branch_storefront_alexandria_1796570221899.jpg',
+    url: '/assets/branches/storefront.jpg',
     caption: 'الواجهة الخارجية والمدخل الرئيسي للمتجر',
   },
   {
-    url: '/src/assets/images/branch_organic_aisle_pantry_1796570222407.jpg',
+    url: '/assets/branches/organic-aisle.jpg',
     caption: 'ممرات البدائل النباتية والمنتجات العضوية المعتمدة',
   },
   {
-    url: '/src/assets/images/branch_gluten_free_bakery_1796570222582.jpg',
+    url: '/assets/branches/gf-bakery.jpg',
     caption: 'قسم المخبوزات الطازجة الخالية من الجلوتين',
   },
   {
-    url: '/src/assets/images/branch_skincare_allergy_pharmacy_1796570222649.jpg',
+    url: '/assets/branches/skincare-counter.jpg',
     caption: 'كاونتر العناية بالبشرة الحساسة والاستشارات',
   },
   {
-    url: '/src/assets/images/branch_coastal_boutique_marina_1796570223447.jpg',
+    url: '/assets/branches/coastal-boutique.jpg',
     caption: 'ركن المشروبات الطبيعية والوجبات الخفيفة الآمنة',
   },
   {
-    url: '/src/assets/images/branch_express_pickup_lounge_1796570223837.jpg',
+    url: '/assets/branches/express-pickup.jpg',
     caption: 'منصة تجهيز الطلبات السريعة والاستلام 15260',
   },
   {
-    url: '/src/assets/images/eg_gluten_free_bakery_1795975766040.jpg',
+    url: '/assets/branches/gf-shelves.jpg',
     caption: 'أرفف الخبز والبسكويت الخالي من الجلوتين',
   },
   {
-    url: '/src/assets/images/eg_derma_skincare_1795975767343.jpg',
+    url: '/assets/branches/derma-care.jpg',
     caption: 'منتجات العناية الجلدية الخالية من العطور والبارابين',
   },
   {
-    url: '/src/assets/images/eg_oat_beverages_1795975765798.jpg',
+    url: '/assets/branches/oat-beverages.jpg',
     caption: 'ثلاجة مشروبات الشوفان واللوز وجوز الهند الخالية من اللاكتوز',
   },
   {
-    url: '/src/assets/images/banner_safe_pantry_1795973251599.jpg',
+    url: '/assets/branches/safe-pantry.jpg',
     caption: 'تشكيلة المكونات الآمنة والزيوت البكر العضوية',
   },
 ] as const;
@@ -1698,9 +1698,9 @@ function buildBranchMedia(branchName: string, region: BranchRegion, idx: number)
     BRANCH_INTERIOR_SHOTS[6 + (idx % 4)],
   ];
 
-  // Deduplicate URLs so every branch gets 4 distinct visuals
+  // Deduplicate URLs so every branch gets 4 distinct offline-cached visuals
   const seen = new Set<string>();
-  const gallery = [];
+  const gallery: Array<{ url: string; caption: string }> = [];
   for (const shot of pool) {
     if (seen.has(shot.url)) continue;
     seen.add(shot.url);
@@ -1722,6 +1722,7 @@ function buildBranchMedia(branchName: string, region: BranchRegion, idx: number)
 
   return {
     heroImage: gallery[0].url,
+    images: gallery.map((item) => item.url),
     gallery,
   };
 }
@@ -2076,16 +2077,16 @@ export const LOYALTY_REWARDS: LoyaltyReward[] = [
   },
   {
     id: 'rew-pantry',
-    title: 'خصم 100 ج.م على المنتجات الغذائية',
+    title: 'باقة مكافأة المنتجات الغذائية الآمنة',
     pointsCost: 250,
-    discountEgp: 100,
-    description: 'خصم فوري على منتجات شار وألبرو وأبو عوف وامتنان.',
+    discountEgp: 0,
+    description: 'مكافأة فورية على منتجات شار وألبرو وأبو عوف وامتنان.',
   },
   {
     id: 'rew-skin',
-    title: 'قسيمة 150 ج.م للعناية بالبشرة الحساسة',
+    title: 'قسيمة العناية بالبشرة الحساسة',
     pointsCost: 350,
-    discountEgp: 150,
+    discountEgp: 0,
     description: 'تُطبق على منتجات لاروش بوزيه وبيوديرما الخالية من العطور.',
   },
 ];

@@ -13,6 +13,8 @@ import {
   Truck,
 } from 'lucide-react';
 import { BRANCH_SEEDS, PRODUCTS_CATALOG, formatBranchName } from '../data/catalog';
+import { useI18n } from '../i18n/I18nContext';
+import { translateOrderStage } from '../i18n/translations';
 import type {
   AppTab,
   CartItem,
@@ -80,6 +82,8 @@ export function DeliveryView({
   onSetOrderStage,
   onNavigate,
 }: DeliveryViewProps) {
+  const { language, t } = useI18n();
+  const isAr = language === 'ar';
   const [fulfillmentType, setFulfillmentType] = useState<'delivery' | 'pickup'>('delivery');
   const [customerName, setCustomerName] = useState(activeProfile.name || '');
   const [customerPhone, setCustomerPhone] = useState('');
@@ -108,20 +112,7 @@ export function DeliveryView({
     BRANCH_SEEDS.find((b) => b.name === (trackedOrder?.branchName || selectedBranchName)) ||
     branchInfo;
 
-  const subtotal = items.reduce(
-    (sum, item) => sum + item.product.priceEgp * item.quantity,
-    0
-  );
-  const freeThreshold = 500;
-  const deliveryFee =
-    fulfillmentType === 'pickup' || subtotal >= freeThreshold || subtotal === 0
-      ? 0
-      : 45;
-  const discount = activeReward
-    ? Math.min(activeReward.discountEgp, subtotal + deliveryFee)
-    : 0;
-  const total = Math.max(0, subtotal + deliveryFee - discount);
-  const remainingForFree = Math.max(0, freeThreshold - subtotal);
+  const itemsCount = items.reduce((sum, item) => sum + item.quantity, 0);
 
   // Quick-add Egyptian essentials safe for active profile when cart is empty
   const quickSafeSuggestions = useMemo(() => {
@@ -139,7 +130,7 @@ export function DeliveryView({
 
     playHapticFeedback('success');
     const orderId = `HM-${Math.floor(1000 + Math.random() * 9000)}`;
-    const earned = Math.max(25, Math.round(total / 10));
+    const earned = Math.max(25, itemsCount * 15);
 
     const newOrder: DeliveryOrder = {
       id: orderId,
@@ -160,12 +151,12 @@ export function DeliveryView({
       deliverySlot,
       paymentMethod,
       notes: courierNotes.trim() || undefined,
-      itemsCount: items.reduce((sum, item) => sum + item.quantity, 0),
+      itemsCount,
       itemsSummary: items.map((item) => `${item.product.name} × ${item.quantity}`),
-      subtotalEgp: subtotal,
-      deliveryFeeEgp: deliveryFee,
-      discountEgp: discount,
-      totalEgp: total,
+      subtotalEgp: 0,
+      deliveryFeeEgp: 0,
+      discountEgp: 0,
+      totalEgp: 0,
       eta:
         fulfillmentType === 'pickup'
           ? 'جاهز خلال 15 دقيقة'
@@ -187,13 +178,13 @@ export function DeliveryView({
         <div>
           <div className="flex items-center gap-2 text-xs font-extrabold text-[#FF5E1A]">
             <Truck className="w-4 h-4" />
-            <span>خدمة التوصيل المباشر من فروعنا الـ 24</span>
+            <span>{t.common.branchCountLabel}</span>
           </div>
-          <h1 className="font-display text-2xl md:text-3xl font-extrabold text-[#0F4C5C] mt-1">
-            خانة الدليفري والتوصيل السريع · 15260
+          <h1 className="font-display text-2xl md:text-3xl font-extrabold text-[#0F4C5C] dark:text-teal-100 mt-1">
+            {t.delivery.title}
           </h1>
-          <p className="text-sm text-slate-600 mt-1">
-            أدخل عنوان التوصيل، اختر أقرب فرع في الإسكندرية أو الساحل أو الدلتا والقاهرة، وتابع حالة طلبك الآمن لحظة بلحظة.
+          <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">
+            {t.delivery.subtitle}
           </p>
         </div>
 
@@ -204,7 +195,7 @@ export function DeliveryView({
             className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-5 py-2.5 text-sm font-bold text-white shadow-sm shadow-orange-500/25 hover:from-[#E64D0D] hover:to-[#F57C00] transition-all min-h-[44px] font-mono tabular-nums whitespace-nowrap shrink-0"
           >
             <Phone className="w-4 h-4" />
-            <span>الخط الساخن 15260</span>
+            <span>{t.common.call15260}</span>
           </a>
           <button
             type="button"
@@ -214,7 +205,7 @@ export function DeliveryView({
             }}
             className="rounded-xl border border-teal-200 bg-[#F0FDFA] px-4 py-2.5 text-xs sm:text-sm font-bold text-[#0F4C5C] hover:border-teal-400 transition-colors min-h-[44px] whitespace-nowrap shrink-0"
           >
-            خريطة الفروع الـ 24
+            {t.common.branchCountLabel}
           </button>
         </div>
       </div>
@@ -307,7 +298,7 @@ export function DeliveryView({
             <div>
               <label className="flex items-center gap-1.5 text-xs font-bold text-[#0F4C5C] mb-1.5">
                 <MapPin className="w-3.5 h-3.5 text-[#FF5E1A]" />
-                <span>فرع التجهيز والدليفري</span>
+                <span>{t.delivery.selectedBranchLabel}</span>
               </label>
               <select
                 value={selectedBranchName}
@@ -327,7 +318,7 @@ export function DeliveryView({
 
             <div>
               <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
-                المنطقة / الحي
+                {isAr ? 'المنطقة / الحي' : 'District / Area'}
               </label>
               <select
                 value={area}
@@ -348,21 +339,21 @@ export function DeliveryView({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
-                الاسم الكامل للمستلم
+                {t.onboarding.nameLabel}
               </label>
               <input
                 type="text"
                 required
                 value={customerName}
                 onChange={(e) => setCustomerName(e.target.value)}
-                placeholder="مثال: مريم عادل"
+                placeholder={t.onboarding.namePlaceholder}
                 className="w-full rounded-xl border border-orange-200 px-3.5 py-2.5 text-sm min-h-[44px] focus:border-[#FF5E1A] focus:outline-none"
               />
             </div>
 
             <div>
               <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
-                رقم الموبايل للتواصل عند الوصول
+                {t.delivery.phoneLabel}
               </label>
               <input
                 type="tel"
@@ -371,7 +362,7 @@ export function DeliveryView({
                 onChange={(e) => setCustomerPhone(e.target.value)}
                 placeholder="01000000000"
                 dir="ltr"
-                className="w-full rounded-xl border border-orange-200 px-3.5 py-2.5 text-sm font-mono tabular-nums text-right min-h-[44px] focus:border-[#FF5E1A] focus:outline-none"
+                className="w-full rounded-xl border border-orange-200 px-3.5 py-2.5 text-sm font-mono tabular-nums text-start min-h-[44px] focus:border-[#FF5E1A] focus:outline-none"
               />
             </div>
           </div>
@@ -381,27 +372,27 @@ export function DeliveryView({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
-                  العنوان بالتفصيل (الشارع، رقم العمارة، الدور، الشقة)
+                  {t.delivery.addressLabel}
                 </label>
                 <input
                   type="text"
                   required
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
-                  placeholder={`مثال: شارع مصطفى كامل، عمارة 14، الدور 3`}
+                  placeholder={t.delivery.addressPlaceholder}
                   className="w-full rounded-xl border border-orange-200 px-3.5 py-2.5 text-sm min-h-[44px] focus:border-[#FF5E1A] focus:outline-none"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
-                  علامة مميزة (اختياري)
+                  {isAr ? 'علامة مميزة (اختياري)' : 'Landmark (Optional)'}
                 </label>
                 <input
                   type="text"
                   value={landmark}
                   onChange={(e) => setLandmark(e.target.value)}
-                  placeholder="مثال: بجوار صيدلية أو محطة الترام"
+                  placeholder={isAr ? 'مثال: بجوار صيدلية أو محطة الترام' : 'e.g. Near pharmacy or station'}
                   className="w-full rounded-xl border border-orange-200 px-3.5 py-2.5 text-sm min-h-[44px] focus:border-[#FF5E1A] focus:outline-none"
                 />
               </div>
@@ -411,7 +402,7 @@ export function DeliveryView({
           {/* Timing & Payment */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <p className="text-xs font-bold text-[#0F4C5C]">توقيت التوصيل</p>
+              <p className="text-xs font-bold text-[#0F4C5C]">{isAr ? 'توقيت التوصيل' : 'Delivery Timing'}</p>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
@@ -425,7 +416,7 @@ export function DeliveryView({
                       : 'border-orange-200 text-[#0F4C5C]'
                   }`}
                 >
-                  توصيل فوري الآن
+                  {isAr ? 'توصيل فوري الآن' : 'Instant Now'}
                 </button>
                 <button
                   type="button"
@@ -439,13 +430,13 @@ export function DeliveryView({
                       : 'border-orange-200 text-[#0F4C5C]'
                   }`}
                 >
-                  موعد مسائي مجدول
+                  {isAr ? 'موعد مسائي مجدول' : 'Scheduled Evening'}
                 </button>
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <p className="text-xs font-bold text-[#0F4C5C]">طريقة الدفع</p>
+              <p className="text-xs font-bold text-[#0F4C5C]">{isAr ? 'طريقة الدفع' : 'Payment Method'}</p>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
@@ -459,7 +450,7 @@ export function DeliveryView({
                       : 'border-orange-200 text-[#0F4C5C]'
                   }`}
                 >
-                  كاش عند الاستلام
+                  {isAr ? 'كاش عند الاستلام' : 'Cash on Delivery'}
                 </button>
                 <button
                   type="button"
@@ -473,7 +464,7 @@ export function DeliveryView({
                       : 'border-orange-200 text-[#0F4C5C]'
                   }`}
                 >
-                  بالبطاقة عند الاستلام
+                  {isAr ? 'بالبطاقة عند الاستلام' : 'Card on Delivery'}
                 </button>
               </div>
             </div>
@@ -481,13 +472,13 @@ export function DeliveryView({
 
           <div>
             <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
-              ملاحظات للمندوب أو تعليمات الحساسية (اختياري)
+              {t.delivery.notesLabel}
             </label>
             <input
               type="text"
               value={courierNotes}
               onChange={(e) => setCourierNotes(e.target.value)}
-              placeholder="مثال: يرجى تغليف المنتجات الخالية من الجلوتين في كيس منفصل والاتصال قبل الوصول"
+              placeholder={t.delivery.notesLabel}
               className="w-full rounded-xl border border-orange-200 px-3.5 py-2.5 text-sm min-h-[44px] focus:border-[#FF5E1A] focus:outline-none"
             />
           </div>
@@ -508,19 +499,7 @@ export function DeliveryView({
               </span>
             </div>
 
-            {fulfillmentType === 'delivery' && subtotal > 0 && (
-              <div className="rounded-xl bg-gradient-to-l from-[#FFF3E3] via-[#FFF9F0] to-[#ECFDF5] border border-orange-200/80 px-3.5 py-2.5 text-xs text-[#0F4C5C]">
-                {remainingForFree === 0 ? (
-                  <span className="font-bold text-[#059669]">
-                    تم تفعيل التوصيل المجاني لطلبك (أكثر من 500 ج.م).
-                  </span>
-                ) : (
-                  <span className="tabular-nums">
-                    أضف منتجات بقيمة <strong className="text-[#FF5E1A]">{remainingForFree} ج.م</strong> للحصول على توصيل مجاني بدلاً من 45 ج.م.
-                  </span>
-                )}
-              </div>
-            )}
+
 
             {items.length === 0 ? (
               <div className="space-y-4">
@@ -549,8 +528,8 @@ export function DeliveryView({
                           <p className="text-xs font-bold text-[#0F4C5C] truncate">
                             {prod.name}
                           </p>
-                          <p className="text-[11px] text-slate-500 tabular-nums">
-                            {prod.priceEgp} ج.م · {prod.unit}
+                          <p className="text-[11px] text-slate-500">
+                            {prod.brandName} · {prod.unit}
                           </p>
                         </div>
                       </div>
@@ -592,8 +571,8 @@ export function DeliveryView({
                           <p className="text-xs sm:text-sm font-bold text-[#0F4C5C] truncate">
                             {item.product.name}
                           </p>
-                          <p className="text-xs text-slate-500 tabular-nums">
-                            {item.product.priceEgp} ج.م · {item.product.unit}
+                          <p className="text-xs text-slate-500">
+                            {item.product.brandName} · {item.product.unit}
                           </p>
                         </div>
                       </div>
@@ -642,24 +621,30 @@ export function DeliveryView({
 
                 <div className="border-t border-orange-100 pt-4 space-y-2 text-xs text-slate-600 tabular-nums">
                   <div className="flex justify-between">
-                    <span>المجموع الفرعي</span>
-                    <span>{subtotal} ج.م</span>
-                  </div>
-                  <div className="flex justify-between">
                     <span>
-                      رسوم الدليفري ({fulfillmentType === 'pickup' ? 'استلام فرع' : selectedBranchName})
+                      {t.nav.delivery} ({selectedBranchName})
                     </span>
-                    <span>{deliveryFee === 0 ? 'مجاني' : `${deliveryFee} ج.م`}</span>
+                    <span className="font-semibold text-[#059669]">
+                      {fulfillmentType === 'pickup'
+                        ? isAr
+                          ? 'استلام من الفرع'
+                          : 'Branch Pickup'
+                        : isAr
+                          ? 'توصيل للمنزل'
+                          : 'Home Delivery'}
+                    </span>
                   </div>
-                  {discount > 0 && (
+                  {activeReward && (
                     <div className="flex justify-between text-[#FF5E1A] font-bold">
-                      <span>خصم النقاط ({activeReward?.title})</span>
-                      <span>-{discount} ج.م</span>
+                      <span>{isAr ? 'المكافأة المفعلة' : 'Active Reward'}</span>
+                      <span>{activeReward.title}</span>
                     </div>
                   )}
                   <div className="flex justify-between text-base font-extrabold text-[#0F4C5C] pt-2 border-t border-orange-100">
-                    <span>الإجمالي المطلوب</span>
-                    <span>{total} ج.م</span>
+                    <span>{isAr ? 'إجمالي القطع' : 'Total Items'}</span>
+                    <span>
+                      {itemsCount} {isAr ? 'منتجات' : 'items'}
+                    </span>
                   </div>
                 </div>
 
@@ -668,7 +653,7 @@ export function DeliveryView({
                   form="delivery-page-form"
                   className="w-full rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] py-3.5 text-sm font-bold text-white shadow-sm shadow-orange-500/25 hover:from-[#E64D0D] hover:to-[#F57C00] transition-all min-h-[46px]"
                 >
-                  تأكيد طلب الدليفري · {total} ج.م
+                  {t.delivery.submitOrderBtn}
                 </button>
               </>
             )}
@@ -677,16 +662,16 @@ export function DeliveryView({
       </div>
 
       {/* Section 2: Live Delivery Map & Real-Time Order Tracking */}
-      <section aria-label="تتبع طلبات الدليفري المباشرة والخريطة الحية" className="space-y-6">
+      <section aria-label={t.delivery.activeOrdersTitle} className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <PackageCheck className="w-5 h-5 text-[#FF5E1A]" />
-            <h2 className="font-display text-xl font-extrabold text-[#0F4C5C]">
-              خريطة التتبع الحية ومراحل توصيل المندوب
+            <h2 className="font-display text-xl font-extrabold text-[#0F4C5C] dark:text-teal-100">
+              {t.delivery.activeOrdersTitle}
             </h2>
           </div>
           <span className="text-xs font-semibold text-slate-500 tabular-nums">
-            {orders.length} {orders.length === 1 ? 'طلب' : 'طلبات'} مسجلة
+            {orders.length}
           </span>
         </div>
 
@@ -712,10 +697,10 @@ export function DeliveryView({
           <div className="rounded-3xl border border-orange-200/80 bg-gradient-to-br from-[#FFF4E6] via-[#FFF9F2] to-[#ECFDF5] p-8 text-center space-y-2 hm-shadow-card">
             <Clock className="w-7 h-7 text-[#FF8A00] mx-auto hm-float-slow" />
             <p className="text-sm font-bold text-[#0F4C5C]">
-              لا توجد طلبات دليفري قيد التنفيذ حالياً
+              {t.delivery.noOrders}
             </p>
             <p className="text-xs text-slate-500">
-              عند تأكيد طلبك أعلاه، سيبدأ المندوب بالتحرك على الخريطة الحية من الفرع إلى موقعك مع تحديث المراحل تلقائياً.
+              {t.delivery.hotlineBanner}
             </p>
           </div>
         ) : (
@@ -751,7 +736,7 @@ export function DeliveryView({
 
                     <div className="flex flex-wrap items-center gap-2.5 shrink-0">
                       <span className="font-display text-base font-extrabold text-[#0F4C5C] tabular-nums">
-                        {order.totalEgp} ج.م
+                        {order.itemsCount} {isAr ? 'منتجات' : 'items'}
                       </span>
                       {orders.length > 1 && (
                         <button
@@ -766,7 +751,7 @@ export function DeliveryView({
                               : 'border-orange-200 bg-white text-[#0F4C5C] hover:border-[#FF5E1A]'
                           }`}
                         >
-                          {isTracked ? 'يتم تتبعه على الخريطة' : 'عرض على الخريطة'}
+                          {isTracked ? (isAr ? 'يتم تتبعه على الخريطة' : 'Tracked') : (isAr ? 'عرض على الخريطة' : 'Track')}
                         </button>
                       )}
                       {!isCompleted && (
@@ -778,7 +763,7 @@ export function DeliveryView({
                           }}
                           className="rounded-xl border border-[#FF5E1A] bg-[#FFF5EA] px-3.5 py-2 text-xs font-bold text-[#FF5E1A] hover:bg-[#FF5E1A] hover:text-white transition-colors min-h-[38px] whitespace-nowrap"
                         >
-                          تحديث مرحلة التوصيل
+                          {t.admin.advanceStageBtn}
                         </button>
                       )}
                     </div>
@@ -810,7 +795,7 @@ export function DeliveryView({
                                     : 'text-slate-400'
                               }
                             >
-                              {sIdx + 1}. {label}
+                              {sIdx + 1}. {translateOrderStage(sIdx, language, label)}
                             </span>
                             {done && (
                               <CheckCircle2

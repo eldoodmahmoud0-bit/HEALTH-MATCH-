@@ -7,6 +7,7 @@ import {
   Check,
   Egg,
   Fish,
+  Globe,
   Leaf,
   Lock,
   MapPin,
@@ -26,6 +27,13 @@ import {
   BRANCH_SEEDS,
   formatAllergyLabel,
 } from '../data/catalog';
+import { useI18n } from '../i18n/I18nContext';
+import { getLocalizedLanguageName, WORLD_LANGUAGES } from '../i18n/languages';
+import {
+  translateAllergyLabel,
+  translateGender,
+  translateRelation,
+} from '../i18n/translations';
 import type { AllergyKey, FamilyProfile, GenderOption } from '../types/healthMatch';
 import { computeEmergencyBarcode, encodeEan13Modules } from '../utils/emergencyBarcode';
 import { playHapticFeedback } from '../utils/haptics';
@@ -36,7 +44,6 @@ import { PWAInstallButton } from './PWAInstallButton';
 interface OnboardingViewProps {
   initialProfile: FamilyProfile;
   onComplete: (profile: FamilyProfile) => void;
-  onSkip?: () => void;
   onOpenAdmin?: () => void;
 }
 
@@ -74,15 +81,22 @@ function getAllergyIcon(key: AllergyKey) {
 export function OnboardingView({
   initialProfile,
   onComplete,
-  onSkip,
   onOpenAdmin,
 }: OnboardingViewProps) {
+  const { lang, dir, t, setLanguage } = useI18n();
+  const isAr = lang === 'ar';
+
+  const isFreshRegistration = initialProfile.name === 'مريم عادل';
   const [name, setName] = useState(
-    initialProfile.name === 'مريم عادل' ? '' : initialProfile.name
+    isFreshRegistration ? '' : initialProfile.name
   );
-  const [age, setAge] = useState(initialProfile.age || '');
+  const [age, setAge] = useState(
+    isFreshRegistration ? '' : initialProfile.age || ''
+  );
   const [gender, setGender] = useState<GenderOption>(initialProfile.gender || 'أنثى');
-  const [relation, setRelation] = useState(initialProfile.relation || 'العضو الرئيسي');
+  const [relation, setRelation] = useState(
+    isFreshRegistration ? 'العضو الرئيسي' : initialProfile.relation || 'العضو الرئيسي'
+  );
   const [phone, setPhone] = useState(initialProfile.phone || '');
   const [governorate, setGovernorate] = useState(
     initialProfile.governorate || 'الإسكندرية'
@@ -91,9 +105,8 @@ export function OnboardingView({
     initialProfile.preferredBranch || BRANCH_SEEDS[0].name
   );
   const [emergencyNote, setEmergencyNote] = useState(
-    initialProfile.emergencyNote || ''
+    isFreshRegistration ? '' : initialProfile.emergencyNote || ''
   );
-  const isFreshRegistration = initialProfile.name === 'مريم عادل';
   const [selectedAllergies, setSelectedAllergies] = useState<AllergyKey[]>(
     isFreshRegistration ? [] : initialProfile.allergies
   );
@@ -184,7 +197,10 @@ export function OnboardingView({
   };
 
   return (
-    <div className="min-h-screen text-[#17252A] flex flex-col bg-[#F7FAF9] relative overflow-x-clip">
+    <div
+      dir={dir}
+      className="min-h-screen text-[#17252A] flex flex-col bg-[#F7FAF9] relative overflow-x-clip"
+    >
       {/* Subtle Architectural Ambient Backdrop */}
       <div
         aria-hidden="true"
@@ -201,12 +217,30 @@ export function OnboardingView({
                 HEALTH MATCH
               </span>
               <span className="hidden sm:block text-[11px] font-semibold text-slate-500 mt-0.5 truncate">
-                مطابقة صحية دقيقة · تسوق آمن وفحص فوري للحساسية
+                {t.meta.appSubtitle}
               </span>
             </div>
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            <label className="inline-flex items-center gap-1 rounded-xl border border-orange-200 bg-[#FFF8F0] px-2 py-1.5 text-xs font-bold text-[#072B35]">
+              <Globe className="w-3.5 h-3.5 text-[#FF5E1A] shrink-0" />
+              <select
+                aria-label={t.header.languageQuickBtn}
+                value={lang}
+                onChange={(e) => {
+                  playHapticFeedback('tap');
+                  setLanguage(e.target.value, { manual: true });
+                }}
+                className="bg-transparent text-[11px] sm:text-xs font-extrabold text-[#072B35] focus:outline-none max-w-[110px] sm:max-w-[160px]"
+              >
+                {WORLD_LANGUAGES.map((item) => (
+                  <option key={item.code} value={item.code}>
+                    {item.nativeName} ({item.shortBadge})
+                  </option>
+                ))}
+              </select>
+            </label>
             <PWAInstallButton compact />
             <a
               href="tel:15260"
@@ -225,19 +259,7 @@ export function OnboardingView({
                 className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 sm:px-3.5 py-2 text-[11px] sm:text-xs font-extrabold text-[#072B35] hover:border-[#0F4C5C] hover:bg-[#EDF7F6] transition-colors min-h-[40px] whitespace-nowrap shrink-0"
               >
                 <Lock className="w-3.5 h-3.5 text-[#137868] shrink-0" />
-                <span>إدارة المالك</span>
-              </button>
-            )}
-            {onSkip && (
-              <button
-                type="button"
-                onClick={() => {
-                  playHapticFeedback('tap');
-                  onSkip();
-                }}
-                className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-2.5 sm:px-4 py-2 text-[11px] sm:text-sm font-bold text-[#0F4C5C] hover:border-[#FF5E1A] hover:text-[#FF5E1A] transition-colors min-h-[40px] whitespace-nowrap shrink-0"
-              >
-                تخطي كضيف
+                <span>{t.header.ownerBtn}</span>
               </button>
             )}
           </div>
@@ -275,13 +297,13 @@ export function OnboardingView({
               <div className="space-y-2">
                 <p className="text-xs font-bold tracking-wide text-[#FCD34D] flex items-center gap-1.5">
                   <ShieldCheck className="w-4 h-4 shrink-0" />
-                  <span>بوابة العضوية الصحية · تفعيل فوري بدون انتظار</span>
+                  <span>{t.onboarding.badge}</span>
                 </p>
                 <h1 className="font-display text-2xl sm:text-3xl md:text-[2.15rem] font-extrabold text-white leading-tight text-balance">
-                  أنشئ ملفك الصحي وبطاقة الأمان الرقمية في دقيقة
+                  {t.onboarding.title}
                 </h1>
                 <p className="text-xs sm:text-sm text-teal-100/90 leading-relaxed max-w-xl">
-                  خصص تنبيهات الحساسية، استخرج باركود النقاط والطوارئ المعتمد فوراً، وافتح كتالوج المنتجات المطابقة لحالتك بالصور.
+                  {t.onboarding.subtitle}
                 </p>
               </div>
             </div>
@@ -289,7 +311,9 @@ export function OnboardingView({
             {/* Interactive Live Completion Progress Tracker */}
             <div className="w-full lg:w-[360px] shrink-0 rounded-2xl bg-white/[0.08] border border-white/15 backdrop-blur-md p-4 space-y-3">
               <div className="flex items-center justify-between text-xs font-bold">
-                <span className="text-teal-50">جاهزية الملف الصحي</span>
+                <span className="text-teal-50">
+                  {isAr ? 'جاهزية الملف الصحي' : 'Profile Readiness'}
+                </span>
                 <span className="font-mono text-[#FCD34D] tabular-nums">{completionPct}%</span>
               </div>
               <div className="h-1.5 w-full rounded-full bg-white/15 overflow-hidden">
@@ -448,7 +472,7 @@ export function OnboardingView({
                     >
                       {RELATIONS.map((rel) => (
                         <option key={rel} value={rel}>
-                          {rel}
+                          {translateRelation(rel, lang)}
                         </option>
                       ))}
                     </select>
@@ -458,11 +482,11 @@ export function OnboardingView({
                 {/* Gender Segmented Selector */}
                 <div className="sm:col-span-2">
                   <span className="block text-xs font-bold text-slate-700 mb-1.5">
-                    النوع
+                    {t.onboarding.genderLabel}
                   </span>
                   <div
                     role="radiogroup"
-                    aria-label="النوع"
+                    aria-label={t.onboarding.genderLabel}
                     className="grid grid-cols-3 gap-2 rounded-2xl bg-slate-100/80 p-1.5 border border-slate-200/70"
                   >
                     {GENDERS.map((g) => {
@@ -483,7 +507,7 @@ export function OnboardingView({
                               : 'text-slate-600 hover:text-[#072B35]'
                           }`}
                         >
-                          {g}
+                          {translateGender(g, lang)}
                         </button>
                       );
                     })}
@@ -655,10 +679,11 @@ export function OnboardingView({
                         </div>
                         <div className="space-y-1 min-w-0">
                           <div className="font-display text-sm font-extrabold text-[#072B35]">
-                            {cat.label}
+                            {translateAllergyLabel(cat.id, lang, cat.label)}
                           </div>
                           <p className="text-[11px] text-slate-600 leading-relaxed line-clamp-2">
-                            تجنب: {cat.avoidKeywords.slice(0, 4).join('، ')}
+                            {isAr ? 'تجنب: ' : 'Avoid: '}
+                            {cat.avoidKeywords.slice(0, 4).join(' · ')}
                           </p>
                         </div>
                       </div>
@@ -716,7 +741,7 @@ export function OnboardingView({
                 </span>
               </div>
 
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-1">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-1">
                 <div className="flex items-center gap-2 text-xs font-bold text-slate-600">
                   <Sparkles className="w-4 h-4 text-[#FF5E1A] shrink-0" />
                   <span>
@@ -726,12 +751,15 @@ export function OnboardingView({
 
                 <button
                   type="submit"
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-l from-[#FF5E1A] via-[#FF7315] to-[#FF8F00] px-7 py-3.5 text-sm font-extrabold text-white shadow-[0_14px_30px_-10px_rgba(255,94,26,0.55)] hover:shadow-[0_18px_36px_-10px_rgba(255,94,26,0.65)] hover:-translate-y-0.5 active:scale-[0.98] transition-all min-h-[52px] whitespace-nowrap shrink-0"
+                  className="inline-flex items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-l from-[#FF5E1A] via-[#FF7315] to-[#FF8F00] px-7 py-3.5 text-sm font-extrabold text-white shadow-[0_14px_30px_-10px_rgba(255,94,26,0.55)] hover:shadow-[0_18px_36px_-10px_rgba(255,94,26,0.65)] hover:-translate-y-0.5 active:scale-[0.98] transition-all min-h-[52px] whitespace-nowrap shrink-0"
                 >
                   <span>
                     {selectedAllergies.length > 0
-                      ? 'دخول وعرض منتجات حساسيتي بالصور'
-                      : 'إنشاء الملف وتفعيل بطاقتك'}
+                      ? t.onboarding.submitBtn
+                      : `${t.onboarding.submitBtn} · ${getLocalizedLanguageName(
+                          WORLD_LANGUAGES.find((w) => w.code === lang) || WORLD_LANGUAGES[0],
+                          lang
+                        )}`}
                   </span>
                   <ArrowLeft className="w-4 h-4" />
                 </button>
@@ -878,6 +906,21 @@ export function OnboardingView({
           </motion.aside>
         </div>
       </main>
+
+      <footer className="relative z-10 border-t border-emerald-200/80 bg-gradient-to-l from-[#ECFDF5] via-white to-[#FFF5EA] px-4 py-3.5">
+        <div className="mx-auto max-w-6xl flex flex-wrap items-center justify-center gap-2.5 text-center">
+          <img
+            src="/assets/aistudio/Gemini_Generated_Image_2b78k22b78k22b78_45e9fc4d.jpeg"
+            alt={isAr ? 'فلسطين قضيتنا — مصر وفلسطين يد واحدة' : 'Palestine is Our Cause'}
+            className="h-8 w-14 rounded-lg border border-slate-200 object-cover object-center shrink-0 shadow-2xs"
+          />
+          <p className="text-xs sm:text-sm font-extrabold text-[#0F4C5C]">
+            {isAr
+              ? 'هذا التطبيق يدعم القضية الفلسطينية وأهل غزة'
+              : 'This application supports the Palestinian cause and the people of Gaza'}
+          </p>
+        </div>
+      </footer>
     </div>
   );
 }

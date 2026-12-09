@@ -22,6 +22,8 @@ import {
   PRODUCT_DATA_LAST_UPDATED,
   formatAllergyLabel,
 } from '../data/catalog';
+import { useI18n } from '../i18n/I18nContext';
+import { translateAllergyLabel } from '../i18n/translations';
 import type { AllergyKey, FamilyProfile, Product, ScanResult } from '../types/healthMatch';
 import {
   computeEmergencyBarcode,
@@ -201,6 +203,8 @@ export function ScannerView({
   onRecordScanHistory,
   onClearScanHistory,
 }: ScannerViewProps) {
+  const { language, t } = useI18n();
+  const isAr = language === 'ar';
   const [mode, setMode] = useState<ScanMode>('ocr');
   const [barcodeInput, setBarcodeInput] = useState('');
   const [ingredientsText, setIngredientsText] = useState('');
@@ -802,13 +806,16 @@ export function ScannerView({
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-orange-200/70 dark:border-teal-800/60 pb-6">
         <div>
           <h1 className="font-display text-2xl md:text-3xl font-extrabold text-[#0F4C5C] dark:text-teal-100">
-            الماسح الذكي (تصوير المكونات + مسح الباركود)
+            {t.scanner.title}
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">
-            يتم الفحص لملف <span className="font-bold text-[#0F4C5C] dark:text-teal-200">{activeProfile.name}</span>{' '}
+            {t.home.showingSafeFor}{' '}
+            <span className="font-bold text-[#0F4C5C] dark:text-teal-200">{activeProfile.name}</span>{' '}
             {activeProfile.allergies.length > 0
-              ? `(${activeProfile.allergies.map(formatAllergyLabel).join('، ')})`
-              : '(فحص عام لجميع مسببات الحساسية)'}
+              ? `(${activeProfile.allergies
+                  .map((a) => translateAllergyLabel(a, language, formatAllergyLabel(a)))
+                  .join(' · ')})`
+              : ''}
           </p>
         </div>
 
@@ -834,7 +841,7 @@ export function ScannerView({
               />
             )}
             <Camera className="w-4 h-4 relative z-10" />
-            <span className="relative z-10">تصوير المكونات</span>
+            <span className="relative z-10">{t.scanner.cameraTab}</span>
           </button>
           <button
             type="button"
@@ -857,7 +864,7 @@ export function ScannerView({
               />
             )}
             <Barcode className="w-4 h-4 relative z-10" />
-            <span className="relative z-10">ماسح الباركود</span>
+            <span className="relative z-10">{t.scanner.barcodeTab}</span>
           </button>
         </div>
       </div>
@@ -952,14 +959,10 @@ export function ScannerView({
                       )}
                     </div>
                     <h2 className="font-display text-lg font-extrabold text-[#0F4C5C] dark:text-teal-100">
-                      {mode === 'ocr'
-                        ? 'تصوير المكونات الذكي بالذكاء الاصطناعي'
-                        : 'امسح أي باركود داخل أو خارج التطبيق (EAN / UPC / كرت النقاط)'}
+                      {mode === 'ocr' ? t.scanner.cameraTab : t.scanner.barcodeTab}
                     </h2>
                     <p className="text-xs text-slate-600 dark:text-slate-300 max-w-sm mx-auto leading-relaxed">
-                      {mode === 'ocr'
-                        ? 'التقط صورة واضحة لقائمة المكونات المكتوبة على العبوة (بالعربية أو الإنجليزية) وسيقوم التطبيق بتحليلها فوراً وإبراز المكونات الخطرة باللون الأحمر.'
-                        : 'يدعم مسح أي منتج من السوبر ماركت خارج التطبيق عبر قاعدة البيانات العالمية المفتوحة، بالإضافة لمسح كرت نقاط صحتي وكرت الطوارئ.'}
+                      {t.scanner.subtitle}
                     </p>
                   </div>
                 )}
@@ -977,12 +980,12 @@ export function ScannerView({
                     className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-[#FF5E1A] via-[#FF7715] to-[#FF9800] px-5 py-2.5 text-sm font-bold text-white shadow-[0_10px_22px_-8px_rgba(255,94,26,0.48)] hover:-translate-y-0.5 active:scale-[0.97] transition-all min-h-[44px]"
                   >
                     <Camera className="w-4 h-4" />
-                    <span>{mode === 'ocr' ? 'فتح كاميرا تصوير المكونات' : 'فتح كاميرا الباركود'}</span>
+                    <span>{t.scanner.startCamera}</span>
                   </button>
 
                   <label className="inline-flex items-center gap-2 rounded-xl border border-teal-200 dark:border-teal-700/70 bg-gradient-to-l from-[#F0FDFA] to-white dark:from-[#0C2B35] dark:to-[#092028] px-5 py-2.5 text-sm font-bold text-[#0F4C5C] dark:text-teal-100 hover:border-[#FF5E1A] active:scale-[0.97] cursor-pointer transition-all min-h-[44px]">
                     <Camera className="w-4 h-4 text-[#FF5E1A]" />
-                    <span>تصوير المكونات بالكاميرا</span>
+                    <span>{t.scanner.captureAnalyze}</span>
                     <input
                       type="file"
                       accept="image/*"
@@ -994,7 +997,7 @@ export function ScannerView({
 
                   <label className="inline-flex items-center gap-2 rounded-xl border border-orange-200 dark:border-teal-700/70 bg-white dark:bg-[#092028] px-4 py-2.5 text-sm font-bold text-[#0F4C5C] dark:text-teal-100 hover:border-[#FF5E1A] active:scale-[0.97] cursor-pointer transition-all min-h-[44px]">
                     <Upload className="w-4 h-4 text-[#FF5E1A]" />
-                    <span>{mode === 'ocr' ? 'رفع صورة من المعرض' : 'رفع صورة باركود خارجي'}</span>
+                    <span>{t.scanner.uploadImage}</span>
                     <input
                       type="file"
                       accept="image/*"
@@ -1013,7 +1016,7 @@ export function ScannerView({
                     type="text"
                     value={barcodeInput}
                     onChange={(e) => setBarcodeInput(e.target.value)}
-                    placeholder="أدخل أي رقم باركود خارجي أو محلي (مثال: 3017620422003)"
+                    placeholder={t.scanner.barcodePlaceholder}
                     className="flex-1 rounded-xl border border-orange-200 dark:border-teal-700/70 bg-white dark:bg-[#071920] dark:text-white px-4 py-2.5 text-sm font-mono tabular-nums focus:border-[#FF5E1A] focus:outline-none min-h-[44px]"
                   />
                   <button
@@ -1021,7 +1024,7 @@ export function ScannerView({
                     disabled={loading}
                     className="rounded-xl bg-[#0F4C5C] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#0B3B49] disabled:opacity-50 min-h-[44px] whitespace-nowrap shrink-0"
                   >
-                    فحص الباركود
+                    {t.scanner.searchBarcodeBtn}
                   </button>
                 </form>
 
@@ -1125,13 +1128,13 @@ export function ScannerView({
                 className="border-t border-orange-100 dark:border-teal-800/60 pt-5 space-y-3"
               >
                 <label className="block text-xs font-bold text-[#0F4C5C] dark:text-teal-200">
-                  أو الصق نص المكونات للتحليل الفوري
+                  {t.scanner.textTab}
                 </label>
                 <textarea
                   rows={3}
                   value={ingredientsText}
                   onChange={(e) => setIngredientsText(e.target.value)}
-                  placeholder="مثال: دقيق قمح، شرش اللبن (حليب)، ليسيثين الصويا، بندق محمص، عطور..."
+                  placeholder={t.scanner.ingredientsPlaceholder}
                   className="w-full rounded-xl border border-orange-200 dark:border-teal-700/70 bg-white dark:bg-[#071920] px-4 py-3 text-sm text-[#17252A] dark:text-white focus:border-[#FF5E1A] focus:outline-none"
                 />
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1145,14 +1148,14 @@ export function ScannerView({
                     }}
                     className="text-xs font-bold text-[#FF5E1A] hover:underline"
                   >
-                    تجربة نص مكونات نموذجي
+                    {isAr ? 'تجربة نص مكونات نموذجي' : 'Try Sample Ingredients'}
                   </button>
                   <button
                     type="submit"
                     disabled={loading || !ingredientsText.trim()}
                     className="rounded-xl bg-[#0F4C5C] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#0B3B49] disabled:opacity-50 min-h-[44px]"
                   >
-                    تحليل المكونات
+                    {t.scanner.analyzeTextBtn}
                   </button>
                 </div>
               </form>
@@ -1176,10 +1179,10 @@ export function ScannerView({
                     <Loader2 className="w-7 h-7 text-[#FF5E1A] animate-spin" />
                   </div>
                   <p className="font-display text-base font-extrabold text-[#0F4C5C] dark:text-teal-100">
-                    جارٍ فحص المكونات ومطابقة الحساسية بالذكاء الاصطناعي...
+                    {t.scanner.analyzing}
                   </p>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    مطابقة تلقائية مع ملف {activeProfile.name}
+                    {t.home.showingSafeFor} {activeProfile.name}
                   </p>
                 </motion.div>
               ) : error ? (
@@ -1192,7 +1195,7 @@ export function ScannerView({
                 >
                   <div className="flex items-center gap-2 text-sm font-bold text-red-800 dark:text-red-300">
                     <ShieldAlert className="w-5 h-5" />
-                    <span>تعذر إتمام الفحص</span>
+                    <span>{isAr ? 'تعذر إتمام الفحص' : 'Scan Error'}</span>
                   </div>
                   <p className="text-sm text-red-700 dark:text-red-200">{error}</p>
                 </motion.div>
@@ -1208,10 +1211,10 @@ export function ScannerView({
                     <ScanLine className="w-7 h-7 text-[#FF8A00]" />
                   </div>
                   <h3 className="font-display text-lg font-extrabold text-[#0F4C5C] dark:text-teal-100">
-                    جاهز للفحص الفوري
+                    {t.common.scanNow}
                   </h3>
                   <p className="text-sm text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
-                    صوّر قائمة المكونات (عربي/إنجليزي) أو امسح باركود أي منتج لإبراز المكونات الخطرة واقتراح بدائل آمنة فوراً.
+                    {t.scanner.subtitle}
                   </p>
                 </motion.div>
               ) : (
@@ -1227,7 +1230,7 @@ export function ScannerView({
                     <div className="rounded-2xl border border-red-300 bg-gradient-to-l from-red-50 to-rose-50/70 p-5 space-y-2 shadow-xs">
                       <div className="flex items-center gap-2 text-sm font-bold text-red-800">
                         <ShieldAlert className="w-5 h-5 shrink-0" />
-                        <span>تنبيه أحمر حرج — يحتوي على مسبب حساسية مؤكد</span>
+                        <span>{t.scanner.dangerResultTitle}</span>
                       </div>
                       <p className="text-sm font-medium text-red-900">{result.alertHeadline}</p>
                     </div>
@@ -1235,7 +1238,7 @@ export function ScannerView({
                     <div className="rounded-2xl border border-orange-300 bg-gradient-to-l from-orange-50 to-amber-50/70 p-5 space-y-2 shadow-xs">
                       <div className="flex items-center gap-2 text-sm font-bold text-[#FF5E1A]">
                         <AlertTriangle className="w-5 h-5 shrink-0" />
-                        <span>تنبيه برتقالي — احتمال آثار أو تلوث متبادل</span>
+                        <span>{t.scanner.warningResultTitle}</span>
                       </div>
                       <p className="text-sm font-medium text-orange-950">{result.alertHeadline}</p>
                     </div>
@@ -1243,7 +1246,7 @@ export function ScannerView({
                     <div className="rounded-2xl border border-emerald-300 bg-gradient-to-l from-emerald-50 to-teal-50/70 p-5 space-y-2 shadow-xs">
                       <div className="flex items-center gap-2 text-sm font-bold text-emerald-800">
                         <ShieldCheck className="w-5 h-5 shrink-0" />
-                        <span>آمن ومطابق — خالٍ من الحساسيات المحددة في ملفك</span>
+                        <span>{t.scanner.safeResultTitle}</span>
                       </div>
                       <p className="text-sm font-medium text-emerald-950">{result.alertHeadline}</p>
                     </div>
@@ -1368,8 +1371,8 @@ export function ScannerView({
                         </p>
                         <span className="text-xs text-slate-600 dark:text-slate-300 block">
                           متوفر في {matchedCatalogProduct.availableBranches.length} فروع ·{' '}
-                          <strong className="text-[#FF5E1A] tabular-nums">
-                            {matchedCatalogProduct.priceEgp} ج.م
+                          <strong className="text-[#0F4C5C] dark:text-teal-200">
+                            {matchedCatalogProduct.unit}
                           </strong>
                         </span>
                       </div>
@@ -1451,8 +1454,8 @@ export function ScannerView({
                         <p className="font-display text-sm font-extrabold text-[#0F4C5C] dark:text-teal-100 truncate">
                           {alt.name}
                         </p>
-                        <p className="text-xs font-bold text-[#FF5E1A] tabular-nums">
-                          {alt.priceEgp} ج.م · {alt.unit}
+                        <p className="text-xs font-semibold text-slate-500 dark:text-teal-300/80">
+                          {alt.unit}
                         </p>
                       </div>
                     </div>
@@ -1518,10 +1521,10 @@ export function ScannerView({
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-orange-100 dark:border-teal-800/60 pb-3">
             <div>
               <h2 className="font-display text-lg font-extrabold text-[#0F4C5C] dark:text-teal-100">
-                سجل الفحوصات المحفوظة ({scanHistory.length})
+                {t.scanner.recentScans} ({scanHistory.length})
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                محفوظ محلياً على جهازك ليعمل حتى دون اتصال بالإنترنت، وتتم مزامنته تلقائياً عند عودة الشبكة.
+                {t.common.offlineReady}
               </p>
             </div>
             {onClearScanHistory && (
@@ -1533,7 +1536,7 @@ export function ScannerView({
                 }}
                 className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-600 hover:border-rose-300 hover:text-rose-700 transition-colors"
               >
-                مسح السجل
+                {t.scanner.clearHistory}
               </button>
             )}
           </div>

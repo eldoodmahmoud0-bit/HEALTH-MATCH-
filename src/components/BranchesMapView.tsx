@@ -16,8 +16,6 @@ import {
   Bell,
   BellOff,
   Camera,
-  ChevronLeft,
-  ChevronRight,
   Compass,
   ExternalLink,
   Images,
@@ -31,8 +29,11 @@ import {
   X,
 } from 'lucide-react';
 import { BRANCH_REGIONS, BRANCH_SEEDS, formatBranchName } from '../data/catalog';
+import { useI18n } from '../i18n/I18nContext';
+import { translateBranchRegion } from '../i18n/translations';
 import type { BranchRegion, ResolvedBranch } from '../types/healthMatch';
 import { playHapticFeedback } from '../utils/haptics';
+import { BranchGalleryCarousel } from './BranchGalleryCarousel';
 
 interface BranchesMapViewProps {
   mapsApiKey: string;
@@ -170,6 +171,8 @@ function MapWorkspace({
   onRouteComputed,
   onSelectBranchForOrder,
 }: MapWorkspaceProps) {
+  const { language, t, dir } = useI18n();
+  const isAr = language === 'ar';
   const map = useMap();
   const isLoaded = useApiIsLoaded();
   const loadingStatus = useApiLoadingStatus();
@@ -341,7 +344,7 @@ function MapWorkspace({
               className="inline-flex items-center gap-1 rounded-lg bg-[#0F4C5C] px-3 py-1.5 text-[11px] font-bold text-white"
             >
               <ExternalLink className="w-3.5 h-3.5" />
-              <span>افتح الخريطة</span>
+              <span>{t.branches.directionsBtn}</span>
             </button>
             <a
               href={`https://www.google.com/maps/dir/?api=1&destination=${query}`}
@@ -350,7 +353,7 @@ function MapWorkspace({
               className="inline-flex items-center gap-1 rounded-lg bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-3 py-1.5 text-[11px] font-bold text-white"
             >
               <Navigation className="w-3.5 h-3.5" />
-              <span>الاتجاهات GPS</span>
+              <span>GPS</span>
             </a>
           </div>
         </div>
@@ -403,13 +406,13 @@ function MapWorkspace({
 
         {infoOpen && activeMarker && selectedBranch && (
           <InfoWindow anchor={activeMarker} onCloseClick={() => setInfoOpen(false)}>
-            <div className="p-1 max-w-[240px] space-y-2 text-[#17252A]" dir="rtl">
+            <div className="p-1 max-w-[240px] space-y-2 text-[#17252A]" dir={dir}>
               <div className="font-display text-sm font-extrabold text-[#0F4C5C]">
                 HEALTH MATCH · {formatBranchName(selectedBranch.name)}
               </div>
               <p className="text-xs text-slate-600">{selectedBranch.formattedAddress}</p>
               <p className="text-xs text-slate-500">
-                زمن التوصيل عبر {selectedBranch.phone || '15260'}: {selectedBranch.deliveryEta}
+                {selectedBranch.phone || '15260'} · {selectedBranch.deliveryEta}
               </p>
               <button
                 type="button"
@@ -419,7 +422,7 @@ function MapWorkspace({
                 }}
                 className="w-full rounded-lg bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-3 py-1.5 text-xs font-bold text-white hover:from-[#E64D0D] hover:to-[#F57C00]"
               >
-                اطلب من {formatBranchName(selectedBranch.name)}
+                {t.branches.selectForDelivery}
               </button>
             </div>
           </InfoWindow>
@@ -434,6 +437,8 @@ export function BranchesMapView({
   selectedBranchName,
   onSelectBranchForOrder,
 }: BranchesMapViewProps) {
+  const { language, t } = useI18n();
+  const isAr = language === 'ar';
   const branches = useMemo<ResolvedBranch[]>(
     () =>
       BRANCH_SEEDS.map((b) => ({
@@ -469,7 +474,6 @@ export function BranchesMapView({
   } | null>(null);
   const [routeError, setRouteError] = useState<string | null>(null);
   const [galleryBranchId, setGalleryBranchId] = useState<string | null>(null);
-  const [gallerySlideIndex, setGallerySlideIndex] = useState(0);
   const [failedBranchImages, setFailedBranchImages] = useState<Record<string, boolean>>({});
 
   const watchIdRef = useRef<number | null>(null);
@@ -722,19 +726,13 @@ export function BranchesMapView({
   const openBranchGallery = (branchId: string) => {
     playHapticFeedback('tap');
     setGalleryBranchId(branchId);
-    setGallerySlideIndex(0);
   };
 
   useEffect(() => {
     if (!galleryBranch) return;
-    const photosCount = galleryBranch.gallery?.length || 1;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setGalleryBranchId(null);
-      } else if (e.key === 'ArrowLeft') {
-        setGallerySlideIndex((idx) => (idx + 1) % photosCount);
-      } else if (e.key === 'ArrowRight') {
-        setGallerySlideIndex((idx) => (idx - 1 + photosCount) % photosCount);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -748,13 +746,13 @@ export function BranchesMapView({
         <div>
           <div className="inline-flex items-center gap-2 text-xs font-extrabold text-[#FF5E1A]">
             <MapPin className="w-4 h-4" />
-            <span>شبكة فروع HEALTH MATCH المعتمدة في مصر</span>
+            <span>{t.common.branchCountLabel}</span>
           </div>
           <h1 className="font-display text-2xl md:text-3xl font-extrabold text-[#0F4C5C] dark:text-teal-100 mt-1">
-            فروع الإسكندرية والساحل والدلتا والقاهرة ({branches.length} فرعاً)
+            {t.branches.title}
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">
-            {branches.length} فرعاً معتمداً لمنتجات الحساسية عبر شرق وغرب الإسكندرية، الساحل الشمالي ومرسى مطروح، الدلتا والقاهرة مع معرض صور لكل فرع وخدمة التوصيل 15260.
+            {t.branches.subtitle}
           </p>
         </div>
 
@@ -770,7 +768,7 @@ export function BranchesMapView({
             ) : (
               <LocateFixed className="w-4 h-4" />
             )}
-            <span>{locatingNearest ? 'جارٍ تحديد موقعك...' : 'أقرب فرع لي'}</span>
+            <span>{locatingNearest ? t.branches.locatingBtn : t.branches.gpsLocateBtn}</span>
           </button>
 
           <button
@@ -783,7 +781,7 @@ export function BranchesMapView({
             }`}
           >
             {geoEnabled ? <Bell className="w-4 h-4 text-amber-300" /> : <BellOff className="w-4 h-4" />}
-            <span>{geoEnabled ? 'تنبيهات القرب مفعّلة' : 'تنبيهات القرب'}</span>
+            <span>{isAr ? (geoEnabled ? 'تنبيهات القرب مفعّلة' : 'تنبيهات القرب') : (geoEnabled ? 'Proximity Alerts ON' : 'Proximity Alerts')}</span>
           </button>
 
           <button
@@ -792,7 +790,7 @@ export function BranchesMapView({
             className="inline-flex items-center gap-2 rounded-xl border border-[#FF5E1A]/40 bg-[#FFF5EA] dark:bg-[#19282F] px-4 py-2.5 text-sm font-bold text-[#FF5E1A] hover:bg-orange-100/70 dark:hover:bg-[#22353E] transition-colors min-h-[44px]"
           >
             <Compass className="w-4 h-4" />
-            <span>تجربة تنبيه القرب</span>
+            <span>{isAr ? 'تجربة تنبيه القرب' : 'Test Nearby Alert'}</span>
           </button>
         </div>
       </div>
@@ -890,7 +888,7 @@ export function BranchesMapView({
                 : 'border border-orange-200/80 dark:border-teal-800/80 bg-white dark:bg-[#0A2229] text-[#0F4C5C] dark:text-teal-100 hover:border-[#FF5E1A]'
             }`}
           >
-            الكل ({branches.length})
+            {t.branches.allRegions} ({branches.length})
           </button>
           {BRANCH_REGIONS.map((region) => (
             <button
@@ -903,19 +901,19 @@ export function BranchesMapView({
                   : 'border border-orange-200/80 dark:border-teal-800/80 bg-white dark:bg-[#0A2229] text-[#0F4C5C] dark:text-teal-100 hover:border-[#FF5E1A]'
               }`}
             >
-              {region} ({regionCounts[region]})
+              {translateBranchRegion(region, language)} ({regionCounts[region]})
             </button>
           ))}
         </div>
 
         <div className="relative w-full md:w-72">
-          <Search className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-4 h-4 text-slate-400 absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="ابحث عن فرع أو مدينة..."
-            className="w-full rounded-xl border border-orange-200/80 dark:border-teal-800 bg-white dark:bg-[#0A2229] pr-10 pl-3.5 py-2 text-xs sm:text-sm text-[#0F4C5C] dark:text-teal-100 placeholder:text-slate-400 min-h-[40px] focus:border-[#FF5E1A] focus:outline-none"
+            placeholder={t.common.search}
+            className="w-full rounded-xl border border-orange-200/80 dark:border-teal-800 bg-white dark:bg-[#0A2229] ps-10 pe-3.5 py-2 text-xs sm:text-sm text-[#0F4C5C] dark:text-teal-100 placeholder:text-slate-400 min-h-[40px] focus:border-[#FF5E1A] focus:outline-none"
           />
         </div>
       </div>
@@ -1025,14 +1023,14 @@ export function BranchesMapView({
                         setRouteSummary(null);
                         setRouteError(null);
                       }}
-                      className="w-full text-right space-y-1.5"
+                      className="w-full text-start space-y-1.5"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <h2 className="font-display text-base font-extrabold text-[#0F4C5C] dark:text-teal-100">
                           {formatBranchName(branch.name)}
                         </h2>
                         <span className="text-xs font-semibold text-[#FF5E1A] tabular-nums shrink-0">
-                          {branch.region} · {branch.deliveryEta}
+                          {translateBranchRegion(branch.region, language)} · {branch.deliveryEta}
                         </span>
                       </div>
                       <p className="text-xs text-slate-600 dark:text-slate-300">
@@ -1040,7 +1038,7 @@ export function BranchesMapView({
                       </p>
                       <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
                         {branch.services.join(' · ')}
-                        {distanceKm ? ` · يبعد ${distanceKm} كم` : ''}
+                        {distanceKm ? ` · ${distanceKm} ${t.branches.distanceAway}` : ''}
                       </p>
                     </button>
 
@@ -1051,7 +1049,7 @@ export function BranchesMapView({
                         className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F4C5C] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#0B3B49] min-h-[40px]"
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
-                        <span>افتح الخريطة</span>
+                        <span>{t.branches.directionsBtn}</span>
                       </button>
 
                       <button
@@ -1060,7 +1058,7 @@ export function BranchesMapView({
                         className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300/80 dark:border-amber-600/50 bg-[#FFF7EB] dark:bg-[#19282F] px-3.5 py-2 text-xs font-bold text-[#B45309] dark:text-amber-200 hover:border-[#FF5E1A] min-h-[40px]"
                       >
                         <Images className="w-3.5 h-3.5" />
-                        <span>صور وتفاصيل الفرع</span>
+                        <span>{isAr ? 'صور وتفاصيل الفرع' : 'Photos & Info'}</span>
                       </button>
 
                       {isSelected && (
@@ -1074,7 +1072,7 @@ export function BranchesMapView({
                             className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-4 py-2 text-xs font-bold text-white shadow-sm shadow-orange-500/20 hover:from-[#E64D0D] hover:to-[#F57C00] min-h-[40px]"
                           >
                             <ShoppingBag className="w-3.5 h-3.5" />
-                            <span>طلب مباشر من الفرع</span>
+                            <span>{t.branches.selectForDelivery}</span>
                           </button>
 
                           <button
@@ -1191,17 +1189,18 @@ export function BranchesMapView({
       {galleryBranch && (() => {
         const photos = galleryBranch.gallery && galleryBranch.gallery.length > 0
           ? galleryBranch.gallery
-          : galleryBranch.heroImage
-            ? [{ url: galleryBranch.heroImage, caption: formatBranchName(galleryBranch.name) }]
-            : [];
-        const safeIdx = photos.length > 0 ? gallerySlideIndex % photos.length : 0;
-        const activePhoto = photos[safeIdx];
+          : galleryBranch.images && galleryBranch.images.length > 0
+            ? galleryBranch.images.map((url, idx) => ({
+                url,
+                caption: `${formatBranchName(galleryBranch.name)} — صورة ${idx + 1}`,
+              }))
+            : galleryBranch.heroImage
+              ? [{ url: galleryBranch.heroImage, caption: formatBranchName(galleryBranch.name) }]
+              : [];
         const modalDist =
           userCoords && galleryBranch.location
             ? haversineDistanceKm(userCoords, galleryBranch.location).toFixed(1)
             : null;
-        const slideFailed =
-          !activePhoto || Boolean(failedBranchImages[`modal-${galleryBranch.id}-${safeIdx}`]);
 
         return (
           <div
@@ -1236,103 +1235,13 @@ export function BranchesMapView({
                 </button>
               </div>
 
-              {/* Photo Gallery Carousel */}
+              {/* Photo Gallery Carousel Component */}
               <div className="p-4 sm:p-5 space-y-3">
-                <div className="relative aspect-[16/9] w-full overflow-hidden rounded-2xl bg-gradient-to-br from-[#0F4C5C] to-[#137868]">
-                  {!slideFailed && activePhoto ? (
-                    <img
-                      src={activePhoto.url}
-                      alt={activePhoto.caption}
-                      referrerPolicy="no-referrer"
-                      onError={() =>
-                        setFailedBranchImages((prev) => ({
-                          ...prev,
-                          [`modal-${galleryBranch.id}-${safeIdx}`]: true,
-                        }))
-                      }
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <div className="h-full w-full flex flex-col items-center justify-center gap-2 text-white">
-                      <Camera className="w-9 h-9" />
-                      <span className="text-sm font-bold">{formatBranchName(galleryBranch.name)}</span>
-                    </div>
-                  )}
-
-                  <div
-                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/20"
-                    aria-hidden="true"
-                  />
-
-                  {photos.length > 1 && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          playHapticFeedback('tap');
-                          setGallerySlideIndex((i) => (i - 1 + photos.length) % photos.length);
-                        }}
-                        aria-label="الصورة السابقة"
-                        className="absolute right-3 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full bg-black/50 text-white hover:bg-black/75 transition-colors"
-                      >
-                        <ChevronRight className="w-5 h-5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          playHapticFeedback('tap');
-                          setGallerySlideIndex((i) => (i + 1) % photos.length);
-                        }}
-                        aria-label="الصورة التالية"
-                        className="absolute left-3 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full bg-black/50 text-white hover:bg-black/75 transition-colors"
-                      >
-                        <ChevronLeft className="w-5 h-5" />
-                      </button>
-                    </>
-                  )}
-
-                  {activePhoto && (
-                    <div className="absolute bottom-3 right-3 left-3 flex items-center justify-between gap-2 text-white">
-                      <p className="text-xs sm:text-sm font-bold truncate">
-                        {activePhoto.caption}
-                      </p>
-                      <span className="font-mono text-xs font-bold bg-black/55 px-2.5 py-1 rounded-lg tabular-nums shrink-0">
-                        {safeIdx + 1} / {photos.length}
-                      </span>
-                    </div>
-                  )}
-                </div>
-
-                {/* Clickable Thumbnails */}
-                {photos.length > 1 && (
-                  <div className="grid grid-cols-4 gap-2.5">
-                    {photos.map((photo, idx) => {
-                      const active = idx === safeIdx;
-                      return (
-                        <button
-                          key={`${photo.url}-${idx}`}
-                          type="button"
-                          onClick={() => {
-                            playHapticFeedback('tap');
-                            setGallerySlideIndex(idx);
-                          }}
-                          className={`relative aspect-[4/3] overflow-hidden rounded-xl border-2 transition-all ${
-                            active
-                              ? 'border-[#FF5E1A] ring-2 ring-[#FF5E1A]/30'
-                              : 'border-transparent opacity-75 hover:opacity-100'
-                          }`}
-                        >
-                          <img
-                            src={photo.url}
-                            alt={photo.caption}
-                            referrerPolicy="no-referrer"
-                            className="h-full w-full object-cover"
-                          />
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
+                <BranchGalleryCarousel
+                  branchId={galleryBranch.id}
+                  branchName={formatBranchName(galleryBranch.name)}
+                  photos={photos}
+                />
 
                 {/* Branch Address, Services & Direct Actions */}
                 <div className="pt-2 border-t border-orange-100 dark:border-teal-800/70 space-y-3">

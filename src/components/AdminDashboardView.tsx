@@ -11,12 +11,14 @@ import {
   Eye,
   EyeOff,
   FileSpreadsheet,
+  Globe,
   KeyRound,
   LayoutDashboard,
   Lock,
   LogOut,
   MapPin,
   Megaphone,
+  Network,
   Phone,
   Plus,
   Power,
@@ -34,6 +36,8 @@ import {
   BRANDS_DIRECTORY,
   formatAllergyLabel,
 } from '../data/catalog';
+import { useI18n } from '../i18n/I18nContext';
+import { getLocalizedLanguageName, WORLD_LANGUAGES } from '../i18n/languages';
 import type {
   AllergyKey,
   AppMaintenanceSettings,
@@ -44,6 +48,7 @@ import type {
   RegisteredUserRecord,
   SeasonalBannerSlide,
 } from '../types/healthMatch';
+import { MANAGEMENT_FLOW_MEMBERS } from '../data/projectGovernance';
 import { playHapticFeedback } from '../utils/haptics';
 import {
   buildOrdersTable,
@@ -53,6 +58,7 @@ import {
   exportOwnerMultiSheetExcel,
   exportSingleCsvSheet,
 } from '../utils/ownerSheetExport';
+import { ProjectGovernanceSection } from './ProjectGovernanceSection';
 
 interface AdminDashboardViewProps {
   adminToken: string | null;
@@ -69,7 +75,7 @@ interface AdminStatusResponse {
   authenticated: boolean;
 }
 
-type OwnerTab = 'registrations' | 'orders' | 'promotions' | 'reports';
+type OwnerTab = 'registrations' | 'orders' | 'promotions' | 'reports' | 'governance';
 
 const ORDER_STAGES = [
   'استلام الطلب',
@@ -123,6 +129,9 @@ export function AdminDashboardView({
   onUpdateLocalOrderStage,
   onAppSettingsUpdated,
 }: AdminDashboardViewProps) {
+  const { lang, t, setLanguage, syncAppDefaultLanguage } = useI18n();
+  const isAr = lang === 'ar';
+
   const [status, setStatus] = useState<AdminStatusResponse | null>(null);
   const [statusLoading, setStatusLoading] = useState(true);
   const [passcodeInput, setPasscodeInput] = useState('');
@@ -137,11 +146,12 @@ export function AdminDashboardView({
   const [advancingOrderId, setAdvancingOrderId] = useState<string | null>(null);
   const [copiedOwnerLink, setCopiedOwnerLink] = useState(false);
 
-  // App Status & Maintenance Mode State (Supabase app_settings id = 1)
+  // App Status, Maintenance Mode & Default Language State (app_settings id = 1)
   const [isMaintenance, setIsMaintenance] = useState(false);
   const [maintenanceMessage, setMaintenanceMessage] = useState(
     'جاري تحديث التطبيق الآن، سوف يتم بعت اشعار بعد الانتهاء من التحديث'
   );
+  const [defaultLanguage, setDefaultLanguage] = useState<string>('ar');
   const [maintenanceSource, setMaintenanceSource] = useState<'supabase' | 'local'>('local');
   const [maintenanceSupabaseReady, setMaintenanceSupabaseReady] = useState(false);
   const [loadingMaintenance, setLoadingMaintenance] = useState(false);
@@ -230,6 +240,9 @@ export function AdminDashboardView({
       if (typeof data.maintenance_message === 'string' && data.maintenance_message.trim()) {
         setMaintenanceMessage(data.maintenance_message);
       }
+      if (typeof data.default_language === 'string' && data.default_language.trim()) {
+        setDefaultLanguage(data.default_language);
+      }
       setMaintenanceSource(data.storageSource === 'supabase' ? 'supabase' : 'local');
       setMaintenanceSupabaseReady(Boolean(data.supabaseConfigured));
     } catch {
@@ -266,6 +279,7 @@ export function AdminDashboardView({
         body: JSON.stringify({
           is_maintenance: isMaintenance,
           maintenance_message: maintenanceMessage.trim(),
+          default_language: defaultLanguage,
         }),
       });
       const data = (await res.json()) as {
@@ -279,7 +293,9 @@ export function AdminDashboardView({
         }
         setMaintenanceNotice({
           type: 'err',
-          text: data.error || 'تعذر تحديث حالة التطبيق ووضع الصيانة.',
+          text:
+            data.error ||
+            (isAr ? 'تعذر تحديث إعدادات التطبيق ووضع الصيانة.' : 'Could not save app settings.'),
         });
         return;
       }
@@ -287,19 +303,29 @@ export function AdminDashboardView({
       playHapticFeedback('success');
       setIsMaintenance(Boolean(data.settings.is_maintenance));
       setMaintenanceMessage(data.settings.maintenance_message);
+      if (data.settings.default_language) {
+        setDefaultLanguage(data.settings.default_language);
+        syncAppDefaultLanguage(data.settings.default_language);
+      }
       setMaintenanceSource(data.settings.storageSource === 'supabase' ? 'supabase' : 'local');
       setMaintenanceSupabaseReady(Boolean(data.settings.supabaseConfigured));
       onAppSettingsUpdated?.(data.settings);
       setMaintenanceNotice({
         type: 'ok',
-        text: data.settings.is_maintenance
-          ? 'تم تفعيل وضع الصيانة وإيقاف التطبيق مؤقتاً بنجاح مع تحديث رسالة التوقف فوراً.'
-          : 'تم تشغيل التطبيق بنجاح وأصبح متاحاً لجميع المستخدمين الآن.',
+        text: isAr
+          ? data.settings.is_maintenance
+            ? 'تم حفظ إعدادات التطبيق واللغة الافتراضية وتفعيل وضع الصيانة بنجاح.'
+            : 'تم حفظ إعدادات التطبيق واللغة الافتراضية، والتطبيق يعمل الآن لجميع المستخدمين.'
+          : data.settings.is_maintenance
+            ? 'App settings & default language saved. Maintenance mode is now ACTIVE.'
+            : 'App settings & default language saved. App is LIVE for all users.',
       });
     } catch {
       setMaintenanceNotice({
         type: 'err',
-        text: 'حدث خطأ أثناء الاتصال بالخادم لتحديث حالة التطبيق.',
+        text: isAr
+          ? 'حدث خطأ أثناء الاتصال بالخادم لتحديث إعدادات التطبيق.'
+          : 'Network error while saving app settings.',
       });
     } finally {
       setSavingMaintenance(false);
@@ -590,6 +616,14 @@ export function AdminDashboardView({
     } else if (tab === 'promotions') {
       const { headers, rows } = buildPromotionsTable(promotions);
       exportSingleCsvSheet(`health-match-promotions-${stamp}.csv`, headers, rows);
+    } else if (tab === 'governance') {
+      const headers = ['العضو / المسئول', 'الدور التنفيذي', 'نطاق العمل والمسؤوليات التقنية'];
+      const rows = MANAGEMENT_FLOW_MEMBERS.map((m) => [
+        m.name,
+        m.roleTitle,
+        m.responsibilities,
+      ]);
+      exportSingleCsvSheet(`health-match-management-flow-${stamp}.csv`, headers, rows);
     } else {
       const { headers, rows } = buildReportsTable(reports);
       exportSingleCsvSheet(`health-match-reports-${stamp}.csv`, headers, rows);
@@ -598,8 +632,8 @@ export function AdminDashboardView({
 
   if (statusLoading) {
     return (
-      <div className="rounded-3xl border border-neutral-200 bg-white p-10 text-center text-sm text-neutral-600">
-        جاري التحقق من صلاحية إدارة المالك...
+      <div className="rounded-3xl border border-neutral-200 bg-white dark:bg-[#081F26] dark:border-teal-800 p-10 text-center text-sm text-neutral-600 dark:text-teal-200">
+        {t.admin.checkingBtn}
       </div>
     );
   }
@@ -608,30 +642,32 @@ export function AdminDashboardView({
     const isClaimSetup = !status?.configured;
     return (
       <div className="mx-auto max-w-lg py-6 px-4 space-y-6">
-        <div className="rounded-3xl border border-orange-200/80 bg-white p-6 md:p-8 shadow-[0_14px_36px_-14px_rgba(15,76,92,0.18)] space-y-6">
+        <div className="rounded-3xl border border-orange-200/80 dark:border-teal-800 bg-white dark:bg-[#081F26] p-6 md:p-8 shadow-[0_14px_36px_-14px_rgba(15,76,92,0.18)] space-y-6">
           <div className="flex items-start gap-3">
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0F4C5C] to-[#FF5E1A] text-white shrink-0">
               {isClaimSetup ? <KeyRound className="w-6 h-6" /> : <Lock className="w-6 h-6" />}
             </div>
             <div>
               <span className="text-[11px] font-extrabold text-[#FF5E1A] block">
-                HEALTH MATCH · بوابة إدارة المالك
+                {t.admin.portalTitle}
               </span>
-              <h1 className="font-display text-xl md:text-2xl font-extrabold text-[#0F4C5C] mt-0.5">
-                {isClaimSetup ? 'تفعيل كلمة مرور المالك لأول مرة' : 'دخول إدارة المالك والتحكم الشامل'}
-              </h1>
-              <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
+              <h1 className="font-display text-xl md:text-2xl font-extrabold text-[#0F4C5C] dark:text-teal-50 mt-0.5">
                 {isClaimSetup
-                  ? 'أدخل كلمة مرور المالك لتأمين لوحة التحكم ومشاهدة المسجلين وتصدير الشيتات.'
-                  : 'أي شخص يمتلك كلمة مرور المالك يمكنه فتح اللوحة لمتابعة المسجلين والطلبات وتصدير شيت Excel بكل البيانات وإدارة الإعلانات.'}
+                  ? isAr
+                    ? 'تفعيل كلمة مرور المالك لأول مرة'
+                    : 'Set Owner Passcode (First Setup)'
+                  : t.admin.portalTitle}
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-teal-200/85 mt-1 leading-relaxed">
+                {t.admin.portalSubtitle}
               </p>
             </div>
           </div>
 
           <form onSubmit={handleAuthSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
-                كلمة مرور المالك
+              <label className="block text-xs font-bold text-[#0F4C5C] dark:text-teal-100 mb-1.5">
+                {t.admin.passcodeLabel}
               </label>
               <div className="relative">
                 <input
@@ -641,13 +677,13 @@ export function AdminDashboardView({
                   dir="ltr"
                   value={passcodeInput}
                   onChange={(e) => setPasscodeInput(e.target.value)}
-                  placeholder="•••••••••"
-                  className="w-full rounded-xl border border-orange-200 bg-[#FFFCF8] pl-11 pr-4 py-3 text-sm font-mono text-[#17252A] focus:border-[#0F4C5C] focus:bg-white focus:outline-none min-h-[48px]"
+                  placeholder={t.admin.passcodePlaceholder}
+                  className="w-full rounded-xl border border-orange-200 dark:border-teal-700 bg-[#FFFCF8] dark:bg-[#0B2832] pl-11 pr-4 py-3 text-sm font-mono text-[#17252A] dark:text-teal-50 focus:border-[#0F4C5C] focus:bg-white focus:outline-none min-h-[48px]"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPasscode((v) => !v)}
-                  aria-label={showPasscode ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
+                  aria-label={showPasscode ? 'Hide password' : 'Show password'}
                   className="absolute left-3 top-1/2 -translate-y-1/2 p-1.5 text-slate-500 hover:text-[#0F4C5C]"
                 >
                   {showPasscode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -666,26 +702,22 @@ export function AdminDashboardView({
               disabled={authSubmitting}
               className="w-full rounded-xl bg-gradient-to-l from-[#0F4C5C] via-[#12687A] to-[#FF5E1A] py-3.5 text-sm font-bold text-white shadow-sm hover:opacity-95 transition-all min-h-[48px] disabled:opacity-60"
             >
-              {authSubmitting
-                ? 'جاري التحقق من كلمة المرور...'
-                : isClaimSetup
-                  ? 'تأكيد كلمة المرور وفتح إدارة المالك'
-                  : 'فتح لوحة إدارة المالك'}
+              {authSubmitting ? t.admin.checkingBtn : t.admin.enterDashboardBtn}
             </button>
           </form>
 
-          <div className="flex items-center justify-between gap-3 border-t border-orange-100 pt-4">
+          <div className="flex items-center justify-between gap-3 border-t border-orange-100 dark:border-teal-800 pt-4">
             <button
               type="button"
               onClick={() => onNavigate('home')}
-              className="text-xs font-bold text-[#0F4C5C] hover:text-[#FF5E1A] inline-flex items-center gap-1"
+              className="text-xs font-bold text-[#0F4C5C] dark:text-teal-200 hover:text-[#FF5E1A] inline-flex items-center gap-1"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span>العودة للتطبيق</span>
+              <span>{t.admin.backToAppBtn}</span>
             </button>
             {!status?.envConfigured && (
               <span className="text-[11px] text-slate-500">
-                تأكد من ضبط <span className="font-mono">ADMIN_PASSCODE</span> في Secrets عند النشر.
+                <span className="font-mono">ADMIN_PASSCODE</span>
               </span>
             )}
           </div>
@@ -699,17 +731,17 @@ export function AdminDashboardView({
   return (
     <div className="space-y-8 pb-16">
       {/* Owner Header & Full Export Bar */}
-      <div className="rounded-3xl border border-orange-200/80 bg-gradient-to-l from-[#FFF8EE] via-white to-[#F0FDFA] p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5 hm-shadow-card">
+      <div className="rounded-3xl border border-orange-200/80 dark:border-teal-800 bg-gradient-to-l from-[#FFF8EE] via-white to-[#F0FDFA] dark:from-[#0B2933] dark:via-[#081F26] dark:to-[#092825] p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5 hm-shadow-card">
         <div className="space-y-1.5">
           <div className="flex items-center gap-2 text-xs font-extrabold text-[#FF5E1A]">
             <LayoutDashboard className="w-4 h-4" />
-            <span>لوحة إدارة المالك · متابعة المسجلين والشيتات والإعلانات</span>
+            <span>{t.admin.headerKicker}</span>
           </div>
-          <h1 className="font-display text-2xl md:text-3xl font-extrabold text-[#0F4C5C]">
-            مركز تحكم المالك — HEALTH MATCH
+          <h1 className="font-display text-2xl md:text-3xl font-extrabold text-[#0F4C5C] dark:text-teal-50">
+            {t.admin.headerTitle}
           </h1>
-          <p className="text-xs sm:text-sm text-slate-600">
-            شاهد جميع من سجلوا بالتطبيق، راقب الطلبات والبلاغات، وأصدر شيت Excel شامل بضغطة واحدة.
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-teal-200/85">
+            {t.admin.headerDesc}
           </p>
         </div>
 
@@ -721,7 +753,7 @@ export function AdminDashboardView({
             className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-[#059669] to-[#0D9488] px-4 py-2.5 text-xs sm:text-sm font-extrabold text-white shadow-[0_8px_20px_-6px_rgba(5,150,105,0.45)] hover:-translate-y-0.5 transition-all min-h-[44px] disabled:opacity-60"
           >
             <FileSpreadsheet className="w-4 h-4" />
-            <span>تصدير شيت شامل بكل حاجة (Excel)</span>
+            <span>{t.admin.exportExcel}</span>
           </button>
 
           <button
@@ -733,18 +765,20 @@ export function AdminDashboardView({
               setCopiedOwnerLink(true);
               setFeedback({
                 type: 'ok',
-                text: 'تم نسخ رابط إدارة المالك المباشر — أي شخص يفتحه ويدخل كلمة المرور يتحكم فوراً.',
+                text: isAr
+                  ? 'تم نسخ رابط إدارة المالك المباشر — أي شخص يفتحه ويدخل كلمة المرور يتحكم فوراً.'
+                  : 'Direct owner link copied.',
               });
               window.setTimeout(() => setCopiedOwnerLink(false), 2500);
             }}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#0F4C5C]/25 bg-white px-3.5 py-2.5 text-xs font-bold text-[#0F4C5C] hover:border-[#0F4C5C] min-h-[44px]"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#0F4C5C]/25 dark:border-teal-700 bg-white dark:bg-[#0B2832] px-3.5 py-2.5 text-xs font-bold text-[#0F4C5C] dark:text-teal-100 hover:border-[#0F4C5C] min-h-[44px]"
           >
             {copiedOwnerLink ? (
               <Check className="w-4 h-4 text-[#059669]" />
             ) : (
-              <Copy className="w-4 h-4 text-[#0F4C5C]" />
+              <Copy className="w-4 h-4 text-[#0F4C5C] dark:text-teal-200" />
             )}
-            <span>{copiedOwnerLink ? 'تم نسخ الرابط' : 'نسخ رابط الإدارة المباشر'}</span>
+            <span>{copiedOwnerLink ? t.admin.copiedLink : t.admin.copyOwnerLink}</span>
           </button>
 
           <button
@@ -756,10 +790,10 @@ export function AdminDashboardView({
                 void fetchMaintenanceSettings();
               }
             }}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 bg-white px-3.5 py-2.5 text-xs font-bold text-[#0F4C5C] hover:border-[#0F4C5C] min-h-[44px]"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 dark:border-teal-700 bg-white dark:bg-[#0B2832] px-3.5 py-2.5 text-xs font-bold text-[#0F4C5C] dark:text-teal-100 hover:border-[#0F4C5C] min-h-[44px]"
           >
             <RefreshCw className={`w-4 h-4 ${loadingOverview || loadingMaintenance ? 'animate-spin' : ''}`} />
-            <span>تحديث</span>
+            <span>{t.admin.refreshData}</span>
           </button>
 
           <button
@@ -770,7 +804,7 @@ export function AdminDashboardView({
             }}
             className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-4 py-2.5 text-xs font-bold text-white shadow-sm min-h-[44px]"
           >
-            <span>الرئيسية</span>
+            <span>{t.admin.backToStore}</span>
             <ArrowLeft className="w-4 h-4" />
           </button>
 
@@ -780,22 +814,24 @@ export function AdminDashboardView({
               playHapticFeedback('tap');
               onSetAdminToken(null);
             }}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-xs font-bold text-[#0F4C5C] hover:border-red-400 hover:text-red-700 min-h-[44px]"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-orange-200 dark:border-teal-700 bg-white dark:bg-[#0B2832] px-3.5 py-2.5 text-xs font-bold text-[#0F4C5C] dark:text-teal-100 hover:border-red-400 hover:text-red-700 min-h-[44px]"
           >
             <LogOut className="w-4 h-4" />
-            <span>خروج</span>
+            <span>{t.admin.logout}</span>
           </button>
         </div>
       </div>
 
-      {/* App Status & Maintenance Mode Section (app_settings id = 1) */}
+      {/* App Settings, Maintenance Mode & Default Language Section (app_settings id = 1) */}
       <form
         onSubmit={handleSaveMaintenanceSettings}
-        className={`rounded-3xl border bg-white p-5 sm:p-6 space-y-4 hm-shadow-card transition-colors ${
-          isMaintenance ? 'border-red-200 bg-gradient-to-l from-red-50/40 via-white to-white' : 'border-emerald-200/80 bg-gradient-to-l from-emerald-50/40 via-white to-white'
+        className={`rounded-3xl border bg-white dark:bg-[#081F26] p-5 sm:p-6 space-y-5 hm-shadow-card transition-colors ${
+          isMaintenance
+            ? 'border-red-200 dark:border-red-800/60 bg-gradient-to-l from-red-50/40 via-white to-white dark:from-red-950/20 dark:via-[#081F26] dark:to-[#081F26]'
+            : 'border-emerald-200/80 dark:border-teal-800 bg-gradient-to-l from-emerald-50/40 via-white to-white dark:from-emerald-950/20 dark:via-[#081F26] dark:to-[#081F26]'
         }`}
       >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-teal-800/60 pb-4">
           <div className="flex items-start gap-3">
             <div
               className={`flex h-11 w-11 items-center justify-center rounded-2xl text-white shrink-0 ${
@@ -808,8 +844,8 @@ export function AdminDashboardView({
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#0F4C5C]">
-                  حالة التطبيق ووضع الصيانة
+                <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#0F4C5C] dark:text-teal-50">
+                  {t.admin.appSettingsTitle}
                 </h2>
                 <span
                   className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-0.5 text-xs font-extrabold ${
@@ -823,17 +859,27 @@ export function AdminDashboardView({
                       isMaintenance ? 'bg-red-600' : 'bg-emerald-600'
                     }`}
                   />
-                  <span>{isMaintenance ? 'متوقف للتحديث' : 'شغال'}</span>
+                  <span>
+                    {isMaintenance
+                      ? isAr
+                        ? 'متوقف للتحديث'
+                        : 'Maintenance'
+                      : isAr
+                        ? 'شغال'
+                        : 'Online'}
+                  </span>
                 </span>
               </div>
-              <p className="text-xs text-slate-600 mt-1">
-                تحكم لحظي في تشغيل أو إيقاف تطبيق HEALTH MATCH عبر جدول{' '}
-                <span dir="ltr" className="font-mono font-bold text-[#0F4C5C]">
+              <p className="text-xs text-slate-600 dark:text-teal-200/80 mt-1">
+                {t.admin.appSettingsBadge} ·{' '}
+                <span dir="ltr" className="font-mono font-bold text-[#0F4C5C] dark:text-teal-100">
                   app_settings (id = 1)
                 </span>{' '}
                 {maintenanceSupabaseReady || maintenanceSource === 'supabase'
-                  ? 'في Supabase.'
-                  : '— متصل بالمخزن المحلي (أضف مفاتيح Supabase في Secrets للمزامنة السحابية).'}
+                  ? '· Supabase'
+                  : isAr
+                    ? '· متصل بالمخزن المحلي'
+                    : '· Local Cache'}
               </p>
             </div>
           </div>
@@ -842,16 +888,20 @@ export function AdminDashboardView({
           <div className="flex items-center gap-3 shrink-0 self-start sm:self-center">
             <span
               className={`text-xs font-extrabold whitespace-nowrap ${
-                isMaintenance ? 'text-red-700' : 'text-emerald-700'
+                isMaintenance ? 'text-red-700 dark:text-red-300' : 'text-emerald-700 dark:text-emerald-300'
               }`}
             >
-              {isMaintenance ? 'متوقف للتحديث' : 'شغال'}
+              {isMaintenance
+                ? t.admin.appStatusMaintenance
+                : t.admin.appStatusActive}
             </span>
             <button
               type="button"
               role="switch"
               aria-checked={isMaintenance}
-              aria-label={isMaintenance ? 'إيقاف وضع الصيانة وتشغيل التطبيق' : 'تفعيل وضع الصيانة وإيقاف التطبيق'}
+              aria-label={
+                isMaintenance ? t.admin.deactivateMaintenanceBtn : t.admin.activateMaintenanceBtn
+              }
               onClick={() => {
                 playHapticFeedback('tap');
                 setIsMaintenance((prev) => !prev);
@@ -872,21 +922,98 @@ export function AdminDashboardView({
           </div>
         </div>
 
+        {/* App Default Language Control inside App Settings */}
+        <div className="rounded-2xl border border-orange-200/80 dark:border-teal-800 bg-[#FFFAF3] dark:bg-[#0B2832] p-4 space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <label
+                htmlFor="admin-default-language"
+                className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-[#0F4C5C] dark:text-teal-50"
+              >
+                <Globe className="w-4 h-4 text-[#FF5E1A]" />
+                <span>{t.admin.defaultLanguageLabel}</span>
+              </label>
+              <p className="text-[11px] sm:text-xs text-slate-600 dark:text-teal-200/80 mt-0.5">
+                {t.admin.defaultLanguageHint}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  playHapticFeedback('tap');
+                  setDefaultLanguage('ar');
+                }}
+                className={`rounded-lg px-2.5 py-1.5 text-xs font-extrabold border ${
+                  defaultLanguage === 'ar'
+                    ? 'border-[#FF5E1A] bg-[#FF5E1A] text-white'
+                    : 'border-orange-200 dark:border-teal-700 bg-white dark:bg-[#081F26] text-[#0F4C5C] dark:text-teal-100'
+                }`}
+              >
+                العربية (RTL)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  playHapticFeedback('tap');
+                  setDefaultLanguage('en');
+                }}
+                className={`rounded-lg px-2.5 py-1.5 text-xs font-extrabold border ${
+                  defaultLanguage === 'en'
+                    ? 'border-[#0F4C5C] bg-[#0F4C5C] text-white'
+                    : 'border-teal-200 dark:border-teal-700 bg-white dark:bg-[#081F26] text-[#0F4C5C] dark:text-teal-100'
+                }`}
+              >
+                English (LTR)
+              </button>
+            </div>
+          </div>
+
+          <div className="flex flex-col md:flex-row items-stretch md:items-center gap-2.5">
+            <select
+              id="admin-default-language"
+              value={defaultLanguage}
+              onChange={(e) => setDefaultLanguage(e.target.value)}
+              className="flex-1 rounded-xl border border-orange-200 dark:border-teal-700 bg-white dark:bg-[#081F26] px-3.5 py-2.5 text-xs sm:text-sm font-bold text-[#0F4C5C] dark:text-teal-50 focus:border-[#FF5E1A] focus:outline-none min-h-[44px]"
+            >
+              {WORLD_LANGUAGES.map((item) => (
+                <option key={item.code} value={item.code}>
+                  {item.nativeName} — {getLocalizedLanguageName(item, lang)} ({item.code.toUpperCase()} ·{' '}
+                  {item.dir.toUpperCase()})
+                </option>
+              ))}
+            </select>
+
+            <button
+              type="button"
+              onClick={() => {
+                playHapticFeedback('tap');
+                setLanguage(defaultLanguage, { manual: false });
+              }}
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-teal-300 dark:border-teal-700 bg-[#F0FDFA] dark:bg-[#081F26] px-4 py-2.5 text-xs font-extrabold text-[#0F4C5C] dark:text-teal-100 hover:border-[#FF5E1A] min-h-[44px] whitespace-nowrap"
+            >
+              <Globe className="w-3.5 h-3.5 text-[#FF5E1A]" />
+              <span>{t.admin.applyDefaultNow}</span>
+            </button>
+          </div>
+        </div>
+
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
           <div className="lg:col-span-9">
             <label
               htmlFor="admin-maintenance-message"
-              className="block text-xs font-bold text-[#0F4C5C] mb-1.5"
+              className="block text-xs font-bold text-[#0F4C5C] dark:text-teal-100 mb-1.5"
             >
-              رسالة التوقف التي تظهر للمستخدمين عند تفعيل وضع الصيانة
+              {t.admin.maintenanceMessageLabel}
             </label>
             <input
               id="admin-maintenance-message"
               type="text"
               value={maintenanceMessage}
               onChange={(e) => setMaintenanceMessage(e.target.value)}
-              placeholder="جاري تحديث التطبيق الآن، سوف يتم بعت اشعار بعد الانتهاء من الحديث "
-              className="w-full rounded-xl border border-slate-200 bg-[#FFFCF8] px-4 py-3 text-sm text-[#17252A] focus:border-[#0F4C5C] focus:bg-white focus:outline-none min-h-[46px]"
+              placeholder={t.admin.maintenancePlaceholder}
+              className="w-full rounded-xl border border-slate-200 dark:border-teal-700 bg-[#FFFCF8] dark:bg-[#0B2832] px-4 py-3 text-sm text-[#17252A] dark:text-teal-50 focus:border-[#0F4C5C] focus:bg-white focus:outline-none min-h-[46px]"
             />
           </div>
 
@@ -901,7 +1028,9 @@ export function AdminDashboardView({
               }`}
             >
               <Save className="w-4 h-4" />
-              <span>{savingMaintenance ? 'جاري الحفظ...' : 'حفظ وتطبيق الحالة'}</span>
+              <span>
+                {savingMaintenance ? t.admin.savingAppSettingsBtn : t.admin.saveAppSettingsBtn}
+              </span>
             </button>
           </div>
         </div>
@@ -922,72 +1051,92 @@ export function AdminDashboardView({
       </form>
 
       {/* Summary KPI Grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
         <button
           type="button"
           onClick={() => setOwnerTab('registrations')}
-          className="text-right rounded-2xl border border-teal-200/80 bg-gradient-to-l from-[#ECFDF5] to-white p-4 sm:p-5 hover:border-[#059669] transition-colors"
+          className="text-start rounded-2xl border border-teal-200/80 dark:border-teal-800 bg-gradient-to-l from-[#ECFDF5] to-white dark:from-emerald-950/30 dark:to-[#081F26] p-4 sm:p-5 hover:border-[#059669] transition-colors"
         >
-          <div className="flex items-center justify-between text-xs font-bold text-slate-600">
-            <span>المسجلين بالتطبيق</span>
+          <div className="flex items-center justify-between text-xs font-bold text-slate-600 dark:text-teal-200">
+            <span>{t.admin.kpiRegistrations}</span>
             <Users className="w-4 h-4 text-[#059669]" />
           </div>
-          <p className="font-display text-3xl font-extrabold text-[#0F4C5C] tabular-nums mt-1.5">
+          <p className="font-display text-3xl font-extrabold text-[#0F4C5C] dark:text-teal-50 tabular-nums mt-1.5">
             {registrations.length}
           </p>
           <p className="text-[11px] font-semibold text-[#059669] mt-1 tabular-nums">
-            إجمالي النقاط: {overview?.summary.totalPointsIssued || 0} نقطة
+            {overview?.summary.totalPointsIssued || 0} {t.common.points}
           </p>
         </button>
 
         <button
           type="button"
           onClick={() => setOwnerTab('orders')}
-          className="text-right rounded-2xl border border-orange-200/80 bg-gradient-to-l from-[#FFF3E3] to-white p-4 sm:p-5 hover:border-[#FF5E1A] transition-colors"
+          className="text-start rounded-2xl border border-orange-200/80 dark:border-teal-800 bg-gradient-to-l from-[#FFF3E3] to-white dark:from-amber-950/20 dark:to-[#081F26] p-4 sm:p-5 hover:border-[#FF5E1A] transition-colors"
         >
-          <div className="flex items-center justify-between text-xs font-bold text-slate-600">
-            <span>طلبات الدليفري</span>
+          <div className="flex items-center justify-between text-xs font-bold text-slate-600 dark:text-teal-200">
+            <span>{t.admin.kpiOrders}</span>
             <Truck className="w-4 h-4 text-[#FF5E1A]" />
           </div>
           <p className="font-display text-3xl font-extrabold text-[#FF5E1A] tabular-nums mt-1.5">
             {orders.length}
           </p>
-          <p className="text-[11px] font-semibold text-slate-600 mt-1 tabular-nums">
-            المبيعات: {overview?.summary.totalRevenueEgp || 0} ج.م
+          <p className="text-[11px] font-semibold text-slate-600 dark:text-teal-300 mt-1 tabular-nums">
+            {orders.reduce((sum, order) => sum + (order.itemsCount || 0), 0)}{' '}
+            {lang === 'ar' ? 'منتج مطلوب' : 'items ordered'}
           </p>
         </button>
 
         <button
           type="button"
           onClick={() => setOwnerTab('promotions')}
-          className="text-right rounded-2xl border border-orange-200/70 bg-white p-4 sm:p-5 hover:border-[#FF5E1A] transition-colors"
+          className="text-start rounded-2xl border border-orange-200/70 dark:border-teal-800 bg-white dark:bg-[#081F26] p-4 sm:p-5 hover:border-[#FF5E1A] transition-colors"
         >
-          <div className="flex items-center justify-between text-xs font-bold text-slate-600">
-            <span>إعلانات الشركات</span>
-            <Megaphone className="w-4 h-4 text-[#0F4C5C]" />
+          <div className="flex items-center justify-between text-xs font-bold text-slate-600 dark:text-teal-200">
+            <span>{t.admin.kpiPromotions}</span>
+            <Megaphone className="w-4 h-4 text-[#0F4C5C] dark:text-teal-300" />
           </div>
-          <p className="font-display text-3xl font-extrabold text-[#0F4C5C] tabular-nums mt-1.5">
+          <p className="font-display text-3xl font-extrabold text-[#0F4C5C] dark:text-teal-50 tabular-nums mt-1.5">
             {activePromosCount}
             <span className="text-base text-slate-400 font-normal"> / {promotions.length}</span>
           </p>
-          <p className="text-[11px] font-semibold text-slate-500 mt-1">
-            مشتركي التنبيهات: {overview?.subscriberCount || 0}
+          <p className="text-[11px] font-semibold text-slate-500 dark:text-teal-300 mt-1">
+            {overview?.subscriberCount || 0}
           </p>
         </button>
 
         <button
           type="button"
           onClick={() => setOwnerTab('reports')}
-          className="text-right rounded-2xl border border-amber-200/80 bg-gradient-to-l from-[#FFFBEB] to-white p-4 sm:p-5 hover:border-amber-500 transition-colors"
+          className="text-start rounded-2xl border border-amber-200/80 dark:border-teal-800 bg-gradient-to-l from-[#FFFBEB] to-white dark:from-amber-950/20 dark:to-[#081F26] p-4 sm:p-5 hover:border-amber-500 transition-colors"
         >
-          <div className="flex items-center justify-between text-xs font-bold text-slate-600">
-            <span>بلاغات المنتجات</span>
+          <div className="flex items-center justify-between text-xs font-bold text-slate-600 dark:text-teal-200">
+            <span>{t.admin.kpiReports}</span>
             <AlertTriangle className="w-4 h-4 text-amber-600" />
           </div>
-          <p className="font-display text-3xl font-extrabold text-amber-700 tabular-nums mt-1.5">
+          <p className="font-display text-3xl font-extrabold text-amber-700 dark:text-amber-300 tabular-nums mt-1.5">
             {reports.length}
           </p>
-          <p className="text-[11px] font-semibold text-amber-700 mt-1">مراجعة دقة المكونات</p>
+          <p className="text-[11px] font-semibold text-amber-700 dark:text-amber-300 mt-1">
+            {isAr ? 'مراجعة دقة المكونات' : 'Ingredient QA'}
+          </p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setOwnerTab('governance')}
+          className="col-span-2 md:col-span-1 text-start rounded-2xl border border-orange-300/80 dark:border-teal-800 bg-gradient-to-l from-[#FFF2DF] to-white dark:from-amber-950/25 dark:to-[#081F26] p-4 sm:p-5 hover:border-[#FF6F00] transition-colors"
+        >
+          <div className="flex items-center justify-between text-xs font-bold text-slate-600 dark:text-teal-200">
+            <span>{t.admin.tabGovernance}</span>
+            <Network className="w-4 h-4 text-[#FF6F00]" />
+          </div>
+          <p className="font-display text-3xl font-extrabold text-[#FF6F00] tabular-nums mt-1.5">
+            {MANAGEMENT_FLOW_MEMBERS.length}
+          </p>
+          <p className="text-[11px] font-semibold text-[#0F4C5C] dark:text-teal-200 mt-1">
+            Group13 · 2027.3.0
+          </p>
         </button>
       </div>
 
@@ -1004,13 +1153,14 @@ export function AdminDashboardView({
       )}
 
       {/* Owner Sub-Navigation Tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-orange-200/70 pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-orange-200/70 dark:border-teal-800 pb-3">
         <div className="flex flex-wrap items-center gap-2">
           {[
-            { id: 'registrations' as const, label: `المسجلين (${registrations.length})`, Icon: Users },
-            { id: 'orders' as const, label: `الطلبات (${orders.length})`, Icon: ShoppingBag },
-            { id: 'promotions' as const, label: `الإعلانات (${promotions.length})`, Icon: Megaphone },
-            { id: 'reports' as const, label: `البلاغات (${reports.length})`, Icon: AlertTriangle },
+            { id: 'registrations' as const, label: `${t.admin.tabRegistrations} (${registrations.length})`, Icon: Users },
+            { id: 'orders' as const, label: `${t.admin.tabOrders} (${orders.length})`, Icon: ShoppingBag },
+            { id: 'promotions' as const, label: `${t.admin.tabPromotions} (${promotions.length})`, Icon: Megaphone },
+            { id: 'reports' as const, label: `${t.admin.tabReports} (${reports.length})`, Icon: AlertTriangle },
+            { id: 'governance' as const, label: t.admin.tabGovernance, Icon: Network },
           ].map(({ id, label, Icon }) => {
             const active = ownerTab === id;
             return (
@@ -1024,7 +1174,7 @@ export function AdminDashboardView({
                 className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-extrabold transition-all min-h-[42px] ${
                   active
                     ? 'bg-[#0F4C5C] text-white shadow-sm'
-                    : 'border border-orange-200/80 bg-white text-[#0F4C5C] hover:border-[#FF5E1A]'
+                    : 'border border-orange-200/80 dark:border-teal-800 bg-white dark:bg-[#081F26] text-[#0F4C5C] dark:text-teal-100 hover:border-[#FF5E1A]'
                 }`}
               >
                 <Icon className="w-4 h-4" />
@@ -1040,7 +1190,7 @@ export function AdminDashboardView({
           className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-[#ECFDF5] px-3.5 py-2 text-xs font-extrabold text-[#059669] hover:bg-emerald-100 min-h-[40px]"
         >
           <Download className="w-3.5 h-3.5" />
-          <span>تصدير هذا الجدول (CSV)</span>
+          <span>{t.admin.exportSheetBtn}</span>
         </button>
       </div>
 
@@ -1228,8 +1378,8 @@ export function AdminDashboardView({
 
                   <div className="flex items-center justify-between lg:flex-col lg:items-end gap-3 shrink-0">
                     <div className="text-left">
-                      <div className="font-display text-xl font-extrabold text-[#0F4C5C] tabular-nums">
-                        {order.totalEgp} ج.م
+                      <div className="font-display text-base font-extrabold text-[#0F4C5C] tabular-nums">
+                        {order.itemsCount} {lang === 'ar' ? 'منتجات' : 'items'}
                       </div>
                       <div className="text-[11px] text-slate-500">
                         {order.paymentMethod === 'card' ? 'بطاقة بنكية' : 'دفع عند الاستلام'}
@@ -1708,6 +1858,13 @@ export function AdminDashboardView({
               ))}
             </div>
           )}
+        </section>
+      )}
+
+      {/* TAB 5: EXECUTIVE GOVERNANCE & ORGANIZATIONAL STRUCTURE */}
+      {ownerTab === 'governance' && (
+        <section className="space-y-4">
+          <ProjectGovernanceSection />
         </section>
       )}
     </div>

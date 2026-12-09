@@ -2,11 +2,14 @@ import { PRODUCTS_CATALOG, SAFE_RECIPES, formatAllergyLabel } from '../data/cata
 import type {
   ActivityLogPayload,
   AllergyKey,
+  AllergySubClassification,
+  CrossReactivityRule,
   DeliveryOrder,
   FamilyProfile,
   Product,
   SafeRecipe,
   ScanResult,
+  ShoppingAllergenMatch,
   ShoppingListItem,
 } from '../types/healthMatch';
 
@@ -545,6 +548,238 @@ export function runLocalOfflineScan(params: {
   };
 }
 
+export const ALLERGY_SUBCLASSIFICATION_LABELS: Record<AllergySubClassification, string> = {
+  direct_allergen: 'مسبب مباشر',
+  hidden_derivative: 'مشتق خفي / مضاف',
+  trace_contamination: 'آثار / تلوث متبادل',
+  cross_reactivity: 'حساسية متقاطعة (Cross-reactivity)',
+};
+
+const HIDDEN_DERIVATIVE_KEYWORDS = new Set([
+  'whey',
+  'casein',
+  'شرش اللبن',
+  'مصل اللبن',
+  'كازين',
+  'malt',
+  'semolina',
+  'سيمولينا',
+  'مالت',
+  'lecithin',
+  'e322',
+  'ليسيثين الصويا',
+  'albumin',
+  'lysozyme',
+  'ألبومين',
+  'sls',
+  'sles',
+  'paraben',
+  'lanolin',
+  'سلفات',
+  'بارابين',
+  'لانولين',
+]);
+
+export const CROSS_REACTIVITY_RULES: CrossReactivityRule[] = [
+  {
+    id: 'cr-nuts-legumes-sesame',
+    primaryAllergy: 'nuts',
+    triggerGroupLabel: 'البقوليات والسمسم (تفاعل متقاطع مع المكسرات والفول السوداني)',
+    keywords: [
+      'حمص',
+      'عدس',
+      'فول',
+      'ترمس',
+      'فاصوليا',
+      'لوبيا',
+      'بازلاء',
+      'بسلة',
+      'سمسم',
+      'طحينة',
+      'حلبة',
+      'chickpea',
+      'lentil',
+      'lupin',
+      'lupine',
+      'pea',
+      'fava',
+      'sesame',
+      'tahini',
+      'fenugreek',
+    ],
+    riskLevel: 'moderate',
+    explanation:
+      'تشترك بعض البقوليات (كالحمص والعدس والفول والترمس) والسمسم في تشابه بروتيني قد يسبب حساسية متقاطعة لدى نسبة من مصابي حساسية الفول السوداني والمكسرات.',
+    safeAlternativeTip:
+      'استخدم بذور عباد الشمس أو بذور اليقطين بديلاً آماً للقرمشة والدهون الصحية بدلاً من الطحينة أو المكسرات.',
+  },
+  {
+    id: 'cr-lactose-mammalian-milks',
+    primaryAllergy: 'lactose',
+    triggerGroupLabel: 'ألبان الثدييات الأخرى (حليب الماعز والأغنام والجاموس)',
+    keywords: [
+      'حليب ماعز',
+      'لبن ماعز',
+      'جبن ماعز',
+      'حليب غنم',
+      'لبن جاموسي',
+      'قريش ماعز',
+      'جيلاتين بقري',
+      'كولاجين بقري',
+      'goat milk',
+      'sheep milk',
+      'buffalo milk',
+    ],
+    riskLevel: 'moderate',
+    explanation:
+      'تتقارب بروتينات حليب الماعز والغنم والجاموس بدرجة عالية مع بروتينات حليب البقر وتحتوي أيضاً على اللاكتوز، مما يرفع احتمال التفاعل المتقاطع.',
+    safeAlternativeTip:
+      'استبدلها بحليب الشوفان (ألبرو) أو حليب جوز الهند أو المنتجات النباتية المعتمدة خالية من الألبان.',
+  },
+  {
+    id: 'cr-gluten-oat-ancient-grains',
+    primaryAllergy: 'gluten',
+    triggerGroupLabel: 'الشوفان والحبوب القديمة غير المعتمدة (تفاعل أفينين / تلوث)',
+    keywords: [
+      'شوفان',
+      'حنطة',
+      'سبلت',
+      'كاموت',
+      'فريك',
+      'oats',
+      'oat',
+      'spelt',
+      'kamut',
+      'freekeh',
+    ],
+    riskLevel: 'moderate',
+    explanation:
+      'يحتوي الشوفان غير المعتمد على بروتين «الأفينين» المشابه للجلوتين أو يلامس خطوط القمح أثناء الطحن، بينما تحمل الحبوب القديمة جلوتيناً مقارباً.',
+    safeAlternativeTip:
+      'اختر شوفاناً معتمداً خالياً من الجلوتين أو استبدله بالكينوا والأرز البسمتي ودقيق الذرة النقي.',
+  },
+  {
+    id: 'cr-seafood-mollusks-algae',
+    primaryAllergy: 'seafood',
+    triggerGroupLabel: 'الرخويات والمكملات البحرية (محار / كاليماري / أعشاب بحرية)',
+    keywords: [
+      'كاليماري',
+      'سبيط',
+      'حبار',
+      'محار',
+      'بلح البحر',
+      'أخطبوط',
+      'إستاكوزا',
+      'سوريمي',
+      'نوري',
+      'أعشاب بحرية',
+      'سبيرولينا',
+      'جلوكوزامين',
+      'calamari',
+      'squid',
+      'octopus',
+      'oyster',
+      'mussel',
+      'clam',
+      'surimi',
+      'seaweed',
+      'spirulina',
+      'glucosamine',
+    ],
+    riskLevel: 'moderate',
+    explanation:
+      'بروتين التروبوميوزين مشترك بين القشريات والرخويات البحرية وبعض المكملات المستخلصة من البحر، مما قد يثير تفاعلاً تحسسياً متقاطعاً.',
+    safeAlternativeTip:
+      'اعتمد مصادر أوميجا-3 النباتية مثل بذور الشيا والكتان وزيت الزيتون بدلاً من المكونات البحرية.',
+  },
+  {
+    id: 'cr-soy-legume-proteins',
+    primaryAllergy: 'soy',
+    triggerGroupLabel: 'البقوليات المركزة وبروتينات البازلاء والترمس',
+    keywords: [
+      'ترمس',
+      'فول',
+      'عدس',
+      'حمص',
+      'فاصوليا',
+      'بروتين البازلاء',
+      'بازلاء',
+      'صمغ الغوار',
+      'خرنوب',
+      'pea protein',
+      'chickpea',
+      'lentil',
+      'lupin',
+      'guar gum',
+      'locust bean',
+    ],
+    riskLevel: 'low',
+    explanation:
+      'ينتمي فول الصويا إلى عائلة البقوليات، وقد يحدث تفاعل متقاطع خفيف إلى متوسط مع الترمس وبروتين البازلاء المركّز والعدس.',
+    safeAlternativeTip:
+      'جرّب الكينوا أو بذور الشيا أو بروتين الأرز كمصادر بروتين نباتية بعيدة عن عائلة البقوليات.',
+  },
+  {
+    id: 'cr-eggs-avian-eggs',
+    primaryAllergy: 'eggs',
+    triggerGroupLabel: 'بيض الطيور الأخرى ومستخلصات البيض (متلازمة الطائر والبيض)',
+    keywords: [
+      'بيض بط',
+      'بيض سمان',
+      'بيض أوز',
+      'مرقة دجاج',
+      'لحم دجاج',
+      'دواجن',
+      'duck egg',
+      'quail egg',
+      'ovotransferrin',
+    ],
+    riskLevel: 'low',
+    explanation:
+      'يشترك بيض البط والسمان في بروتينات الألبومين مع بيض الدجاج، كما قد يتقاطع مع بروتينات الطيور في متلازمة الطائر والبيض النادرة.',
+    safeAlternativeTip:
+      'في الوصفات والخبز استبدل البيضة بملعقة بذور كتان مطحونة مع 3 ملاعق ماء أو هريس الموز/التفاح.',
+  },
+  {
+    id: 'cr-skin-essential-oils-resins',
+    primaryAllergy: 'skin_allergies',
+    triggerGroupLabel: 'الزيوت العطرية والبلسم النباتي (تفاعل متقاطع مع العطور)',
+    keywords: [
+      'زيت عطري',
+      'زيوت عطرية',
+      'زيت اللافندر',
+      'زيت النعناع',
+      'زيت شجرة الشاي',
+      'بابونج',
+      'شمع العسل',
+      'عكبر',
+      'بروبوليس',
+      'ليمونين',
+      'لينالول',
+      'essential oil',
+      'lavender',
+      'tea tree',
+      'peppermint oil',
+      'chamomile',
+      'beeswax',
+      'propolis',
+      'limonene',
+      'linalool',
+      'eugenol',
+    ],
+    riskLevel: 'moderate',
+    explanation:
+      'تتفاعل بعض الزيوت العطرية الطبيعية والعكبر والبابونج تفاعلاً متقاطعاً مع حساسية العطور وبلسم بيرو مسببةً التهاب الجلد التماسي.',
+    safeAlternativeTip:
+      'اختر مستحضرات طبية خالية تماماً من العطور والزيوت الأساسية مثل لاروش بوزيه توليريان أو سيرافي.',
+  },
+];
+
+export function getCrossReactivityRulesForProfile(allergies: AllergyKey[]): CrossReactivityRule[] {
+  if (!allergies || allergies.length === 0) return [];
+  return CROSS_REACTIVITY_RULES.filter((rule) => allergies.includes(rule.primaryAllergy));
+}
+
 export function analyzeShoppingIngredient(
   ingredientText: string,
   profile: FamilyProfile
@@ -558,6 +793,8 @@ export function analyzeShoppingIngredient(
   const explicitlySafeGluten =
     normalized.includes('خالٍ من الجلوتين') ||
     normalized.includes('خالي من الجلوتين') ||
+    normalized.includes('خالية من الجلوتين') ||
+    normalized.includes('معتمد خالياً من الجلوتين') ||
     normalized.includes('gluten free') ||
     normalized.includes('gluten-free') ||
     normalized.includes('دكتور شار') ||
@@ -565,12 +802,15 @@ export function analyzeShoppingIngredient(
   const explicitlySafeDairy =
     normalized.includes('خالٍ من اللاكتوز') ||
     normalized.includes('خالي من اللاكتوز') ||
+    normalized.includes('خالية من اللاكتوز') ||
     normalized.includes('حليب ألبرو') ||
     normalized.includes('حليب الشوفان') ||
     normalized.includes('lactose free');
   const explicitlySafeNuts =
     normalized.includes('بذور عباد الشمس') ||
+    normalized.includes('زبدة دوار الشمس') ||
     normalized.includes('خالية من المكسرات') ||
+    normalized.includes('خالٍ من المكسرات') ||
     normalized.includes('nut free');
 
   const userAllergies: AllergyKey[] =
@@ -578,10 +818,11 @@ export function analyzeShoppingIngredient(
       ? profile.allergies
       : (Object.keys(OFFLINE_ALLERGEN_PATTERNS) as AllergyKey[]);
 
-  const matchedAllergens: ShoppingListItem['matchedAllergens'] = [];
+  const matchedAllergens: ShoppingAllergenMatch[] = [];
   let hasRed = false;
   let hasOrange = false;
 
+  // 1. Direct allergen, hidden derivative, and trace contamination checks
   for (const allergyKey of userAllergies) {
     if (allergyKey === 'gluten' && explicitlySafeGluten) continue;
     if (allergyKey === 'lactose' && explicitlySafeDairy) continue;
@@ -590,20 +831,67 @@ export function analyzeShoppingIngredient(
     const pattern = OFFLINE_ALLERGEN_PATTERNS[allergyKey];
     const hit = pattern.keywords.find((kw) => normalized.includes(kw.toLowerCase()));
     if (hit) {
-      const isOptionalOrSwap =
+      const isOptionalOrTrace =
         normalized.includes('أو ') ||
         normalized.includes('اختياري') ||
         normalized.includes('بدلاً من') ||
-        normalized.includes('آثار');
-      if (isOptionalOrSwap) {
+        normalized.includes('آثار') ||
+        normalized.includes('traces') ||
+        normalized.includes('may contain');
+
+      const isHidden = HIDDEN_DERIVATIVE_KEYWORDS.has(hit.toLowerCase());
+      const subClassification: AllergySubClassification = isOptionalOrTrace
+        ? 'trace_contamination'
+        : isHidden
+          ? 'hidden_derivative'
+          : 'direct_allergen';
+
+      if (subClassification === 'trace_contamination') {
         hasOrange = true;
       } else {
         hasRed = true;
       }
+
       matchedAllergens.push({
         allergen: formatAllergyLabel(allergyKey),
+        subClassification,
+        subClassificationLabel: ALLERGY_SUBCLASSIFICATION_LABELS[subClassification],
+        sourceKeyword: hit,
         explanation: `${pattern.explanation} (الكلمة المرصودة: ${hit})`,
       });
+    }
+  }
+
+  // 2. Cross-reactivity (الحساسية المتقاطعة) checks for user's selected allergies
+  if (profile.allergies.length > 0) {
+    for (const rule of CROSS_REACTIVITY_RULES) {
+      if (!profile.allergies.includes(rule.primaryAllergy)) continue;
+      if (rule.primaryAllergy === 'gluten' && explicitlySafeGluten) continue;
+      if (rule.primaryAllergy === 'lactose' && explicitlySafeDairy) continue;
+      if (rule.primaryAllergy === 'nuts' && explicitlySafeNuts) continue;
+
+      const primaryLabel = formatAllergyLabel(rule.primaryAllergy);
+      // Avoid duplicating if the same allergy already triggered a direct/hidden red warning
+      const alreadyDirectHit = matchedAllergens.some(
+        (m) =>
+          m.allergen === primaryLabel &&
+          (m.subClassification === 'direct_allergen' || m.subClassification === 'hidden_derivative')
+      );
+      if (alreadyDirectHit) continue;
+
+      const crossHit = rule.keywords.find((kw) => normalized.includes(kw.toLowerCase()));
+      if (crossHit) {
+        hasOrange = true;
+        matchedAllergens.push({
+          allergen: `${primaryLabel} ← ${crossHit}`,
+          subClassification: 'cross_reactivity',
+          subClassificationLabel: ALLERGY_SUBCLASSIFICATION_LABELS.cross_reactivity,
+          sourceKeyword: crossHit,
+          crossReactiveWith: rule.primaryAllergy,
+          explanation: `${rule.explanation} (المكون المتقاطع: ${crossHit})`,
+          safeAlternativeTip: rule.safeAlternativeTip,
+        });
+      }
     }
   }
 
