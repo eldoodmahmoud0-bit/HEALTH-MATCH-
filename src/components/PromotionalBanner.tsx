@@ -22,7 +22,7 @@ import type {
 import {
   buildAdVoiceScript,
   clearAdVoiceError,
-  playBrowserSpeechFallback,
+  openAudioAdBar,
   toggleAdVoicePlayback,
   useAdVoicePlayer,
 } from '../utils/adVoicePlayer';
@@ -78,10 +78,8 @@ export function PromotionalBanner({
   const [activeIdx, setActiveIdx] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [autoVoiceOnSlide, setAutoVoiceOnSlide] = useState(false);
 
   const voiceState = useAdVoicePlayer();
-  const prevSlideIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -161,29 +159,6 @@ export function PromotionalBanner({
     return () => window.clearInterval(timer);
   }, [isPaused, slides.length, isHeroPlaying, isHeroLoading]);
 
-  useEffect(() => {
-    if (!currentSlide) return;
-    if (!autoVoiceOnSlide) {
-      prevSlideIdRef.current = currentSlide.id;
-      return;
-    }
-    if (prevSlideIdRef.current !== currentSlide.id) {
-      prevSlideIdRef.current = currentSlide.id;
-      const script = buildAdVoiceScript({
-        sponsor: currentSlide.sponsorLabel,
-        headline: currentSlide.headline,
-        promoCode: currentSlide.promoCode,
-        discountPercent: currentSlide.discountPercent,
-        voiceScript: currentSlide.voiceScript,
-      });
-      void toggleAdVoicePlayback({
-        adId: `hero-${currentSlide.id}`,
-        script,
-        voiceName: 'Kore',
-      });
-    }
-  }, [autoVoiceOnSlide, currentSlide]);
-
   if (slides.length === 0 || !currentSlide) return null;
 
   const isSafeForProfile =
@@ -202,8 +177,10 @@ export function PromotionalBanner({
     playHapticFeedback('tap');
     void toggleAdVoicePlayback({
       adId: heroAdVoiceKey,
+      audioSrc: '/assets/audio/app-promo-ar.mp3',
+      title: currentSlide.sponsorLabel || (isAr ? 'إعلان HEALTH MATCH الرسمي' : 'HEALTH MATCH Ad'),
+      description: currentScript,
       script: currentScript,
-      voiceName: 'Kore',
     });
   };
 
@@ -316,25 +293,13 @@ export function PromotionalBanner({
             {voiceState.error && (
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300/40 bg-[#093642]/90 px-3.5 py-2 text-xs text-amber-100 backdrop-blur-md">
                 <span>{voiceState.error}</span>
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      clearAdVoiceError();
-                      playBrowserSpeechFallback(heroAdVoiceKey, currentScript);
-                    }}
-                    className="rounded-lg bg-amber-400 px-2.5 py-1 text-[11px] font-bold text-[#093642] hover:bg-amber-300"
-                  >
-                    {isAr ? 'تشغيل بصوت الجهاز' : 'Play with Device Voice'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={clearAdVoiceError}
-                    className="text-white/75 hover:text-white underline text-[11px]"
-                  >
-                    {t.common.close}
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={clearAdVoiceError}
+                  className="text-white/80 hover:text-white underline text-[11px] shrink-0"
+                >
+                  {t.common.close}
+                </button>
               </div>
             )}
 
@@ -401,33 +366,12 @@ export function PromotionalBanner({
                   type="button"
                   onClick={() => {
                     playHapticFeedback('tap');
-                    const next = !autoVoiceOnSlide;
-                    setAutoVoiceOnSlide(next);
-                    if (next && !isHeroPlaying && !isHeroLoading) {
-                      void toggleAdVoicePlayback({
-                        adId: heroAdVoiceKey,
-                        script: currentScript,
-                        voiceName: 'Kore',
-                      });
-                    }
+                    openAudioAdBar('app-promo', isAr ? 'ar' : 'en');
                   }}
-                  aria-pressed={autoVoiceOnSlide}
-                  className={`hidden sm:inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold backdrop-blur-md transition-all min-h-[44px] ${
-                    autoVoiceOnSlide
-                      ? 'bg-emerald-500/30 border border-emerald-300/60 text-white'
-                      : 'bg-white/15 border border-white/20 text-white/85 hover:bg-white/25'
-                  }`}
+                  className="hidden sm:inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold backdrop-blur-md transition-all min-h-[44px] bg-white/15 border border-white/20 text-white/90 hover:bg-white/25"
                 >
-                  <Volume2 className="w-3.5 h-3.5" />
-                  <span>
-                    {autoVoiceOnSlide
-                      ? isAr
-                        ? 'صوت الشرائح: مفعل'
-                        : 'Auto Voice: ON'
-                      : isAr
-                        ? 'صوت تلقائي'
-                        : 'Auto Voice'}
-                  </span>
+                  <Volume2 className="w-3.5 h-3.5 text-amber-300" />
+                  <span>{isAr ? 'مشغل الإعلانات' : 'Audio Player'}</span>
                 </button>
 
                 <button

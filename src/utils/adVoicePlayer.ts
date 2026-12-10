@@ -1,84 +1,237 @@
 import { useEffect, useState } from 'react';
+import { notifyAdAudioActive } from './backgroundMusicPlayer';
+
+/**
+ * تعريف مسارات الإعلانات الصوتية البشرية المسجلة مسبقاً بصيغة MP3.
+ * يتم تحميل جميع الملفات محلياً من مجلد /assets/audio/ لضمان التوافق التام
+ * مع متصفحات الهواتف الذكية (iOS Safari و Android Chrome) وحزمة Capacitor دون أي توليد آلي.
+ */
+export interface AudioAdTrack {
+  id: 'app-promo' | 'gaza-support' | 'branch-promo';
+  audioSrc: string;
+  titleAr: string;
+  titleEn: string;
+  descriptionAr: string;
+  descriptionEn: string;
+}
+
+export const AUDIO_AD_TRACKS: AudioAdTrack[] = [
+  {
+    id: 'app-promo',
+    audioSrc: '/assets/audio/app-promo-ar.mp3',
+    titleAr: 'إعلان HEALTH MATCH الرسمي',
+    titleEn: 'HEALTH MATCH Official Promo',
+    descriptionAr: 'دليلك الآمن لفحص المكونات والبدائل الغذائية المعتمدة لملفك الصحي.',
+    descriptionEn: 'Your trusted guide to safe ingredient scanning and certified alternatives.',
+  },
+  {
+    id: 'gaza-support',
+    audioSrc: '/assets/audio/gaza-support-ar.mp3',
+    titleAr: 'دعم أهل غزة وفلسطين',
+    titleEn: 'Gaza & Palestine Humanitarian Support',
+    descriptionAr: 'رسالة تضامن ودعوة للتبرع عبر القنوات المصرية والفلسطينية الرسمية المعتمدة.',
+    descriptionEn: 'Humanitarian solidarity message linking directly to verified relief channels.',
+  },
+  {
+    id: 'branch-promo',
+    audioSrc: '/assets/audio/branch-promo-ar.mp3',
+    titleAr: 'فروع وعروض HEALTH MATCH',
+    titleEn: 'HEALTH MATCH Branches & Partner Offers',
+    descriptionAr: 'عروض الشركات المعتمدة وفروع التوصيل السريع لمنتجات الحساسية الآمنة.',
+    descriptionEn: 'Certified brand partner campaigns and allergy-safe delivery branches.',
+  },
+];
+
+export type AudioAdStatus = 'idle' | 'loading' | 'playing' | 'paused' | 'error';
 
 export interface AdVoiceState {
   activeAdId: string | null;
-  status: 'idle' | 'loading' | 'playing';
+  trackId: AudioAdTrack['id'];
+  audioSrc: string;
+  title: string;
+  description: string;
+  status: AudioAdStatus;
+  isMuted: boolean;
+  currentTime: number;
+  duration: number;
   error: string | null;
   lastScript: string | null;
+  isPlayerVisible: boolean;
 }
+
+const DEFAULT_TRACK = AUDIO_AD_TRACKS[0];
 
 let state: AdVoiceState = {
   activeAdId: null,
+  trackId: DEFAULT_TRACK.id,
+  audioSrc: DEFAULT_TRACK.audioSrc,
+  title: DEFAULT_TRACK.titleAr,
+  description: DEFAULT_TRACK.descriptionAr,
   status: 'idle',
+  isMuted: false,
+  currentTime: 0,
+  duration: 0,
   error: null,
   lastScript: null,
+  isPlayerVisible: false,
 };
 
 const listeners = new Set<(s: AdVoiceState) => void>();
-const memoryAudioCache = new Map<string, string>();
-let currentAudio: HTMLAudioElement | null = null;
-let chimeCtx: AudioContext | null = null;
+
+/** عنصر صوتي مفرد لإدارة تشغيل ملفات MP3 بشكل منظم وآمن */
+let audioEl: HTMLAudioElement | null = null;
+let lifecycleListenersRegistered = false;
 
 function notify() {
   const snapshot = { ...state };
   listeners.forEach((cb) => cb(snapshot));
 }
 
-function playCommercialChime() {
-  if (typeof window === 'undefined') return;
-  try {
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) return;
-    if (!chimeCtx) {
-      chimeCtx = new AudioCtx();
-    }
-    if (chimeCtx.state === 'suspended') {
-      void chimeCtx.resume();
-    }
-    const now = chimeCtx.currentTime;
-    const notes = [523.25, 659.25, 783.99];
-    notes.forEach((freq, idx) => {
-      if (!chimeCtx) return;
-      const osc = chimeCtx.createOscillator();
-      const gain = chimeCtx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, now + idx * 0.065);
-      gain.gain.setValueAtTime(0.045, now + idx * 0.065);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.065 + 0.14);
-      osc.connect(gain);
-      gain.connect(chimeCtx.destination);
-      osc.start(now + idx * 0.065);
-      osc.stop(now + idx * 0.065 + 0.15);
-    });
-  } catch {
-    // Ignore autoplay restriction
+/**
+ * ربط أي معرف إعلان (adId) بأحد مسارات الـ MP3 المحلية الثلاثة،
+ * مع دعم تمرير مسار مخصص أو عنوان ووصف باللغة العربية عند الحاجة.
+ */
+function resolveTrackForAd(adId: string): AudioAdTrack {
+  const normalized = adId.toLowerCase();
+  if (normalized.includes('gaza') || normalized.includes('palestine')) {
+    return AUDIO_AD_TRACKS[1];
   }
+  if (
+    normalized.includes('branch') ||
+    normalized.includes('fixed-') ||
+    normalized.includes('cat-brand-') ||
+    normalized.includes('partner-')
+  ) {
+    return AUDIO_AD_TRACKS[2];
+  }
+  return AUDIO_AD_TRACKS[0];
 }
 
-export function stopAdVoice() {
-  if (currentAudio) {
-    currentAudio.pause();
-    currentAudio.currentTime = 0;
-    currentAudio = null;
+function isSafeLocalAudioSrc(src: string): boolean {
+  const trimmed = src.trim();
+  return trimmed.startsWith('/assets/audio/') && !trimmed.includes('..') && trimmed.endsWith('.mp3');
+}
+
+function updateState(partial: Partial<AdVoiceState>) {
+  const prevStatus = state.status;
+  state = { ...state, ...partial };
+  if (partial.status && partial.status !== prevStatus) {
+    const active = partial.status === 'playing' || partial.status === 'loading';
+    notifyAdAudioActive(active);
   }
-  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-    try {
-      window.speechSynthesis.cancel();
-    } catch {
-      // Ignore
-    }
-  }
-  state = {
-    activeAdId: null,
-    status: 'idle',
-    error: null,
-    lastScript: state.lastScript,
-  };
   notify();
 }
 
+/**
+ * تهيئة مستمعات دورة الحياة الخاصة بالهواتف الذكية (iOS Safari / Android Chrome / Capacitor):
+ * - إيقاف الصوت تلقائياً عند انتقال التطبيق للخلفية أو إخفاء التبويب.
+ * - إيقاف الصوت تلقائياً إذا بدأ أي عنصر صوت أو فيديو آخر في التشغيل.
+ */
+function ensureLifecycleListeners() {
+  if (lifecycleListenersRegistered || typeof window === 'undefined' || typeof document === 'undefined') {
+    return;
+  }
+  lifecycleListenersRegistered = true;
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && audioEl && !audioEl.paused) {
+      audioEl.pause();
+      updateState({ status: 'paused' });
+    }
+  });
+
+  window.addEventListener('pagehide', () => {
+    if (audioEl && !audioEl.paused) {
+      audioEl.pause();
+      updateState({ status: 'paused' });
+    }
+  });
+
+  // إيقاف الإعلان الصوتي تلقائياً عند تشغيل أي صوت آخر داخل الصفحة (باستثناء عنصر موسيقى الخلفية)
+  document.addEventListener(
+    'play',
+    (event) => {
+      const target = event.target;
+      if (
+        target instanceof HTMLMediaElement &&
+        target !== audioEl &&
+        target.dataset?.hmRole !== 'background-music' &&
+        audioEl &&
+        !audioEl.paused
+      ) {
+        audioEl.pause();
+        updateState({ status: 'paused' });
+      }
+    },
+    true
+  );
+}
+
+function getOrCreateAudioElement(): HTMLAudioElement | null {
+  if (typeof window === 'undefined' || typeof Audio === 'undefined') {
+    return null;
+  }
+  ensureLifecycleListeners();
+
+  if (!audioEl) {
+    audioEl = new Audio();
+    audioEl.preload = 'metadata';
+    // تفعيل التشغيل المضمن على متصفح iOS Safari وحزمة Capacitor
+    audioEl.setAttribute('playsinline', 'true');
+    audioEl.muted = state.isMuted;
+
+    audioEl.addEventListener('loadedmetadata', () => {
+      if (!audioEl) return;
+      const validDuration = Number.isFinite(audioEl.duration) ? audioEl.duration : 0;
+      updateState({ duration: validDuration });
+    });
+
+    audioEl.addEventListener('durationchange', () => {
+      if (!audioEl) return;
+      const validDuration = Number.isFinite(audioEl.duration) ? audioEl.duration : 0;
+      updateState({ duration: validDuration });
+    });
+
+    audioEl.addEventListener('timeupdate', () => {
+      if (!audioEl) return;
+      updateState({ currentTime: audioEl.currentTime || 0 });
+    });
+
+    audioEl.addEventListener('playing', () => {
+      updateState({ status: 'playing', error: null });
+    });
+
+    audioEl.addEventListener('pause', () => {
+      if (!audioEl) return;
+      if (audioEl.ended) return;
+      if (state.status === 'playing' || state.status === 'loading') {
+        updateState({ status: 'paused' });
+      }
+    });
+
+    audioEl.addEventListener('ended', () => {
+      if (!audioEl) return;
+      audioEl.currentTime = 0;
+      updateState({
+        status: 'idle',
+        currentTime: 0,
+      });
+    });
+
+    audioEl.addEventListener('error', () => {
+      updateState({
+        status: 'error',
+        error: 'تعذر تحميل ملف الإعلان الصوتي (MP3). يرجى التأكد من توفر الملف.',
+      });
+    });
+  }
+
+  return audioEl;
+}
+
+/**
+ * تنسيق نص وصفي مختصر للإعلان ليظهر داخل شريط مشغل الإعلانات الصوتية.
+ */
 export function buildAdVoiceScript(input: {
   sponsor?: string;
   headline: string;
@@ -89,148 +242,236 @@ export function buildAdVoiceScript(input: {
   if (input.voiceScript && input.voiceScript.trim()) {
     return input.voiceScript.trim();
   }
-  const sponsorPart = input.sponsor ? `إعلان ${input.sponsor}. ` : '';
+  const sponsorPart = input.sponsor ? `${input.sponsor} — ` : '';
   if (input.discountPercent && input.discountPercent > 0) {
-    return `أهلاً بكم في هيلث ماتش! ${sponsorPart}${input.headline}. استفد من خصم ${input.discountPercent} في المية باستخدام كود ${input.promoCode}.`;
+    return `${sponsorPart}${input.headline} (خصم ${input.discountPercent}% · كود ${input.promoCode})`;
   }
-  return `أهلاً بكم في هيلث ماتش! ${sponsorPart}${input.headline}. استخدم كود ${input.promoCode} عند الطلب.`;
+  return `${sponsorPart}${input.headline} (كود ${input.promoCode})`;
 }
 
+/**
+ * بدء تشغيل ملف MP3 بناءً على تفاعل المستخدم المباشر، أو التبديل بين التشغيل والإيقاف المؤقت.
+ */
 export async function toggleAdVoicePlayback(options: {
   adId: string;
   script: string;
-  voiceName?: 'Kore' | 'Zephyr' | 'Puck' | 'Charon' | 'Fenrir';
+  title?: string;
+  description?: string;
+  audioSrc?: string;
 }): Promise<void> {
-  const safeId = options.adId.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 64) || 'promo_ad';
-  const wasSameAd = state.activeAdId === options.adId && state.status !== 'idle';
-
-  stopAdVoice();
-  if (wasSameAd) {
+  const player = getOrCreateAudioElement();
+  if (!player) {
+    updateState({
+      status: 'error',
+      isPlayerVisible: true,
+      error: 'متصفحك الحالي لا يدعم تشغيل الملفات الصوتية.',
+    });
     return;
   }
 
-  playCommercialChime();
-  state = {
-    activeAdId: options.adId,
-    status: 'loading',
-    error: null,
-    lastScript: options.script,
-  };
-  notify();
+  const matchedTrack = resolveTrackForAd(options.adId);
+  const resolvedSrc =
+    options.audioSrc && isSafeLocalAudioSrc(options.audioSrc)
+      ? options.audioSrc
+      : matchedTrack.audioSrc;
 
-  const cacheKey = `${safeId}:${options.voiceName || 'Kore'}:${options.script}`;
+  const isSameAd = state.activeAdId === options.adId && state.audioSrc === resolvedSrc;
 
-  try {
-    let dataUrl = memoryAudioCache.get(cacheKey);
-    if (!dataUrl) {
-      const res = await fetch('/api/ads/voice', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          adId: safeId,
-          script: options.script,
-          voiceName: options.voiceName || 'Kore',
-        }),
+  // في حال الضغط على نفس الإعلان أثناء تشغيله: يتم الإيقاف المؤقت فوراً
+  if (isSameAd && state.status === 'playing') {
+    player.pause();
+    updateState({ status: 'paused' });
+    return;
+  }
+
+  // في حال كان نفس الإعلان متوقفاً مؤقتاً: يتم استئناف التشغيل بنفس الجلسة
+  if (isSameAd && state.status === 'paused') {
+    try {
+      updateState({ status: 'loading', error: null, isPlayerVisible: true });
+      await player.play();
+      updateState({ status: 'playing', error: null });
+    } catch {
+      updateState({
+        status: 'error',
+        isPlayerVisible: true,
+        error: 'اضغط على زر التشغيل لبدء الإعلان الصوتي.',
       });
-      const data = (await res.json()) as {
-        audioBase64?: string;
-        mimeType?: string;
-        error?: string;
-      };
-      if (!res.ok || !data.audioBase64) {
-        throw new Error(data.error || 'تعذر تشغيل الصوت الإعلاني الآن.');
-      }
-      dataUrl = `data:${data.mimeType || 'audio/wav'};base64,${data.audioBase64}`;
-      memoryAudioCache.set(cacheKey, dataUrl);
+    }
+    return;
+  }
+
+  // تحميل مسار MP3 الجديد وتشغيله من البداية استجابة لتفاعل المستخدم
+  try {
+    player.pause();
+    const resolvedTitle = options.title?.trim() || matchedTrack.titleAr;
+    const resolvedDescription =
+      options.description?.trim() || options.script?.trim() || matchedTrack.descriptionAr;
+
+    updateState({
+      activeAdId: options.adId,
+      trackId: matchedTrack.id,
+      audioSrc: resolvedSrc,
+      title: resolvedTitle,
+      description: resolvedDescription,
+      status: 'loading',
+      currentTime: 0,
+      duration: 0,
+      error: null,
+      lastScript: options.script,
+      isPlayerVisible: true,
+    });
+
+    if (state.audioSrc !== resolvedSrc || !player.src) {
+      player.src = resolvedSrc;
+      player.load();
+    } else {
+      player.currentTime = 0;
     }
 
-    // Check if user cancelled while loading
-    if (state.activeAdId !== options.adId) {
+    player.muted = state.isMuted;
+    await player.play();
+
+    // التحقق من عدم إغلاق الشريط أثناء انتظار التحميل
+    if (!state.isPlayerVisible || state.activeAdId !== options.adId) {
+      player.pause();
       return;
     }
 
-    const audio = new Audio(dataUrl);
-    currentAudio = audio;
-    audio.onended = () => {
-      if (currentAudio === audio) {
-        currentAudio = null;
-        state = { activeAdId: null, status: 'idle', error: null, lastScript: options.script };
-        notify();
-      }
-    };
-    audio.onerror = () => {
-      if (currentAudio === audio) {
-        currentAudio = null;
-        state = {
-          activeAdId: null,
-          status: 'idle',
-          error: 'تعذر تشغيل ملف الصوت في المتصفح.',
-          lastScript: options.script,
-        };
-        notify();
-      }
-    };
-
-    state = {
-      activeAdId: options.adId,
+    updateState({
       status: 'playing',
       error: null,
-      lastScript: options.script,
-    };
-    notify();
-
-    await audio.play();
+    });
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'تعذر تشغيل الصوت الإعلاني.';
-    state = {
-      activeAdId: null,
-      status: 'idle',
-      error: message,
-      lastScript: options.script,
-    };
-    notify();
+    const isAutoplayBlock = err instanceof Error && err.name === 'NotAllowedError';
+    updateState({
+      status: isAutoplayBlock ? 'paused' : 'error',
+      isPlayerVisible: true,
+      error: isAutoplayBlock
+        ? 'يتطلب المتصفح الضغط المباشر على زر التشغيل لبدء الصوت.'
+        : 'تعذر تشغيل ملف الإعلان الصوتي (MP3) حالياً.',
+    });
   }
 }
 
-export function playBrowserSpeechFallback(adId: string, script: string): boolean {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-    return false;
+/**
+ * تشغيل أحد مسارات الإعلانات الصوتية المحلية الثلاثة مباشرة من شريط المشغل.
+ */
+export async function playTrackById(
+  trackId: AudioAdTrack['id'],
+  lang: 'ar' | 'en' = 'ar'
+): Promise<void> {
+  const track = AUDIO_AD_TRACKS.find((item) => item.id === trackId) || DEFAULT_TRACK;
+  await toggleAdVoicePlayback({
+    adId: `track-${track.id}`,
+    audioSrc: track.audioSrc,
+    title: lang === 'ar' ? track.titleAr : track.titleEn,
+    description: lang === 'ar' ? track.descriptionAr : track.descriptionEn,
+    script: lang === 'ar' ? track.descriptionAr : track.descriptionEn,
+  });
+}
+
+/** التبديل بين التشغيل والإيقاف المؤقت للمسار النشط داخل شريط المشغل */
+export async function toggleActiveAdPlayPause(): Promise<void> {
+  const player = getOrCreateAudioElement();
+  if (!player) return;
+
+  if (state.status === 'playing') {
+    player.pause();
+    updateState({ status: 'paused' });
+    return;
   }
-  stopAdVoice();
-  playCommercialChime();
-  try {
-    const utterance = new SpeechSynthesisUtterance(script);
-    utterance.lang = 'ar-EG';
-    utterance.rate = 1.02;
-    const voices = window.speechSynthesis.getVoices();
-    const arabicVoice = voices.find((v) => v.lang.toLowerCase().startsWith('ar'));
-    if (arabicVoice) {
-      utterance.voice = arabicVoice;
+
+  if (state.status === 'paused' && player.src) {
+    try {
+      updateState({ status: 'loading', error: null });
+      await player.play();
+      updateState({ status: 'playing', error: null });
+    } catch {
+      updateState({
+        status: 'error',
+        error: 'تعذر استئناف التشغيل. يرجى المحاولة مرة أخرى.',
+      });
     }
-    state = { activeAdId: adId, status: 'playing', error: null, lastScript: script };
-    notify();
-    utterance.onend = () => {
-      state = { activeAdId: null, status: 'idle', error: null, lastScript: script };
-      notify();
-    };
-    utterance.onerror = () => {
-      state = { activeAdId: null, status: 'idle', error: null, lastScript: script };
-      notify();
-    };
-    window.speechSynthesis.speak(utterance);
-    return true;
-  } catch {
-    return false;
+    return;
   }
+
+  // في حال كان المشغل في وضع الخمول أو الخطأ، يبدأ المسار المحدد من جديد
+  const track = AUDIO_AD_TRACKS.find((item) => item.id === state.trackId) || DEFAULT_TRACK;
+  await toggleAdVoicePlayback({
+    adId: state.activeAdId || `track-${track.id}`,
+    audioSrc: state.audioSrc || track.audioSrc,
+    title: state.title || track.titleAr,
+    description: state.description || track.descriptionAr,
+    script: state.lastScript || track.descriptionAr,
+  });
 }
 
-export function clearAdVoiceError() {
+/** كتم أو تفعيل الصوت للمشغل الصوتي */
+export function toggleAdMute(): void {
+  const nextMuted = !state.isMuted;
+  if (audioEl) {
+    audioEl.muted = nextMuted;
+  }
+  updateState({ isMuted: nextMuted });
+}
+
+/** تقديم أو تأخير موضع التشغيل في المسار الصوتي (بالثواني) */
+export function seekAdAudio(seconds: number): void {
+  if (!audioEl) return;
+  const maxDuration = Number.isFinite(audioEl.duration) ? audioEl.duration : state.duration;
+  const clamped = Math.max(0, Math.min(seconds, maxDuration || 0));
+  audioEl.currentTime = clamped;
+  updateState({ currentTime: clamped });
+}
+
+/** فتح شريط مشغل الإعلانات الصوتية دون تشغيل تلقائي احتراماً لسياسات الموبايل */
+export function openAudioAdBar(trackId: AudioAdTrack['id'] = 'app-promo', lang: 'ar' | 'en' = 'ar') {
+  const track = AUDIO_AD_TRACKS.find((item) => item.id === trackId) || DEFAULT_TRACK;
+  updateState({
+    trackId: track.id,
+    audioSrc: track.audioSrc,
+    title: lang === 'ar' ? track.titleAr : track.titleEn,
+    description: lang === 'ar' ? track.descriptionAr : track.descriptionEn,
+    isPlayerVisible: true,
+    error: null,
+  });
+}
+
+/** إيقاف الصوت تماماً وإعادة التعيين */
+export function stopAdVoice(): void {
+  if (audioEl) {
+    audioEl.pause();
+    audioEl.currentTime = 0;
+  }
+  updateState({
+    activeAdId: null,
+    status: 'idle',
+    currentTime: 0,
+    error: null,
+  });
+}
+
+/** إغلاق شريط مشغل الإعلانات الصوتية وإيقاف أي تشغيل حالي */
+export function dismissAudioAdBar(): void {
+  if (audioEl) {
+    audioEl.pause();
+    audioEl.currentTime = 0;
+  }
+  updateState({
+    activeAdId: null,
+    status: 'idle',
+    currentTime: 0,
+    error: null,
+    isPlayerVisible: false,
+  });
+}
+
+export function clearAdVoiceError(): void {
   if (!state.error) return;
-  state = { ...state, error: null };
-  notify();
+  updateState({ error: null, status: state.status === 'error' ? 'idle' : state.status });
 }
 
-export function useAdVoicePlayer() {
+export function useAdVoicePlayer(): AdVoiceState {
   const [snapshot, setSnapshot] = useState<AdVoiceState>(() => ({ ...state }));
 
   useEffect(() => {

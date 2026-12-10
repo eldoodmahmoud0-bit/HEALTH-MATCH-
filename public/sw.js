@@ -3,7 +3,7 @@
 // Strictly bypasses supabase.co and app_settings (network-only) so maintenance mode
 // and live system status always reflect immediately on mobile devices.
 
-const CACHE_NAME = 'health-match-v7';
+const CACHE_NAME = 'health-match-v8';
 const SHELL_CACHE = `${CACHE_NAME}-shell`;
 const RUNTIME_CACHE = `${CACHE_NAME}-runtime`;
 const DATA_CACHE = `${CACHE_NAME}-data`;
@@ -128,6 +128,12 @@ function isLiveNetworkOnlyUrl(url) {
     href.includes('supabase.co') ||
     href.includes('app_settings') ||
     pathname.includes('app-settings') ||
+    pathname.startsWith('/assets/audio/') ||
+    pathname.startsWith('/api/media/') ||
+    pathname.endsWith('.mp3') ||
+    pathname.endsWith('.wav') ||
+    pathname.endsWith('.m4a') ||
+    pathname.endsWith('.ogg') ||
     pathname === '/api/notifications/stream' ||
     pathname === '/version.json'
   );
@@ -216,8 +222,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Strictly network-only: never cache or intercept supabase.co or app_settings requests
-  if (isLiveNetworkOnlyUrl(url)) {
+  // Strictly network-only: never cache or intercept supabase.co, app_settings, or audio range requests
+  if (request.headers.has('range') || isLiveNetworkOnlyUrl(url)) {
     return;
   }
 

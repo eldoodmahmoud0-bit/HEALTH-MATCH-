@@ -11,6 +11,7 @@ import {
   Eye,
   EyeOff,
   FileSpreadsheet,
+  Film,
   Globe,
   KeyRound,
   LayoutDashboard,
@@ -18,6 +19,7 @@ import {
   LogOut,
   MapPin,
   Megaphone,
+  MoonStar,
   Network,
   Phone,
   Plus,
@@ -26,6 +28,7 @@ import {
   Save,
   Search,
   ShoppingBag,
+  Snowflake,
   Trash2,
   Truck,
   Users,
@@ -47,6 +50,7 @@ import type {
   ProductErrorReport,
   RegisteredUserRecord,
   SeasonalBannerSlide,
+  SeasonalOfferType,
 } from '../types/healthMatch';
 import { MANAGEMENT_FLOW_MEMBERS } from '../data/projectGovernance';
 import { playHapticFeedback } from '../utils/haptics';
@@ -58,12 +62,17 @@ import {
   exportOwnerMultiSheetExcel,
   exportSingleCsvSheet,
 } from '../utils/ownerSheetExport';
+import { AdminMusicManagerSection } from './AdminMusicManagerSection';
+import { AdminSeasonalOffersSection } from './AdminSeasonalOffersSection';
+import { AdminVideoAdsSection } from './AdminVideoAdsSection';
 import { ProjectGovernanceSection } from './ProjectGovernanceSection';
 
 interface AdminDashboardViewProps {
   adminToken: string | null;
   onSetAdminToken: (token: string | null) => void;
   onPromotionsUpdated: () => void;
+  onSeasonalOffersUpdated?: () => void;
+  onVideoAdsUpdated?: () => void;
   onNavigate: (tab: AppTab) => void;
   onUpdateLocalOrderStage?: (orderId: string, stageIndex: number) => void;
   onAppSettingsUpdated?: (settings: AppMaintenanceSettings) => void;
@@ -75,7 +84,15 @@ interface AdminStatusResponse {
   authenticated: boolean;
 }
 
-type OwnerTab = 'registrations' | 'orders' | 'promotions' | 'reports' | 'governance';
+type OwnerTab =
+  | 'registrations'
+  | 'orders'
+  | 'promotions'
+  | 'videos'
+  | 'ramadan'
+  | 'new_year'
+  | 'reports'
+  | 'governance';
 
 const ORDER_STAGES = [
   'استلام الطلب',
@@ -125,6 +142,8 @@ export function AdminDashboardView({
   adminToken,
   onSetAdminToken,
   onPromotionsUpdated,
+  onSeasonalOffersUpdated,
+  onVideoAdsUpdated,
   onNavigate,
   onUpdateLocalOrderStage,
   onAppSettingsUpdated,
@@ -152,8 +171,11 @@ export function AdminDashboardView({
     'جاري تحديث التطبيق الآن، سوف يتم بعت اشعار بعد الانتهاء من التحديث'
   );
   const [defaultLanguage, setDefaultLanguage] = useState<string>('ar');
+  const [ramadanSectionEnabled, setRamadanSectionEnabled] = useState<boolean>(true);
+  const [newYearSectionEnabled, setNewYearSectionEnabled] = useState<boolean>(true);
   const [maintenanceSource, setMaintenanceSource] = useState<'supabase' | 'local'>('local');
   const [maintenanceSupabaseReady, setMaintenanceSupabaseReady] = useState(false);
+  const [loadedAppSettings, setLoadedAppSettings] = useState<AppMaintenanceSettings | null>(null);
   const [loadingMaintenance, setLoadingMaintenance] = useState(false);
   const [savingMaintenance, setSavingMaintenance] = useState(false);
   const [maintenanceNotice, setMaintenanceNotice] = useState<{
@@ -236,6 +258,7 @@ export function AdminDashboardView({
       });
       if (!res.ok) return;
       const data = (await res.json()) as AppMaintenanceSettings;
+      setLoadedAppSettings(data);
       setIsMaintenance(Boolean(data.is_maintenance));
       if (typeof data.maintenance_message === 'string' && data.maintenance_message.trim()) {
         setMaintenanceMessage(data.maintenance_message);
@@ -243,6 +266,8 @@ export function AdminDashboardView({
       if (typeof data.default_language === 'string' && data.default_language.trim()) {
         setDefaultLanguage(data.default_language);
       }
+      setRamadanSectionEnabled(data.ramadan_section_enabled !== false);
+      setNewYearSectionEnabled(data.new_year_section_enabled !== false);
       setMaintenanceSource(data.storageSource === 'supabase' ? 'supabase' : 'local');
       setMaintenanceSupabaseReady(Boolean(data.supabaseConfigured));
     } catch {
@@ -251,6 +276,46 @@ export function AdminDashboardView({
       setLoadingMaintenance(false);
     }
   }, []);
+
+  const handleToggleSeasonVisibility = async (
+    seasonType: SeasonalOfferType,
+    nextEnabled: boolean
+  ) => {
+    if (!adminToken) return;
+    playHapticFeedback('tap');
+    const payload =
+      seasonType === 'ramadan'
+        ? { ramadan_section_enabled: nextEnabled }
+        : { new_year_section_enabled: nextEnabled };
+    try {
+      const res = await fetch('/api/admin/app-settings', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${adminToken}`,
+        },
+        body: JSON.stringify(payload),
+      });
+      const data = (await res.json()) as {
+        settings?: AppMaintenanceSettings;
+      };
+      if (res.status === 401) {
+        onSetAdminToken(null);
+        return;
+      }
+      if (!res.ok || !data.settings) return;
+      if (seasonType === 'ramadan') {
+        setRamadanSectionEnabled(data.settings.ramadan_section_enabled !== false);
+      } else {
+        setNewYearSectionEnabled(data.settings.new_year_section_enabled !== false);
+      }
+      setLoadedAppSettings(data.settings);
+      onAppSettingsUpdated?.(data.settings);
+      playHapticFeedback('success');
+    } catch {
+      // Ignore transient network errors
+    }
+  };
 
   useEffect(() => {
     void fetchAdminStatus(adminToken);
@@ -1050,6 +1115,17 @@ export function AdminDashboardView({
         )}
       </form>
 
+      {/* Background Music Management Section (إدارة موسيقى التطبيق) */}
+      <AdminMusicManagerSection
+        adminToken={adminToken}
+        initialSettings={loadedAppSettings}
+        onAuthExpired={() => onSetAdminToken(null)}
+        onSettingsSaved={(updatedSettings) => {
+          setLoadedAppSettings(updatedSettings);
+          onAppSettingsUpdated?.(updatedSettings);
+        }}
+      />
+
       {/* Summary KPI Grid */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
         <button
@@ -1159,6 +1235,9 @@ export function AdminDashboardView({
             { id: 'registrations' as const, label: `${t.admin.tabRegistrations} (${registrations.length})`, Icon: Users },
             { id: 'orders' as const, label: `${t.admin.tabOrders} (${orders.length})`, Icon: ShoppingBag },
             { id: 'promotions' as const, label: `${t.admin.tabPromotions} (${promotions.length})`, Icon: Megaphone },
+            { id: 'videos' as const, label: 'فيديوهات الإعلانات', Icon: Film },
+            { id: 'ramadan' as const, label: 'إدارة عروض رمضان', Icon: MoonStar },
+            { id: 'new_year' as const, label: 'إدارة عروض رأس السنة والكريسماس', Icon: Snowflake },
             { id: 'reports' as const, label: `${t.admin.tabReports} (${reports.length})`, Icon: AlertTriangle },
             { id: 'governance' as const, label: t.admin.tabGovernance, Icon: Network },
           ].map(({ id, label, Icon }) => {
@@ -1859,6 +1938,49 @@ export function AdminDashboardView({
             </div>
           )}
         </section>
+      )}
+
+      {/* TAB 3B: VIDEO ADVERTISEMENTS */}
+      {ownerTab === 'videos' && (
+        <AdminVideoAdsSection
+          adminToken={adminToken}
+          onVideoAdsChanged={() => {
+            onVideoAdsUpdated?.();
+          }}
+          onAuthExpired={() => onSetAdminToken(null)}
+        />
+      )}
+
+      {/* TAB 4B: RAMADAN SEASONAL OFFERS */}
+      {ownerTab === 'ramadan' && (
+        <AdminSeasonalOffersSection
+          seasonType="ramadan"
+          adminToken={adminToken}
+          sectionEnabled={ramadanSectionEnabled}
+          onToggleSectionEnabled={(nextEnabled) =>
+            handleToggleSeasonVisibility('ramadan', nextEnabled)
+          }
+          onOffersChanged={() => {
+            onSeasonalOffersUpdated?.();
+          }}
+          onAuthExpired={() => onSetAdminToken(null)}
+        />
+      )}
+
+      {/* TAB 4C: NEW YEAR & CHRISTMAS SEASONAL OFFERS */}
+      {ownerTab === 'new_year' && (
+        <AdminSeasonalOffersSection
+          seasonType="new_year"
+          adminToken={adminToken}
+          sectionEnabled={newYearSectionEnabled}
+          onToggleSectionEnabled={(nextEnabled) =>
+            handleToggleSeasonVisibility('new_year', nextEnabled)
+          }
+          onOffersChanged={() => {
+            onSeasonalOffersUpdated?.();
+          }}
+          onAuthExpired={() => onSetAdminToken(null)}
+        />
       )}
 
       {/* TAB 5: EXECUTIVE GOVERNANCE & ORGANIZATIONAL STRUCTURE */}

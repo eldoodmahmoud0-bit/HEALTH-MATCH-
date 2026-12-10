@@ -13,15 +13,18 @@ import {
   Lock,
   MapPin,
   Moon,
+  Music,
   ScanLine,
   Settings,
   Sun,
   Truck,
   User,
   Volume2,
+  VolumeX,
   X,
 } from 'lucide-react';
 import { AdminDashboardView } from './components/AdminDashboardView';
+import { AudioAdPlayerBar } from './components/AudioAdPlayerBar';
 import { AppUpdateModal } from './components/AppUpdateModal';
 import { BranchesMapView } from './components/BranchesMapView';
 import { CartDrawer } from './components/CartDrawer';
@@ -39,6 +42,7 @@ import { SettingsView } from './components/SettingsView';
 import { WellnessHubView } from './components/WellnessHubView';
 import { useAppUpdate } from './hooks/useAppUpdate';
 import { BRANCH_SEEDS, INITIAL_REVIEWS } from './data/catalog';
+import { DEFAULT_SEASONAL_OFFERS } from './data/seasonalOffers';
 import { useI18n } from './i18n/I18nContext';
 import { WORLD_LANGUAGES } from './i18n/languages';
 import type {
@@ -52,13 +56,26 @@ import type {
   Product,
   PushOfferNotification,
   SafeRecipe,
+  SeasonalOffer,
   ShoppingListItem,
+  VideoAd,
 } from './types/healthMatch';
 import { toggleAdVoicePlayback } from './utils/adVoicePlayer';
+import {
+  setBackgroundMusicPlaybackAllowed,
+  syncBackgroundMusicSettings,
+  toggleUserBackgroundMusicMute,
+  useBackgroundMusic,
+} from './utils/backgroundMusicPlayer';
 import { computeEmergencyBarcode } from './utils/emergencyBarcode';
 import { playHapticFeedback, setHapticSoundEnabled } from './utils/haptics';
 import { computeLoyaltyBarcode } from './utils/loyaltyBarcode';
-import { subscribeToAppSettingsRealtime } from './utils/supabaseClient';
+import {
+  fetchAppSettingsFromSupabase,
+  fetchSeasonalOffersFromSupabase,
+  subscribeToAppSettingsRealtime,
+  subscribeToSeasonalOffersRealtime,
+} from './utils/supabaseClient';
 import {
   analyzeShoppingIngredient,
   ensureLocalCatalogSeed,
@@ -235,8 +252,20 @@ export default function App() {
     id: 1,
     is_maintenance: false,
     maintenance_message: 'جاري تحديث التطبيق الآن، سوف يتم بعت اشعار بعد الانتهاء من التحديث',
+    ramadan_section_enabled: true,
+    new_year_section_enabled: true,
   });
+  const [seasonalOffers, setSeasonalOffers] = useState<SeasonalOffer[]>(DEFAULT_SEASONAL_OFFERS);
+  const [videoAds, setVideoAds] = useState<VideoAd[]>([]);
   const appUpdate = useAppUpdate();
+  const bgMusic = useBackgroundMusic();
+
+  const isProductsAppVisible =
+    onboardingComplete && !appSettings.is_maintenance && activeTab !== 'admin';
+
+  useEffect(() => {
+    setBackgroundMusicPlaybackAllowed(isProductsAppVisible, isProductsAppVisible);
+  }, [isProductsAppVisible]);
 
   useEffect(() => {
     try {
@@ -249,34 +278,92 @@ export default function App() {
 
   const refreshAppSettings = useCallback(async () => {
     try {
-      const res = await fetch(`/api/app-settings?_t=${Date.now()}`, {
-        cache: 'no-store',
-        headers: {
-          'Cache-Control': 'no-cache, no-store, must-revalidate',
-          Pragma: 'no-cache',
-        },
-      });
-      if (!res.ok) return;
-      const data = (await res.json()) as AppMaintenanceSettings;
-      setAppSettings({
+      const [apiRes, supaDirect] = await Promise.all([
+        fetch(`/api/app-settings?_t=${Date.now()}`, {
+          cache: 'no-store',
+          headers: {
+            'Cache-Control': 'no-cache, no-store, must-revalidate',
+            Pragma: 'no-cache',
+          },
+        }).catch(() => null),
+        fetchAppSettingsFromSupabase(),
+      ]);
+
+      const apiData =
+        apiRes && apiRes.ok ? ((await apiRes.json()) as AppMaintenanceSettings) : null;
+      const merged: Partial<AppMaintenanceSettings> = {
+        ...(apiData || {}),
+        ...(supaDirect || {}),
+      };
+
+      if (!apiData && !supaDirect) {
+        // تطبيق الإعدادات الافتراضية الآمنة للموسيقى عند العمل دون اتصال
+        syncBackgroundMusicSettings({});
+        return;
+      }
+
+      const resolved: AppMaintenanceSettings = {
         id: 1,
-        is_maintenance: Boolean(data.is_maintenance),
+        is_maintenance: Boolean(merged.is_maintenance),
         maintenance_message:
-          typeof data.maintenance_message === 'string' && data.maintenance_message.trim()
-            ? data.maintenance_message
+          typeof merged.maintenance_message === 'string' && merged.maintenance_message.trim()
+            ? merged.maintenance_message
             : 'جاري تحديث التطبيق الآن، سوف يتم بعت اشعار بعد الانتهاء من التحديث',
-        default_language: data.default_language,
-        storageSource: data.storageSource,
-        supabaseConfigured: data.supabaseConfigured,
-        updatedAt: data.updatedAt,
-      });
-      if (data.default_language) {
-        syncAppDefaultLanguage(data.default_language);
+        default_language: merged.default_language,
+        bg_music_enabled: merged.bg_music_enabled,
+        bg_music_volume: merged.bg_music_volume,
+        bg_music_active_id: merged.bg_music_active_id,
+        bg_music_tracks: merged.bg_music_tracks,
+        ramadan_section_enabled: merged.ramadan_section_enabled !== false,
+        new_year_section_enabled: merged.new_year_section_enabled !== false,
+        storageSource: merged.storageSource,
+        supabaseConfigured: merged.supabaseConfigured,
+        updatedAt: merged.updatedAt,
+      };
+      setAppSettings(resolved);
+      syncBackgroundMusicSettings(resolved);
+      if (resolved.default_language) {
+        syncAppDefaultLanguage(resolved.default_language);
       }
     } catch {
-      // Keep current state when offline
+      syncBackgroundMusicSettings({});
     }
   }, [syncAppDefaultLanguage]);
+
+  const refreshSeasonalOffers = useCallback(async () => {
+    try {
+      const [apiRes, supaOffers] = await Promise.all([
+        fetch(`/api/seasonal-offers?_t=${Date.now()}`, {
+          cache: 'no-store',
+        }).catch(() => null),
+        fetchSeasonalOffersFromSupabase().catch(() => null),
+      ]);
+      const apiData =
+        apiRes && apiRes.ok ? ((await apiRes.json()) as { offers?: SeasonalOffer[] }) : null;
+      if (Array.isArray(supaOffers) && supaOffers.length > 0) {
+        setSeasonalOffers(supaOffers);
+        return;
+      }
+      if (apiData && Array.isArray(apiData.offers) && apiData.offers.length > 0) {
+        setSeasonalOffers(apiData.offers);
+      }
+    } catch {
+      // Keep current or default seasonal offers when offline
+    }
+  }, []);
+
+  const refreshVideoAds = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/video-ads?_t=${Date.now()}`, { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = (await res.json()) as { videoAds?: VideoAd[] };
+      if (Array.isArray(data.videoAds)) {
+        setVideoAds(data.videoAds);
+      }
+    } catch {
+      // Keep current video ads when offline
+    }
+  }, []);
 
   const showToast = useCallback((msg: string) => {
     setToastMsg(msg);
@@ -317,6 +404,8 @@ export default function App() {
       });
 
     void refreshAppSettings();
+    void refreshSeasonalOffers();
+    void refreshVideoAds();
 
     const eventSource = new EventSource('/api/notifications/stream');
     eventSource.addEventListener('offer_push', (evt) => {
@@ -335,22 +424,63 @@ export default function App() {
       }
     });
 
+    eventSource.addEventListener('seasonal_offers_updated', (evt) => {
+      try {
+        const payload = JSON.parse((evt as MessageEvent<string>).data) as {
+          offers?: SeasonalOffer[];
+        };
+        if (Array.isArray(payload.offers)) {
+          setSeasonalOffers(payload.offers);
+        } else {
+          void refreshSeasonalOffers();
+        }
+      } catch {
+        void refreshSeasonalOffers();
+      }
+    });
+
+    eventSource.addEventListener('video_ads_updated', () => {
+      void refreshVideoAds();
+    });
+
     eventSource.addEventListener('app_settings_updated', (evt) => {
       try {
         const incoming = JSON.parse((evt as MessageEvent<string>).data) as AppMaintenanceSettings;
-        setAppSettings((prev) => ({
-          ...prev,
-          id: 1,
-          is_maintenance: Boolean(incoming.is_maintenance),
-          maintenance_message:
-            typeof incoming.maintenance_message === 'string' && incoming.maintenance_message.trim()
-              ? incoming.maintenance_message
-              : prev.maintenance_message,
-          default_language: incoming.default_language || prev.default_language,
-          storageSource: incoming.storageSource,
-          supabaseConfigured: incoming.supabaseConfigured,
-          updatedAt: incoming.updatedAt,
-        }));
+        setAppSettings((prev) => {
+          const next: AppMaintenanceSettings = {
+            ...prev,
+            id: 1,
+            is_maintenance: Boolean(incoming.is_maintenance),
+            maintenance_message:
+              typeof incoming.maintenance_message === 'string' && incoming.maintenance_message.trim()
+                ? incoming.maintenance_message
+                : prev.maintenance_message,
+            default_language: incoming.default_language || prev.default_language,
+            bg_music_enabled:
+              typeof incoming.bg_music_enabled === 'boolean'
+                ? incoming.bg_music_enabled
+                : prev.bg_music_enabled,
+            bg_music_volume:
+              typeof incoming.bg_music_volume === 'number'
+                ? incoming.bg_music_volume
+                : prev.bg_music_volume,
+            bg_music_active_id: incoming.bg_music_active_id || prev.bg_music_active_id,
+            bg_music_tracks: incoming.bg_music_tracks || prev.bg_music_tracks,
+            ramadan_section_enabled:
+              typeof incoming.ramadan_section_enabled === 'boolean'
+                ? incoming.ramadan_section_enabled
+                : prev.ramadan_section_enabled,
+            new_year_section_enabled:
+              typeof incoming.new_year_section_enabled === 'boolean'
+                ? incoming.new_year_section_enabled
+                : prev.new_year_section_enabled,
+            storageSource: incoming.storageSource,
+            supabaseConfigured: incoming.supabaseConfigured,
+            updatedAt: incoming.updatedAt,
+          };
+          syncBackgroundMusicSettings(next);
+          return next;
+        });
         if (incoming.default_language) {
           syncAppDefaultLanguage(incoming.default_language);
         }
@@ -360,6 +490,7 @@ export default function App() {
     });
 
     const unsubscribeRealtime = subscribeToAppSettingsRealtime((incoming) => {
+      syncBackgroundMusicSettings(incoming);
       setAppSettings((prev) => ({
         ...prev,
         id: 1,
@@ -371,9 +502,31 @@ export default function App() {
           typeof incoming.maintenance_message === 'string' && incoming.maintenance_message.trim()
             ? incoming.maintenance_message
             : prev.maintenance_message,
+        bg_music_enabled:
+          typeof incoming.bg_music_enabled === 'boolean'
+            ? incoming.bg_music_enabled
+            : prev.bg_music_enabled,
+        bg_music_volume:
+          typeof incoming.bg_music_volume === 'number'
+            ? incoming.bg_music_volume
+            : prev.bg_music_volume,
+        bg_music_active_id: incoming.bg_music_active_id || prev.bg_music_active_id,
+        bg_music_tracks: incoming.bg_music_tracks || prev.bg_music_tracks,
+        ramadan_section_enabled:
+          typeof incoming.ramadan_section_enabled === 'boolean'
+            ? incoming.ramadan_section_enabled
+            : prev.ramadan_section_enabled,
+        new_year_section_enabled:
+          typeof incoming.new_year_section_enabled === 'boolean'
+            ? incoming.new_year_section_enabled
+            : prev.new_year_section_enabled,
         storageSource: incoming.storageSource || prev.storageSource,
         supabaseConfigured: incoming.supabaseConfigured ?? prev.supabaseConfigured,
       }));
+    });
+
+    const unsubscribeSeasonalRealtime = subscribeToSeasonalOffersRealtime(() => {
+      void refreshSeasonalOffers();
     });
 
     const onSwMessage = (event: MessageEvent) => {
@@ -457,6 +610,7 @@ export default function App() {
       active = false;
       eventSource.close();
       unsubscribeRealtime();
+      unsubscribeSeasonalRealtime();
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       document.removeEventListener('resume', handleWindowFocus);
       window.removeEventListener('focus', handleWindowFocus);
@@ -466,7 +620,7 @@ export default function App() {
         navigator.serviceWorker.removeEventListener('message', onSwMessage);
       }
     };
-  }, [showToast, refreshAppSettings, syncAppDefaultLanguage]);
+  }, [showToast, refreshAppSettings, refreshSeasonalOffers, refreshVideoAds, syncAppDefaultLanguage]);
 
   const handleEnablePush = useCallback(async () => {
     const res = await subscribeToOfferPushNotifications();
@@ -1186,6 +1340,14 @@ export default function App() {
               setPromotionsRefreshKey((k) => k + 1);
               showToast('تم تحديث العروض الترويجية في الصفحة الرئيسية');
             }}
+            onSeasonalOffersUpdated={() => {
+              void refreshSeasonalOffers();
+              showToast('تم تحديث العروض الموسمية في الصفحة الرئيسية');
+            }}
+            onVideoAdsUpdated={() => {
+              void refreshVideoAds();
+              showToast('تم تحديث فيديوهات الإعلانات في الصفحة الرئيسية');
+            }}
             onNavigate={(tab) => {
               if (tab !== 'admin') {
                 setOnboardingComplete(true);
@@ -1193,7 +1355,10 @@ export default function App() {
               setActiveTab(tab);
             }}
             onUpdateLocalOrderStage={handleSetOrderStage}
-            onAppSettingsUpdated={(updated) => setAppSettings(updated)}
+            onAppSettingsUpdated={(updated) => {
+              setAppSettings(updated);
+              syncBackgroundMusicSettings(updated);
+            }}
           />
         </main>
         <footer className="border-t border-emerald-200/70 bg-gradient-to-l from-[#ECFDF5] via-[#FFFCF7] to-[#FFF4E6] px-4 py-3 text-center">
@@ -1210,6 +1375,7 @@ export default function App() {
             </span>
           </div>
         </footer>
+        <AudioAdPlayerBar />
         <OfflineIndicator />
         <AppUpdateModal updateState={appUpdate} />
       </div>
@@ -1238,6 +1404,9 @@ export default function App() {
             handleSaveProfile(updatedProfile, true);
             setActiveTab('home');
             setFocusAllergySignal((s) => s + 1);
+            if (!appSettings.is_maintenance) {
+              setBackgroundMusicPlaybackAllowed(true, true);
+            }
           }}
           onOpenAdmin={() => setActiveTab('admin')}
         />
@@ -1416,6 +1585,66 @@ export default function App() {
               )}
             </div>
 
+            {bgMusic.adminEnabled && (
+              <button
+                type="button"
+                onClick={() => {
+                  playHapticFeedback('tap');
+                  const outcome = toggleUserBackgroundMusicMute();
+                  showToast(
+                    outcome === 'playing'
+                      ? isAr
+                        ? `جاري تشغيل: ${bgMusic.activeTrackTitle}`
+                        : `Playing: ${bgMusic.activeTrackTitle}`
+                      : isAr
+                        ? 'تم كتم موسيقى الخلفية'
+                        : 'Background music muted'
+                  );
+                }}
+                aria-pressed={bgMusic.userMuted}
+                aria-label={
+                  bgMusic.userMuted || !bgMusic.isPlaying
+                    ? isAr
+                      ? 'تشغيل موسيقى الخلفية'
+                      : 'Play background music'
+                    : isAr
+                      ? 'كتم موسيقى الخلفية'
+                      : 'Mute background music'
+                }
+                title={
+                  bgMusic.userMuted
+                    ? isAr
+                      ? 'تشغيل موسيقى الخلفية'
+                      : 'Play background music'
+                    : `${bgMusic.activeTrackTitle} (${bgMusic.activeTrackIndex + 1}/${bgMusic.tracks.length})`
+                }
+                className={`inline-flex items-center gap-1.5 h-10 px-2.5 rounded-xl border text-xs font-bold transition-colors shrink-0 ${
+                  bgMusic.userMuted
+                    ? 'border-slate-200 dark:border-teal-800 bg-slate-100 dark:bg-[#081C22] text-slate-500 dark:text-slate-400'
+                    : bgMusic.isPlaying
+                      ? 'border-emerald-300 dark:border-emerald-700 bg-[#ECFDF5] dark:bg-emerald-950/40 text-[#059669] dark:text-emerald-300'
+                      : 'border-orange-300 dark:border-teal-700 bg-[#FFF5EA] dark:bg-[#0B2832] text-[#FF5E1A] dark:text-amber-300 hover:border-[#FF5E1A]'
+                }`}
+              >
+                {bgMusic.userMuted ? (
+                  <VolumeX className="w-4 h-4 shrink-0" />
+                ) : (
+                  <Music className={`w-4 h-4 shrink-0 ${bgMusic.isPlaying ? 'animate-pulse' : ''}`} />
+                )}
+                <span className="hidden xl:inline whitespace-nowrap">
+                  {bgMusic.userMuted
+                    ? isAr
+                      ? 'كتم'
+                      : 'Muted'
+                    : bgMusic.isPlaying
+                      ? `${isAr ? 'موسيقى' : 'Music'} (${bgMusic.activeTrackIndex + 1}/${bgMusic.tracks.length})`
+                      : isAr
+                        ? 'شغّل الموسيقى'
+                        : 'Play Music'}
+                </span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={handleToggleTheme}
@@ -1476,6 +1705,10 @@ export default function App() {
                 activeProfile={activeProfile}
                 reviews={reviews}
                 scanHistory={scanHistory}
+                seasonalOffers={seasonalOffers}
+                videoAds={videoAds}
+                ramadanSectionEnabled={appSettings.ramadan_section_enabled !== false}
+                newYearSectionEnabled={appSettings.new_year_section_enabled !== false}
                 refreshKey={promotionsRefreshKey}
                 focusAllergySignal={focusAllergySignal}
                 onNavigate={(tab) => setActiveTab(tab)}
@@ -1625,10 +1858,19 @@ export default function App() {
                   setPromotionsRefreshKey((k) => k + 1);
                   showToast('تم تحديث العروض الترويجية في الصفحة الرئيسية');
                 }}
+                onSeasonalOffersUpdated={() => {
+                  void refreshSeasonalOffers();
+                  showToast('تم تحديث العروض الموسمية في الصفحة الرئيسية');
+                }}
+                onVideoAdsUpdated={() => {
+                  void refreshVideoAds();
+                  showToast('تم تحديث فيديوهات الإعلانات في الصفحة الرئيسية');
+                }}
                 onNavigate={(tab) => setActiveTab(tab)}
                 onUpdateLocalOrderStage={handleSetOrderStage}
                 onAppSettingsUpdated={(updated) => {
                   setAppSettings(updated);
+                  syncBackgroundMusicSettings(updated);
                   if (updated.default_language) {
                     syncAppDefaultLanguage(updated.default_language);
                   }
@@ -1933,8 +2175,10 @@ export default function App() {
                               playHapticFeedback('tap');
                               void toggleAdVoicePlayback({
                                 adId: `notif-${notif.id}`,
+                                audioSrc: '/assets/audio/app-promo-ar.mp3',
+                                title: notif.title,
+                                description: notif.body,
                                 script: `${notif.title}. ${notif.body}`,
-                                voiceName: 'Kore',
                               });
                             }}
                             className="inline-flex items-center gap-1 rounded-lg border border-teal-200 bg-[#F0FDFA] px-2.5 py-1 text-[11px] font-bold text-[#0F4C5C]"
@@ -2034,6 +2278,7 @@ export default function App() {
         )}
       </AnimatePresence>
 
+      <AudioAdPlayerBar />
       <OfflineIndicator />
       <AppUpdateModal updateState={appUpdate} />
     </div>

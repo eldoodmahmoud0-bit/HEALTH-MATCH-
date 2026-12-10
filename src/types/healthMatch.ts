@@ -114,6 +114,7 @@ export interface SeasonalBannerSlide {
   targetTab: AppTab;
   safeForAllergies: AllergyKey[];
   image: string;
+  videoUrl?: string;
   alt: string;
   active?: boolean;
   createdAt?: string;
@@ -359,11 +360,63 @@ export interface OwnerOverviewData {
   };
 }
 
+export type SeasonalOfferType = 'ramadan' | 'new_year';
+
+export interface SeasonalOffer {
+  id: string;
+  season_type: SeasonalOfferType;
+  title: string;
+  description: string;
+  category: string;
+  category_label: string;
+  original_price: number;
+  discounted_price: number;
+  discount_percent: number;
+  allergens: AllergyKey[];
+  sugar_free?: boolean;
+  diabetic_friendly?: boolean;
+  available_branches: string[];
+  image_url: string;
+  is_bundle?: boolean;
+  bundle_items?: string[];
+  unit?: string;
+  active: boolean;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface BackgroundMusicTrack {
+  id: string;
+  title: string;
+  url: string;
+}
+
+export interface VideoAd {
+  id: string;
+  title: string;
+  sponsorName: string;
+  description: string;
+  videoUrl: string;
+  posterUrl?: string;
+  promoCode?: string;
+  brandId?: string;
+  safeForAllergies: AllergyKey[];
+  active: boolean;
+  createdAt: string;
+  updatedAt?: string;
+}
+
 export interface AppMaintenanceSettings {
   id: number;
   is_maintenance: boolean;
   maintenance_message: string;
   default_language?: string;
+  bg_music_enabled?: boolean;
+  bg_music_volume?: number;
+  bg_music_active_id?: string;
+  bg_music_tracks?: BackgroundMusicTrack[];
+  ramadan_section_enabled?: boolean;
+  new_year_section_enabled?: boolean;
   storageSource?: 'supabase' | 'local';
   supabaseConfigured?: boolean;
   updatedAt?: string;

@@ -1,7 +1,50 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import type { AppMaintenanceSettings } from '../types/healthMatch';
+import {
+  DEFAULT_SEASONAL_OFFERS,
+  SEASONAL_CATEGORY_LABELS,
+} from '../data/seasonalOffers';
+import type {
+  AllergyKey,
+  AppMaintenanceSettings,
+  BackgroundMusicTrack,
+  SeasonalOffer,
+  SeasonalOfferType,
+} from '../types/healthMatch';
 
 let cachedClient: SupabaseClient | null = null;
+
+const VALID_ALLERGY_SET = new Set<AllergyKey>([
+  'lactose',
+  'gluten',
+  'nuts',
+  'seafood',
+  'soy',
+  'eggs',
+  'skin_allergies',
+]);
+
+export const DEFAULT_BACKGROUND_MUSIC_TRACKS: BackgroundMusicTrack[] = [
+  {
+    id: 'ambient-calm',
+    title: '1. موسيقى هادئة للاسترخاء — HEALTH MATCH',
+    url: '/assets/audio/bg-ambient-calm.mp3',
+  },
+  {
+    id: 'wellness-lounge',
+    title: '2. إيقاع العافية والتغذية السليمة',
+    url: '/assets/audio/bg-wellness-lounge.mp3',
+  },
+  {
+    id: 'morning-breeze',
+    title: '3. نسيم الصباح النشط — إيقاع هادئ',
+    url: '/assets/audio/bg-morning-breeze.mp3',
+  },
+  {
+    id: 'sunset-harmony',
+    title: '4. انسجام المساء والهدوء',
+    url: '/assets/audio/bg-sunset-harmony.mp3',
+  },
+];
 
 function sanitizeSupabaseUrl(raw: unknown): string | null {
   if (typeof raw !== 'string') return null;
@@ -16,6 +59,116 @@ function sanitizeSupabaseUrl(raw: unknown): string | null {
   } catch {
     return null;
   }
+}
+
+export function normalizeBackgroundMusicTracks(raw: unknown): BackgroundMusicTrack[] {
+  if (!Array.isArray(raw)) return DEFAULT_BACKGROUND_MUSIC_TRACKS;
+  const valid = raw
+    .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
+    .map((item, idx) => ({
+      id:
+        typeof item.id === 'string' && item.id.trim()
+          ? item.id.trim().slice(0, 64)
+          : `track-${idx + 1}`,
+      title:
+        typeof item.title === 'string' && item.title.trim()
+          ? item.title.trim().slice(0, 120)
+          : `مقطع موسيقي ${idx + 1}`,
+      url: typeof item.url === 'string' ? item.url.trim() : '',
+    }))
+    .filter((item) => item.url.length > 0);
+  return valid.length > 0 ? valid : DEFAULT_BACKGROUND_MUSIC_TRACKS;
+}
+
+export function normalizeSeasonalOfferRow(
+  row: Record<string, unknown>,
+  fallbackSeason: SeasonalOfferType = 'ramadan'
+): SeasonalOffer | null {
+  const title = typeof row.title === 'string' ? row.title.trim() : '';
+  if (!title) return null;
+
+  const seasonType: SeasonalOfferType =
+    row.season_type === 'new_year' || row.season_type === 'ramadan'
+      ? row.season_type
+      : fallbackSeason;
+
+  const originalPrice = Math.max(1, Number(row.original_price) || 100);
+  const discountedPrice = Math.max(
+    1,
+    Math.min(originalPrice, Number(row.discounted_price) || originalPrice)
+  );
+  const computedDiscount = Math.max(
+    0,
+    Math.min(95, Math.round(((originalPrice - discountedPrice) / originalPrice) * 100))
+  );
+  const discountPercent =
+    typeof row.discount_percent === 'number' && Number.isFinite(row.discount_percent)
+      ? Math.max(0, Math.min(95, Math.round(row.discount_percent)))
+      : computedDiscount;
+
+  const category =
+    typeof row.category === 'string' && row.category.trim()
+      ? row.category.trim()
+      : seasonType === 'ramadan'
+        ? 'dates'
+        : 'chocolates_sweets';
+
+  const allergens = Array.isArray(row.allergens)
+    ? row.allergens.filter(
+        (item): item is AllergyKey =>
+          typeof item === 'string' && VALID_ALLERGY_SET.has(item as AllergyKey)
+      )
+    : [];
+
+  const availableBranches = Array.isArray(row.available_branches)
+    ? row.available_branches
+        .filter((b): b is string => typeof b === 'string' && b.trim().length > 0)
+        .map((b) => b.trim())
+    : ['جميع الفروع الـ 24'];
+
+  const bundleItems = Array.isArray(row.bundle_items)
+    ? row.bundle_items
+        .filter((b): b is string => typeof b === 'string' && b.trim().length > 0)
+        .map((b) => b.trim())
+    : undefined;
+
+  return {
+    id:
+      typeof row.id === 'string' && row.id.trim()
+        ? row.id.trim()
+        : `offer-${Math.random().toString(36).slice(2, 10)}`,
+    season_type: seasonType,
+    title,
+    description:
+      typeof row.description === 'string' && row.description.trim()
+        ? row.description.trim()
+        : '',
+    category,
+    category_label:
+      typeof row.category_label === 'string' && row.category_label.trim()
+        ? row.category_label.trim()
+        : SEASONAL_CATEGORY_LABELS[category] || 'عروض موسمية',
+    original_price: originalPrice,
+    discounted_price: discountedPrice,
+    discount_percent: discountPercent,
+    allergens,
+    sugar_free: typeof row.sugar_free === 'boolean' ? row.sugar_free : false,
+    diabetic_friendly:
+      typeof row.diabetic_friendly === 'boolean' ? row.diabetic_friendly : Boolean(row.sugar_free),
+    available_branches: availableBranches.length > 0 ? availableBranches : ['جميع الفروع الـ 24'],
+    image_url:
+      typeof row.image_url === 'string' && row.image_url.trim()
+        ? row.image_url.trim()
+        : seasonType === 'ramadan'
+          ? '/src/assets/images/ramadan_dates_yamish_1796939317785.jpg'
+          : '/src/assets/images/newyear_chocolate_sweets_1796939339216.jpg',
+    is_bundle: Boolean(row.is_bundle),
+    bundle_items: bundleItems,
+    unit: typeof row.unit === 'string' && row.unit.trim() ? row.unit.trim() : undefined,
+    active: row.active !== false,
+    created_at: typeof row.created_at === 'string' ? row.created_at : undefined,
+    updated_at: typeof row.updated_at === 'string' ? row.updated_at : undefined,
+  };
 }
 
 export function getPublicSupabaseClient(): SupabaseClient | null {
@@ -44,6 +197,51 @@ export function getPublicSupabaseClient(): SupabaseClient | null {
   }
 }
 
+/**
+ * قراءة إعدادات التطبيق وموسيقى الخلفية وتفعيل المواسم مباشرة من جدول app_settings (id = 1) في Supabase
+ * مع الرجوع لخادم التطبيق أو القيم الافتراضية الآمنة في حال عدم التوفر.
+ */
+export async function fetchAppSettingsFromSupabase(): Promise<Partial<AppMaintenanceSettings> | null> {
+  const client = getPublicSupabaseClient();
+  if (!client) return null;
+
+  try {
+    const { data, error } = await client
+      .from('app_settings')
+      .select('*')
+      .eq('id', 1)
+      .maybeSingle();
+
+    if (error || !data) return null;
+    const row = data as Record<string, unknown>;
+    return {
+      id: 1,
+      is_maintenance: typeof row.is_maintenance === 'boolean' ? row.is_maintenance : false,
+      maintenance_message:
+        typeof row.maintenance_message === 'string' ? row.maintenance_message : undefined,
+      default_language:
+        typeof row.default_language === 'string' ? row.default_language : undefined,
+      bg_music_enabled:
+        typeof row.bg_music_enabled === 'boolean' ? row.bg_music_enabled : undefined,
+      bg_music_volume:
+        typeof row.bg_music_volume === 'number' ? row.bg_music_volume : undefined,
+      bg_music_active_id:
+        typeof row.bg_music_active_id === 'string' ? row.bg_music_active_id : undefined,
+      bg_music_tracks: Array.isArray(row.bg_music_tracks)
+        ? normalizeBackgroundMusicTracks(row.bg_music_tracks)
+        : undefined,
+      ramadan_section_enabled:
+        typeof row.ramadan_section_enabled === 'boolean' ? row.ramadan_section_enabled : undefined,
+      new_year_section_enabled:
+        typeof row.new_year_section_enabled === 'boolean' ? row.new_year_section_enabled : undefined,
+      storageSource: 'supabase',
+      supabaseConfigured: true,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export function subscribeToAppSettingsRealtime(
   onUpdate: (settings: Partial<AppMaintenanceSettings>) => void
 ): () => void {
@@ -62,14 +260,16 @@ export function subscribeToAppSettingsRealtime(
           filter: 'id=eq.1',
         },
         (payload) => {
-          const row = (payload.new || {}) as {
-            id?: number;
-            is_maintenance?: unknown;
-            maintenance_message?: unknown;
-          };
+          const row = (payload.new || {}) as Record<string, unknown>;
           if (
             typeof row.is_maintenance === 'boolean' ||
-            typeof row.maintenance_message === 'string'
+            typeof row.maintenance_message === 'string' ||
+            typeof row.bg_music_enabled === 'boolean' ||
+            typeof row.bg_music_volume === 'number' ||
+            typeof row.bg_music_active_id === 'string' ||
+            Array.isArray(row.bg_music_tracks) ||
+            typeof row.ramadan_section_enabled === 'boolean' ||
+            typeof row.new_year_section_enabled === 'boolean'
           ) {
             onUpdate({
               id: 1,
@@ -78,6 +278,25 @@ export function subscribeToAppSettingsRealtime(
               maintenance_message:
                 typeof row.maintenance_message === 'string'
                   ? row.maintenance_message
+                  : undefined,
+              default_language:
+                typeof row.default_language === 'string' ? row.default_language : undefined,
+              bg_music_enabled:
+                typeof row.bg_music_enabled === 'boolean' ? row.bg_music_enabled : undefined,
+              bg_music_volume:
+                typeof row.bg_music_volume === 'number' ? row.bg_music_volume : undefined,
+              bg_music_active_id:
+                typeof row.bg_music_active_id === 'string' ? row.bg_music_active_id : undefined,
+              bg_music_tracks: Array.isArray(row.bg_music_tracks)
+                ? normalizeBackgroundMusicTracks(row.bg_music_tracks)
+                : undefined,
+              ramadan_section_enabled:
+                typeof row.ramadan_section_enabled === 'boolean'
+                  ? row.ramadan_section_enabled
+                  : undefined,
+              new_year_section_enabled:
+                typeof row.new_year_section_enabled === 'boolean'
+                  ? row.new_year_section_enabled
                   : undefined,
               storageSource: 'supabase',
               supabaseConfigured: true,
@@ -94,3 +313,91 @@ export function subscribeToAppSettingsRealtime(
     return () => {};
   }
 }
+
+/**
+ * قراءة العروض الموسمية (رمضان + رأس السنة والكريسماس) من جدول seasonal_offers
+ * مع التوافق مع ramadan_offers والبيانات الافتراضية الآمنة عند عدم الاتصال.
+ */
+export async function fetchSeasonalOffersFromSupabase(
+  seasonType?: SeasonalOfferType
+): Promise<SeasonalOffer[] | null> {
+  const client = getPublicSupabaseClient();
+  if (!client) return null;
+
+  try {
+    let query = client
+      .from('seasonal_offers')
+      .select('*')
+      .eq('active', true)
+      .order('created_at', { ascending: false });
+
+    if (seasonType) {
+      query = query.eq('season_type', seasonType);
+    }
+
+    const { data, error } = await query;
+    if (!error && Array.isArray(data) && data.length > 0) {
+      const normalized = data
+        .map((row) => normalizeSeasonalOfferRow(row as Record<string, unknown>, seasonType || 'ramadan'))
+        .filter((item): item is SeasonalOffer => Boolean(item));
+      if (normalized.length > 0) return normalized;
+    }
+
+    if (!seasonType || seasonType === 'ramadan') {
+      const { data: ramData, error: ramErr } = await client
+        .from('ramadan_offers')
+        .select('*')
+        .eq('active', true)
+        .order('created_at', { ascending: false });
+      if (!ramErr && Array.isArray(ramData) && ramData.length > 0) {
+        const normalizedRamadan = ramData
+          .map((row) => normalizeSeasonalOfferRow(row as Record<string, unknown>, 'ramadan'))
+          .filter((item): item is SeasonalOffer => Boolean(item));
+        if (normalizedRamadan.length > 0) {
+          return seasonType
+            ? normalizedRamadan
+            : [
+                ...normalizedRamadan,
+                ...DEFAULT_SEASONAL_OFFERS.filter((o) => o.season_type === 'new_year'),
+              ];
+        }
+      }
+    }
+
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function subscribeToSeasonalOffersRealtime(onUpdate: () => void): () => void {
+  const client = getPublicSupabaseClient();
+  if (!client) return () => {};
+
+  try {
+    const channel = client
+      .channel('health-match-seasonal-offers')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'seasonal_offers' },
+        () => {
+          onUpdate();
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'ramadan_offers' },
+        () => {
+          onUpdate();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      void client.removeChannel(channel);
+    };
+  } catch {
+    return () => {};
+  }
+}
+

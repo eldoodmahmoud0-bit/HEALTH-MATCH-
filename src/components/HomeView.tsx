@@ -38,7 +38,10 @@ import type {
   CommunityReview,
   FamilyProfile,
   Product,
+  SeasonalOffer,
+  VideoAd,
 } from '../types/healthMatch';
+import { DEFAULT_SEASONAL_OFFERS } from '../data/seasonalOffers';
 import {
   buildAdVoiceScript,
   toggleAdVoicePlayback,
@@ -58,11 +61,17 @@ import { ProductReviewModal } from './ProductReviewModal';
 import { ProductStudioImage } from './ProductStudioImage';
 import { PromotionalBanner } from './PromotionalBanner';
 import { ReportErrorModal } from './ReportErrorModal';
+import { SeasonalOffersSection } from './SeasonalOffersSection';
+import { VideoAdsShowcaseSection } from './VideoAdsShowcaseSection';
 
 interface HomeViewProps {
   activeProfile: FamilyProfile;
   reviews?: CommunityReview[];
   scanHistory?: ScanHistoryEntry[];
+  seasonalOffers?: SeasonalOffer[];
+  videoAds?: VideoAd[];
+  ramadanSectionEnabled?: boolean;
+  newYearSectionEnabled?: boolean;
   refreshKey?: number;
   focusAllergySignal?: number;
   onNavigate: (tab: AppTab) => void;
@@ -112,6 +121,10 @@ export function HomeView({
   activeProfile,
   reviews = [],
   scanHistory = [],
+  seasonalOffers = DEFAULT_SEASONAL_OFFERS,
+  videoAds = [],
+  ramadanSectionEnabled = true,
+  newYearSectionEnabled = true,
   refreshKey = 0,
   focusAllergySignal = 0,
   onNavigate,
@@ -488,7 +501,6 @@ export function HomeView({
               discountPercent: ad.discountPercent,
               voiceScript: ad.voiceScript,
             });
-            const voiceName = ad.id === 'camp-almarai' || ad.id === 'camp-hawa' ? 'Puck' : 'Kore';
 
             return (
               <article
@@ -520,8 +532,10 @@ export function HomeView({
                         playHapticFeedback('tap');
                         void toggleAdVoicePlayback({
                           adId: cardVoiceKey,
+                          audioSrc: '/assets/audio/branch-promo-ar.mp3',
+                          title: ad.companyName,
+                          description: adScript,
                           script: adScript,
-                          voiceName,
                         });
                       }}
                       aria-label={isPlaying ? `إيقاف صوت إعلان ${ad.companyName}` : `تشغيل صوت إعلان ${ad.companyName}`}
@@ -570,8 +584,10 @@ export function HomeView({
                       playHapticFeedback('tap');
                       void toggleAdVoicePlayback({
                         adId: cardVoiceKey,
+                        audioSrc: '/assets/audio/branch-promo-ar.mp3',
+                        title: ad.companyName,
+                        description: adScript,
                         script: adScript,
-                        voiceName,
                       });
                     }}
                     aria-label={isPlaying ? 'إيقاف الصوت' : 'استمع للإعلان'}
@@ -890,8 +906,10 @@ export function HomeView({
                         playHapticFeedback('tap');
                         void toggleAdVoicePlayback({
                           adId: fixedKey,
+                          audioSrc: '/assets/audio/branch-promo-ar.mp3',
+                          title: activeCategoryFixedAd.companyName,
+                          description: activeCategoryFixedAd.headline,
                           script: activeCategoryFixedAd.voiceScript,
-                          voiceName: 'Kore',
                         });
                       }}
                       className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-all min-h-[40px] ${
@@ -974,8 +992,10 @@ export function HomeView({
                           playHapticFeedback('tap');
                           void toggleAdVoicePlayback({
                             adId: fixedKey,
+                            audioSrc: '/assets/audio/branch-promo-ar.mp3',
+                            title: fixedAd.companyName,
+                            description: fixedAd.headline,
                             script: fixedAd.voiceScript,
-                            voiceName: 'Kore',
                           });
                         }}
                         className="inline-flex items-center gap-1 rounded-lg border border-teal-200 bg-[#F0FDFA] px-2.5 py-1 text-[11px] font-bold text-[#0F4C5C] hover:border-[#FF5E1A]"
@@ -1061,8 +1081,10 @@ export function HomeView({
                             playHapticFeedback('tap');
                             void toggleAdVoicePlayback({
                               adId: voiceKey,
+                              audioSrc: '/assets/audio/branch-promo-ar.mp3',
+                              title: brandAd.companyName,
+                              description: brandAd.headline,
                               script: brandAd.voiceScript,
-                              voiceName: 'Kore',
                             });
                           }}
                           aria-label={isPlaying ? `إيقاف صوت إعلان ${brandAd.companyName}` : `استمع لإعلان ${brandAd.companyName}`}
@@ -1371,12 +1393,48 @@ export function HomeView({
       </section>
   );
 
+  const seasonalSectionsBlock = (
+    <>
+      {ramadanSectionEnabled && (
+        <SeasonalOffersSection
+          seasonType="ramadan"
+          offers={seasonalOffers}
+          activeProfile={activeProfile}
+          onAddToCart={onAddToCart}
+          onQuickScanProduct={onQuickScanProduct}
+          onOpenAdmin={() => onNavigate('admin')}
+        />
+      )}
+      {newYearSectionEnabled && (
+        <SeasonalOffersSection
+          seasonType="new_year"
+          offers={seasonalOffers}
+          activeProfile={activeProfile}
+          onAddToCart={onAddToCart}
+          onQuickScanProduct={onQuickScanProduct}
+          onOpenAdmin={() => onNavigate('admin')}
+        />
+      )}
+    </>
+  );
+
+  const videoAdsSection =
+    videoAds.length > 0 ? (
+      <VideoAdsShowcaseSection
+        videoAds={videoAds}
+        activeProfile={activeProfile}
+        onSelectBrand={handleBrandAdClick}
+      />
+    ) : null;
+
   return (
     <div className="space-y-10 pb-16">
       {isFocusedAllergyMode ? (
         <>
           {protectionStatsSection}
           {profileStripSection}
+          {videoAdsSection}
+          {seasonalSectionsBlock}
           {catalogSection}
           {allergyCategoriesSection}
           {promotionalSection}
@@ -1392,7 +1450,9 @@ export function HomeView({
         <>
           {protectionStatsSection}
           {promotionalSection}
+          {videoAdsSection}
           {profileStripSection}
+          {seasonalSectionsBlock}
           {partnerAdsSection}
           {allergyCategoriesSection}
           {catalogSection}

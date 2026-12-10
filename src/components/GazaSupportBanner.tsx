@@ -10,8 +10,11 @@ import {
   Phone,
   ShieldCheck,
   Smartphone,
+  Square,
+  Volume2,
 } from 'lucide-react';
 import { useI18n } from '../i18n/I18nContext';
+import { toggleAdVoicePlayback, useAdVoicePlayer } from '../utils/adVoicePlayer';
 import { playHapticFeedback } from '../utils/haptics';
 
 type DonationTier = '1' | '5' | '10' | '50' | 'custom';
@@ -22,6 +25,9 @@ export function GazaSupportBanner() {
   const [selectedTier, setSelectedTier] = useState<DonationTier>('1');
   const [customAmount, setCustomAmount] = useState('');
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  const voiceState = useAdVoicePlayer();
+  const isGazaAudioPlaying =
+    voiceState.activeAdId === 'gaza-support-banner' && voiceState.status === 'playing';
 
   const handleCopy = async (code: string) => {
     playHapticFeedback('tap');
@@ -95,6 +101,45 @@ export function GazaSupportBanner() {
                 ? 'يتيح لك هذا القسم الوصول السريع إلى قنوات التبرع الرسمية المعتمدة لإغاثة ودعم الأشقاء في غزة وفلسطين، مع توضيح أرقام الحسابات والأكواد المباشرة لسهولة إتمام التبرع عبر الجهات المعتمدة.'
                 : 'This section gives you quick access to verified official donation channels supporting Gaza and Palestine, detailing direct bank account numbers, SMS shortcodes, and hotlines for safe contributions.'}
             </p>
+            <div className="pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  playHapticFeedback('tap');
+                  void toggleAdVoicePlayback({
+                    adId: 'gaza-support-banner',
+                    audioSrc: '/assets/audio/gaza-support-ar.mp3',
+                    title: isAr ? 'دعم أهل غزة وفلسطين' : 'Support for Gaza & Palestine',
+                    description: isAr
+                      ? 'رسالة إنسانية عبر قنوات التبرع الرسمية المعتمدة من داخل مصر.'
+                      : 'Humanitarian message for verified official Gaza & Palestine relief channels.',
+                    script: isAr
+                      ? 'رسالة دعم أهل غزة وفلسطين عبر القنوات الرسمية.'
+                      : 'Gaza & Palestine support audio message.',
+                  });
+                }}
+                className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-extrabold transition-all min-h-[40px] ${
+                  isGazaAudioPlaying
+                    ? 'border-[#059669] bg-[#059669] text-white'
+                    : 'border-emerald-300 dark:border-emerald-700 bg-white dark:bg-[#0B2832] text-[#0F4C5C] dark:text-emerald-200 hover:border-[#059669]'
+                }`}
+              >
+                {isGazaAudioPlaying ? (
+                  <Square className="w-3.5 h-3.5 fill-current" />
+                ) : (
+                  <Volume2 className="w-4 h-4 text-[#059669]" />
+                )}
+                <span>
+                  {isGazaAudioPlaying
+                    ? isAr
+                      ? 'إيقاف الرسالة الصوتية'
+                      : 'Stop Audio Message'
+                    : isAr
+                      ? 'اسمع رسالة دعم غزة (MP3)'
+                      : 'Listen to Gaza Message (MP3)'}
+                </span>
+              </button>
+            </div>
           </div>
         </div>
       </div>

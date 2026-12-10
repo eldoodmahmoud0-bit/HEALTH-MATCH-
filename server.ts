@@ -102,17 +102,55 @@ const ORDERS_FILE = path.resolve(DATA_DIR, 'orders.json');
 const SCAN_HISTORY_FILE = path.resolve(DATA_DIR, 'scan-history.json');
 const ACTIVITY_LOGS_FILE = path.resolve(DATA_DIR, 'activity-logs.json');
 const APP_SETTINGS_FILE = path.resolve(DATA_DIR, 'app-settings.json');
-const AD_AUDIO_DIR = path.resolve(DATA_DIR, 'ad-audio');
+const SEASONAL_OFFERS_FILE = path.resolve(DATA_DIR, 'seasonal-offers.json');
+const VIDEO_ADS_FILE = path.resolve(DATA_DIR, 'video-ads.json');
+const BG_MUSIC_DIR = path.resolve(DATA_DIR, 'bg-music');
+const AD_VIDEOS_DIR = path.resolve(DATA_DIR, 'ad-videos');
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 
 const DEFAULT_MAINTENANCE_MESSAGE =
   'جاري تحديث التطبيق الآن، سوف يتم بعت اشعار بعد الانتهاء من التحديث';
+
+interface StoredMusicTrack {
+  id: string;
+  title: string;
+  url: string;
+}
+
+const DEFAULT_BG_MUSIC_TRACKS: StoredMusicTrack[] = [
+  {
+    id: 'ambient-calm',
+    title: '1. موسيقى هادئة للاسترخاء — HEALTH MATCH',
+    url: '/assets/audio/bg-ambient-calm.mp3',
+  },
+  {
+    id: 'wellness-lounge',
+    title: '2. إيقاع العافية والتغذية السليمة',
+    url: '/assets/audio/bg-wellness-lounge.mp3',
+  },
+  {
+    id: 'morning-breeze',
+    title: '3. نسيم الصباح النشط — إيقاع هادئ',
+    url: '/assets/audio/bg-morning-breeze.mp3',
+  },
+  {
+    id: 'sunset-harmony',
+    title: '4. انسجام المساء والهدوء',
+    url: '/assets/audio/bg-sunset-harmony.mp3',
+  },
+];
 
 interface StoredAppSettings {
   id: number;
   is_maintenance: boolean;
   maintenance_message: string;
   default_language: string;
+  bg_music_enabled: boolean;
+  bg_music_volume: number;
+  bg_music_active_id: string;
+  bg_music_tracks: StoredMusicTrack[];
+  ramadan_section_enabled: boolean;
+  new_year_section_enabled: boolean;
   updatedAt?: string;
 }
 
@@ -169,6 +207,45 @@ function normalizeDefaultLanguage(raw: unknown, fallback = 'ar'): string {
   return /^[a-zA-Z]{2,3}(-[a-zA-Z]{2,4})?$/.test(cleaned) ? cleaned : fallback;
 }
 
+function normalizeMusicVolume(raw: unknown, fallback = 55): number {
+  const num = Number(raw);
+  if (!Number.isFinite(num)) return fallback;
+  return Math.max(0, Math.min(100, Math.round(num)));
+}
+
+function isSafeMusicTrackUrl(rawUrl: string): boolean {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return false;
+  if (trimmed.startsWith('/assets/audio/') || trimmed.startsWith('/api/media/music/')) {
+    return !trimmed.includes('..');
+  }
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
+function normalizeMusicTracks(raw: unknown, fallback = DEFAULT_BG_MUSIC_TRACKS): StoredMusicTrack[] {
+  if (!Array.isArray(raw)) return fallback;
+  const normalized = raw
+    .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
+    .map((item, idx) => ({
+      id:
+        typeof item.id === 'string' && item.id.trim()
+          ? item.id.trim().replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 64)
+          : `music_${idx + 1}`,
+      title:
+        typeof item.title === 'string' && item.title.trim()
+          ? item.title.trim().slice(0, 120)
+          : `مقطع موسيقي ${idx + 1}`,
+      url: typeof item.url === 'string' ? item.url.trim().slice(0, 500) : '',
+    }))
+    .filter((item) => isSafeMusicTrackUrl(item.url));
+  return normalized.length > 0 ? normalized.slice(0, 30) : fallback;
+}
+
 function readLocalAppSettings(): StoredAppSettings {
   ensureDataDir();
   assertInsideDataDir(APP_SETTINGS_FILE);
@@ -178,11 +255,23 @@ function readLocalAppSettings(): StoredAppSettings {
       is_maintenance: false,
       maintenance_message: DEFAULT_MAINTENANCE_MESSAGE,
       default_language: 'ar',
+      bg_music_enabled: true,
+      bg_music_volume: 55,
+      bg_music_active_id: DEFAULT_BG_MUSIC_TRACKS[0].id,
+      bg_music_tracks: DEFAULT_BG_MUSIC_TRACKS,
+      ramadan_section_enabled: true,
+      new_year_section_enabled: true,
       updatedAt: new Date().toISOString(),
     };
   }
   try {
     const parsed = JSON.parse(fs.readFileSync(APP_SETTINGS_FILE, 'utf-8')) as Partial<StoredAppSettings>;
+    const tracks = normalizeMusicTracks(parsed.bg_music_tracks, DEFAULT_BG_MUSIC_TRACKS);
+    const activeId =
+      typeof parsed.bg_music_active_id === 'string' &&
+      tracks.some((t) => t.id === parsed.bg_music_active_id)
+        ? parsed.bg_music_active_id
+        : tracks[0].id;
     return {
       id: 1,
       is_maintenance: Boolean(parsed.is_maintenance),
@@ -191,6 +280,15 @@ function readLocalAppSettings(): StoredAppSettings {
           ? parsed.maintenance_message.trim()
           : DEFAULT_MAINTENANCE_MESSAGE,
       default_language: normalizeDefaultLanguage(parsed.default_language, 'ar'),
+      bg_music_enabled:
+        typeof parsed.bg_music_enabled === 'boolean' ? parsed.bg_music_enabled : true,
+      bg_music_volume: normalizeMusicVolume(parsed.bg_music_volume, 55),
+      bg_music_active_id: activeId,
+      bg_music_tracks: tracks,
+      ramadan_section_enabled:
+        typeof parsed.ramadan_section_enabled === 'boolean' ? parsed.ramadan_section_enabled : true,
+      new_year_section_enabled:
+        typeof parsed.new_year_section_enabled === 'boolean' ? parsed.new_year_section_enabled : true,
       updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : undefined,
     };
   } catch {
@@ -199,6 +297,12 @@ function readLocalAppSettings(): StoredAppSettings {
       is_maintenance: false,
       maintenance_message: DEFAULT_MAINTENANCE_MESSAGE,
       default_language: 'ar',
+      bg_music_enabled: true,
+      bg_music_volume: 55,
+      bg_music_active_id: DEFAULT_BG_MUSIC_TRACKS[0].id,
+      bg_music_tracks: DEFAULT_BG_MUSIC_TRACKS,
+      ramadan_section_enabled: true,
+      new_year_section_enabled: true,
     };
   }
 }
@@ -1095,94 +1199,6 @@ app.delete('/api/promotions/:id', requireAdmin, (req, res) => {
   }
   writePromotionsStore(next);
   res.json({ ok: true });
-});
-
-app.post('/api/ads/voice', async (req, res) => {
-  const body = (req.body || {}) as { adId?: unknown; script?: unknown; voiceName?: unknown };
-  const rawId = typeof body.adId === 'string' ? body.adId.trim() : '';
-  const script = typeof body.script === 'string' ? body.script.trim().slice(0, 500) : '';
-  const voiceNameRaw = typeof body.voiceName === 'string' ? body.voiceName.trim() : 'Kore';
-  const ALLOWED_VOICES = new Set(['Kore', 'Zephyr', 'Puck', 'Charon', 'Fenrir']);
-  const voiceName = ALLOWED_VOICES.has(voiceNameRaw) ? voiceNameRaw : 'Kore';
-
-  if (!rawId || !/^[a-zA-Z0-9_-]{1,64}$/.test(rawId) || !script) {
-    res.status(400).json({ error: 'معرف الإعلان ونص الإعلان الصوتي مطلوبان.' });
-    return;
-  }
-
-  const scriptHash = crypto.createHash('sha1').update(`${voiceName}:${script}`).digest('hex').slice(0, 12);
-  ensureDataDir();
-  if (!fs.existsSync(AD_AUDIO_DIR)) {
-    fs.mkdirSync(AD_AUDIO_DIR, { recursive: true });
-  }
-  const cacheFile = path.resolve(AD_AUDIO_DIR, `${rawId}-${scriptHash}.wav`);
-  if (!cacheFile.startsWith(AD_AUDIO_DIR + path.sep)) {
-    res.status(400).json({ error: 'مسار الصوت غير صالح.' });
-    return;
-  }
-
-  if (fs.existsSync(cacheFile)) {
-    try {
-      const cachedBase64 = fs.readFileSync(cacheFile).toString('base64');
-      res.json({ audioBase64: cachedBase64, mimeType: 'audio/wav', cached: true });
-      return;
-    } catch {
-      // Regenerate below if cache read fails
-    }
-  }
-
-  const ai = createGeminiClient();
-  if (!ai) {
-    res.status(503).json({
-      error: 'GEMINI_API_KEY is not configured. Please add it in Settings > Secrets.',
-    });
-    return;
-  }
-
-  try {
-    const response = await ai.models.generateContent({
-      model: 'gemini-3.8-flash-lite-tts',
-      contents: [
-        {
-          role: 'user',
-          parts: [
-            {
-              text: script,
-              speechMetadata: {
-                style: 'Clear, warm, professional Egyptian Arabic corporate brand commercial presenter',
-              },
-            },
-          ],
-        },
-      ],
-      config: {
-        responseModalities: ['AUDIO'],
-        speechConfig: {
-          voiceConfig: {
-            prebuiltVoiceConfig: { voiceName },
-          },
-        },
-      },
-    });
-
-    const base64Audio = response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
-    if (!base64Audio) {
-      res.status(502).json({ error: 'تعذر توليد الصوت الإعلاني في الوقت الحالي.' });
-      return;
-    }
-
-    const wavBuffer = Buffer.from(base64Audio, 'base64');
-    fs.writeFileSync(cacheFile, wavBuffer);
-
-    res.json({
-      audioBase64: base64Audio,
-      mimeType: 'audio/wav',
-      cached: false,
-    });
-  } catch (err) {
-    const mapped = mapGeminiError(err);
-    res.status(mapped.status).json({ error: mapped.error });
-  }
 });
 
 interface ScanRequestBody {
@@ -2308,19 +2324,49 @@ app.get('/api/app-settings', async (_req, res) => {
     try {
       const { data, error } = await supabase
         .from('app_settings')
-        .select('id, is_maintenance, maintenance_message')
+        .select('*')
         .eq('id', 1)
         .maybeSingle();
 
       if (!error && data) {
+        const row = data as Record<string, unknown>;
+        const tracks = Array.isArray(row.bg_music_tracks)
+          ? normalizeMusicTracks(row.bg_music_tracks, localFallback.bg_music_tracks)
+          : localFallback.bg_music_tracks;
+        const activeTrackId =
+          typeof row.bg_music_active_id === 'string' &&
+          tracks.some((t) => t.id === row.bg_music_active_id)
+            ? row.bg_music_active_id
+            : localFallback.bg_music_active_id;
         const resolved: StoredAppSettings = {
           id: 1,
-          is_maintenance: Boolean(data.is_maintenance),
+          is_maintenance: Boolean(row.is_maintenance),
           maintenance_message:
-            typeof data.maintenance_message === 'string' && data.maintenance_message.trim()
-              ? data.maintenance_message.trim()
+            typeof row.maintenance_message === 'string' && row.maintenance_message.trim()
+              ? row.maintenance_message.trim()
               : DEFAULT_MAINTENANCE_MESSAGE,
-          default_language: localFallback.default_language || 'ar',
+          default_language:
+            typeof row.default_language === 'string'
+              ? normalizeDefaultLanguage(row.default_language, localFallback.default_language)
+              : localFallback.default_language || 'ar',
+          bg_music_enabled:
+            typeof row.bg_music_enabled === 'boolean'
+              ? row.bg_music_enabled
+              : localFallback.bg_music_enabled,
+          bg_music_volume:
+            typeof row.bg_music_volume === 'number'
+              ? normalizeMusicVolume(row.bg_music_volume, localFallback.bg_music_volume)
+              : localFallback.bg_music_volume,
+          bg_music_active_id: activeTrackId,
+          bg_music_tracks: tracks,
+          ramadan_section_enabled:
+            typeof row.ramadan_section_enabled === 'boolean'
+              ? row.ramadan_section_enabled
+              : localFallback.ramadan_section_enabled,
+          new_year_section_enabled:
+            typeof row.new_year_section_enabled === 'boolean'
+              ? row.new_year_section_enabled
+              : localFallback.new_year_section_enabled,
           updatedAt: new Date().toISOString(),
         };
         writeLocalAppSettings(resolved);
@@ -2350,48 +2396,229 @@ app.get('/api/app-settings', async (_req, res) => {
   });
 });
 
+let appMusicBucketEnsured = false;
+
+app.post(
+  '/api/admin/music/upload',
+  requireAdmin,
+  express.raw({ type: ['audio/*', 'application/octet-stream'], limit: '16mb' }),
+  async (req, res) => {
+    let rawFilename = 'track.mp3';
+    let buffer: Buffer;
+
+    if (Buffer.isBuffer(req.body)) {
+      const headerName = req.headers['x-music-filename'];
+      const rawHeader = Array.isArray(headerName) ? headerName[0] : headerName;
+      if (typeof rawHeader === 'string' && rawHeader.trim()) {
+        try {
+          rawFilename = decodeURIComponent(rawHeader).trim() || 'track.mp3';
+        } catch {
+          rawFilename = rawHeader.trim() || 'track.mp3';
+        }
+      }
+      buffer = req.body;
+    } else {
+      const body = (req.body || {}) as { filename?: unknown; base64?: unknown };
+      rawFilename = typeof body.filename === 'string' ? body.filename.trim() : 'track.mp3';
+      const rawBase64 = typeof body.base64 === 'string' ? body.base64.trim() : '';
+
+      if (!rawBase64) {
+        res.status(400).json({ error: 'بيانات الملف الصوتي مطلوبة.' });
+        return;
+      }
+
+      const base64Clean = rawBase64.replace(/^data:audio\/[a-zA-Z0-9.+-]+;base64,/, '');
+      buffer = Buffer.from(base64Clean, 'base64');
+    }
+
+    if (!buffer.length || buffer.length > 15 * 1024 * 1024) {
+      res.status(400).json({ error: 'حجم الملف غير صالح أو يتجاوز الحد المسموح (15 ميجابايت).' });
+      return;
+    }
+
+    const rawExt = path.extname(rawFilename).toLowerCase();
+    const allowedExt = new Set(['.mp3', '.wav', '.ogg', '.m4a']);
+    const finalExt = allowedExt.has(rawExt) ? rawExt : '.mp3';
+    const safeBase =
+      path
+        .basename(rawFilename, path.extname(rawFilename))
+        .replace(/[^a-zA-Z0-9_-]/g, '_')
+        .slice(0, 48) || 'music_track';
+    const finalFilename = `${safeBase}_${Date.now()}${finalExt}`;
+    const mimeByExt: Record<string, string> = {
+      '.mp3': 'audio/mpeg',
+      '.wav': 'audio/wav',
+      '.ogg': 'audio/ogg',
+      '.m4a': 'audio/mp4',
+    };
+    const uploadMime = mimeByExt[finalExt] || 'audio/mpeg';
+
+    ensureDataDir();
+    if (!fs.existsSync(BG_MUSIC_DIR)) {
+      fs.mkdirSync(BG_MUSIC_DIR, { recursive: true });
+    }
+    const destPath = path.resolve(BG_MUSIC_DIR, finalFilename);
+    if (!destPath.startsWith(BG_MUSIC_DIR + path.sep)) {
+      res.status(400).json({ error: 'اسم الملف غير صالح.' });
+      return;
+    }
+
+    await fs.promises.writeFile(destPath, buffer);
+    const localUrl = `/api/media/music/${finalFilename}`;
+    res.json({ ok: true, url: localUrl, storage: 'local' });
+
+    const supabase = getServerSupabaseClient();
+    if (supabase?.storage) {
+      const storage = supabase.storage;
+      void (async () => {
+        try {
+          if (!appMusicBucketEnsured) {
+            await storage.createBucket('app-music', { public: true }).catch(() => {});
+            appMusicBucketEnsured = true;
+          }
+          await storage.from('app-music').upload(finalFilename, buffer, {
+            contentType: uploadMime,
+            upsert: true,
+          });
+        } catch {
+          // Local media endpoint already serves the track immediately
+        }
+      })();
+    }
+  }
+);
+
+app.get('/api/media/music/:filename', (req, res) => {
+  const filename = path.basename(req.params.filename || '').replace(/[^a-zA-Z0-9._-]/g, '');
+  const ext = path.extname(filename).toLowerCase();
+  const mimeByExt: Record<string, string> = {
+    '.mp3': 'audio/mpeg',
+    '.wav': 'audio/wav',
+    '.ogg': 'audio/ogg',
+    '.m4a': 'audio/mp4',
+  };
+  const contentType = mimeByExt[ext];
+  if (!filename || !contentType) {
+    res.status(400).json({ error: 'ملف صوتي غير صالح.' });
+    return;
+  }
+  const filePath = path.resolve(BG_MUSIC_DIR, filename);
+  if (!filePath.startsWith(BG_MUSIC_DIR + path.sep) || !fs.existsSync(filePath)) {
+    res.status(404).json({ error: 'الملف الصوتي غير موجود.' });
+    return;
+  }
+  res.setHeader('Content-Type', contentType);
+  res.setHeader('Accept-Ranges', 'bytes');
+  res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+  res.sendFile(filePath);
+});
+
 async function handleAdminUpdateAppSettings(req: express.Request, res: express.Response) {
   const existingLocal = readLocalAppSettings();
   const body = (req.body || {}) as {
     is_maintenance?: unknown;
     maintenance_message?: unknown;
     default_language?: unknown;
+    bg_music_enabled?: unknown;
+    bg_music_volume?: unknown;
+    bg_music_active_id?: unknown;
+    bg_music_tracks?: unknown;
+    ramadan_section_enabled?: unknown;
+    new_year_section_enabled?: unknown;
   };
 
-  if (typeof body.is_maintenance !== 'boolean') {
-    res.status(400).json({ error: 'قيمة حالة الصيانة (is_maintenance) غير صالحة.' });
-    return;
-  }
+  const nextMaintenance =
+    typeof body.is_maintenance === 'boolean'
+      ? body.is_maintenance
+      : existingLocal.is_maintenance;
 
   const rawMessage =
     typeof body.maintenance_message === 'string'
       ? body.maintenance_message.trim().slice(0, 600)
       : '';
-  const maintenanceMessage = rawMessage || DEFAULT_MAINTENANCE_MESSAGE;
+  const maintenanceMessage = rawMessage || existingLocal.maintenance_message || DEFAULT_MAINTENANCE_MESSAGE;
   const defaultLanguage = normalizeDefaultLanguage(
     body.default_language,
     existingLocal.default_language || 'ar'
   );
+  const bgMusicEnabled =
+    typeof body.bg_music_enabled === 'boolean'
+      ? body.bg_music_enabled
+      : existingLocal.bg_music_enabled;
+  const bgMusicVolume =
+    body.bg_music_volume !== undefined
+      ? normalizeMusicVolume(body.bg_music_volume, existingLocal.bg_music_volume)
+      : existingLocal.bg_music_volume;
+  const bgMusicTracks =
+    body.bg_music_tracks !== undefined
+      ? normalizeMusicTracks(body.bg_music_tracks, existingLocal.bg_music_tracks)
+      : existingLocal.bg_music_tracks;
+  const requestedActiveId =
+    typeof body.bg_music_active_id === 'string' ? body.bg_music_active_id.trim() : '';
+  const bgMusicActiveId =
+    requestedActiveId && bgMusicTracks.some((t) => t.id === requestedActiveId)
+      ? requestedActiveId
+      : bgMusicTracks.some((t) => t.id === existingLocal.bg_music_active_id)
+        ? existingLocal.bg_music_active_id
+        : bgMusicTracks[0].id;
+  const ramadanSectionEnabled =
+    typeof body.ramadan_section_enabled === 'boolean'
+      ? body.ramadan_section_enabled
+      : existingLocal.ramadan_section_enabled;
+  const newYearSectionEnabled =
+    typeof body.new_year_section_enabled === 'boolean'
+      ? body.new_year_section_enabled
+      : existingLocal.new_year_section_enabled;
+
   const nextSettings: StoredAppSettings = {
     id: 1,
-    is_maintenance: body.is_maintenance,
+    is_maintenance: nextMaintenance,
     maintenance_message: maintenanceMessage,
     default_language: defaultLanguage,
+    bg_music_enabled: bgMusicEnabled,
+    bg_music_volume: bgMusicVolume,
+    bg_music_active_id: bgMusicActiveId,
+    bg_music_tracks: bgMusicTracks,
+    ramadan_section_enabled: ramadanSectionEnabled,
+    new_year_section_enabled: newYearSectionEnabled,
     updatedAt: new Date().toISOString(),
   };
 
   const supabase = getServerSupabaseClient();
   if (supabase) {
     try {
-      const { data: updatedRow, error: updateError } = await supabase
+      const fullPayload = {
+        is_maintenance: nextSettings.is_maintenance,
+        maintenance_message: nextSettings.maintenance_message,
+        default_language: nextSettings.default_language,
+        bg_music_enabled: nextSettings.bg_music_enabled,
+        bg_music_volume: nextSettings.bg_music_volume,
+        bg_music_active_id: nextSettings.bg_music_active_id,
+        bg_music_tracks: nextSettings.bg_music_tracks,
+        ramadan_section_enabled: nextSettings.ramadan_section_enabled,
+        new_year_section_enabled: nextSettings.new_year_section_enabled,
+      };
+      let { data: updatedRow, error: updateError } = await supabase
         .from('app_settings')
-        .update({
-          is_maintenance: nextSettings.is_maintenance,
-          maintenance_message: nextSettings.maintenance_message,
-        })
+        .update(fullPayload)
         .eq('id', 1)
-        .select('id, is_maintenance, maintenance_message')
+        .select('*')
         .maybeSingle();
+
+      // في حال عدم إضافة الأعمدة الاختيارية بعد في جدول Supabase، نحفظ الأعمدة الأساسية بأمان
+      if (updateError && (updateError.code === '42703' || updateError.message.includes('column'))) {
+        const retry = await supabase
+          .from('app_settings')
+          .update({
+            is_maintenance: nextSettings.is_maintenance,
+            maintenance_message: nextSettings.maintenance_message,
+          })
+          .eq('id', 1)
+          .select('id, is_maintenance, maintenance_message')
+          .maybeSingle();
+        updatedRow = retry.data;
+        updateError = retry.error;
+      }
 
       if (updateError) {
         res.status(502).json({
@@ -2401,18 +2628,28 @@ async function handleAdminUpdateAppSettings(req: express.Request, res: express.R
       }
 
       if (!updatedRow) {
-        const { data: insertedRow, error: upsertError } = await supabase
+        let { data: insertedRow, error: upsertError } = await supabase
           .from('app_settings')
-          .upsert(
-            {
-              id: 1,
-              is_maintenance: nextSettings.is_maintenance,
-              maintenance_message: nextSettings.maintenance_message,
-            },
-            { onConflict: 'id' }
-          )
-          .select('id, is_maintenance, maintenance_message')
+          .upsert({ id: 1, ...fullPayload }, { onConflict: 'id' })
+          .select('*')
           .single();
+
+        if (upsertError && (upsertError.code === '42703' || upsertError.message.includes('column'))) {
+          const retryUpsert = await supabase
+            .from('app_settings')
+            .upsert(
+              {
+                id: 1,
+                is_maintenance: nextSettings.is_maintenance,
+                maintenance_message: nextSettings.maintenance_message,
+              },
+              { onConflict: 'id' }
+            )
+            .select('id, is_maintenance, maintenance_message')
+            .single();
+          insertedRow = retryUpsert.data;
+          upsertError = retryUpsert.error;
+        }
 
         if (upsertError || !insertedRow) {
           res.status(502).json({
@@ -2450,6 +2687,1053 @@ async function handleAdminUpdateAppSettings(req: express.Request, res: express.R
 
 app.patch('/api/admin/app-settings', requireAdmin, handleAdminUpdateAppSettings);
 app.put('/api/admin/app-settings', requireAdmin, handleAdminUpdateAppSettings);
+
+// ---- Seasonal Offers Store & Endpoints (رمضان + رأس السنة والكريسماس — جدول seasonal_offers) ----
+interface StoredSeasonalOffer {
+  id: string;
+  season_type: 'ramadan' | 'new_year';
+  title: string;
+  description: string;
+  category: string;
+  category_label: string;
+  original_price: number;
+  discounted_price: number;
+  discount_percent: number;
+  allergens: string[];
+  sugar_free: boolean;
+  diabetic_friendly: boolean;
+  available_branches: string[];
+  image_url: string;
+  is_bundle: boolean;
+  bundle_items?: string[];
+  unit?: string;
+  active: boolean;
+  created_at: string;
+  updated_at?: string;
+}
+
+const SEASONAL_CAT_LABEL_MAP: Record<string, string> = {
+  dates: 'التمور',
+  yamish: 'ياميش رمضان',
+  juices: 'العصائر الطبيعية',
+  suhoor_dairy: 'منتجات الألبان والسحور',
+  gluten_sugar_free: 'بدائل بدون جلوتين ولاكتوز وسكر',
+  healthy_basket: 'كرتونة رمضان الصحية',
+  chocolates_sweets: 'الحلويات والشوكولاتة',
+  bakery_cakes: 'الكيك والمخبوزات',
+  nuts_snacks: 'المكسرات والتسالي',
+  hot_drinks: 'المشروبات الساخنة',
+  healthy_box: 'بوكس احتفالات رأس السنة الصحي',
+};
+
+const DEFAULT_SEASONAL_OFFERS_SEED: StoredSeasonalOffer[] = [
+  {
+    id: 'ram-dates-medjool',
+    season_type: 'ramadan',
+    title: 'تمر مجدول سيوة فاخر خالٍ من الإضافات (1 كجم)',
+    description:
+      'تمور سيوة الطبيعية المنتقاة بعناية بدون سكر مضاف أو مواد حافظة، خالية تماماً من مسببات الحساسية الشائعة.',
+    category: 'dates',
+    category_label: 'التمور',
+    original_price: 195,
+    discounted_price: 145,
+    discount_percent: 26,
+    allergens: [],
+    sugar_free: true,
+    diabetic_friendly: true,
+    available_branches: ['فرع سموحة', 'فرع سيدي جابر (مِني)', 'فرع الرحاب'],
+    image_url: '/src/assets/images/ramadan_dates_yamish_1796939317785.jpg',
+    is_bundle: false,
+    unit: 'عبوة 1 كجم',
+    active: true,
+    created_at: '2026-12-01T10:00:00.000Z',
+  },
+  {
+    id: 'ram-yamish-nuts',
+    season_type: 'ramadan',
+    title: 'تشكيلة ياميش رمضان ومكسرات محمصة بدون ملح (500 جم)',
+    description:
+      'لوز وبندق وعين جمل وتين مجفف ومشمشية طبيعية لتحضير الخشاف والحلويات الرمضانية.',
+    category: 'yamish',
+    category_label: 'ياميش رمضان',
+    original_price: 280,
+    discounted_price: 210,
+    discount_percent: 25,
+    allergens: ['nuts'],
+    sugar_free: true,
+    diabetic_friendly: false,
+    available_branches: ['فرع فلمنج', 'فرع ستانلي', 'فرع طنطا'],
+    image_url: '/src/assets/images/ramadan_dates_yamish_1796939317785.jpg',
+    is_bundle: false,
+    unit: 'عبوة 500 جم',
+    active: true,
+    created_at: '2026-12-01T09:50:00.000Z',
+  },
+  {
+    id: 'ram-hibiscus-carob',
+    season_type: 'ramadan',
+    title: 'باقة عصائر رمضان الطبيعية (كركديه + خروب بدون سكر مضاف)',
+    description:
+      'مشروبات رمضانية منعشة محضرة من خلاصة الكركديه الأسواني والخروب الطبيعي بدون سكر أبيض أو ألوان صناعية.',
+    category: 'juices',
+    category_label: 'العصائر الطبيعية',
+    original_price: 140,
+    discounted_price: 99,
+    discount_percent: 29,
+    allergens: [],
+    sugar_free: true,
+    diabetic_friendly: true,
+    available_branches: ['جميع الفروع الـ 24'],
+    image_url: '/src/assets/images/ramadan_juices_natural_1796939318296.jpg',
+    is_bundle: false,
+    unit: '2 زجاجة × 1 لتر',
+    active: true,
+    created_at: '2026-12-01T09:40:00.000Z',
+  },
+  {
+    id: 'ram-suhoor-lactose-free',
+    season_type: 'ramadan',
+    title: 'باقة السحور الخفيف (حليب شوفان + زبادي خالي من اللاكتوز)',
+    description:
+      'سحور متكامل لطيف على المعدة وخالٍ تماماً من سكر اللاكتوز والجلوتين والمكسرات لضمان راحة الصيام.',
+    category: 'suhoor_dairy',
+    category_label: 'منتجات الألبان والسحور',
+    original_price: 165,
+    discounted_price: 125,
+    discount_percent: 24,
+    allergens: [],
+    sugar_free: true,
+    diabetic_friendly: true,
+    available_branches: ['فرع سموحة', 'فرع الإبراهيمية', 'فرع سيتي سكوير'],
+    image_url: '/src/assets/images/ramadan_suhoor_dairy_1796939318995.jpg',
+    is_bundle: false,
+    unit: 'باقة سحور عائلية',
+    active: true,
+    created_at: '2026-12-01T09:30:00.000Z',
+  },
+  {
+    id: 'ram-suhoor-white-cheese',
+    season_type: 'ramadan',
+    title: 'طبق سحور جبنة فيتا طبيعية بالزيتون وزيت الزيتون',
+    description:
+      'جبنة بيضاء قليلة الملح غنية بالكالسيوم (تحتوي على ألبان طبيعية وبروتين الحليب).',
+    category: 'suhoor_dairy',
+    category_label: 'منتجات الألبان والسحور',
+    original_price: 130,
+    discounted_price: 95,
+    discount_percent: 27,
+    allergens: ['lactose'],
+    sugar_free: true,
+    diabetic_friendly: true,
+    available_branches: ['فرع العجمي ستار', 'فرع الهانوفيل', 'فرع دمنهور (الأندلس)'],
+    image_url: '/src/assets/images/ramadan_suhoor_dairy_1796939318995.jpg',
+    is_bundle: false,
+    unit: 'عبوة 500 جم',
+    active: true,
+    created_at: '2026-12-01T09:20:00.000Z',
+  },
+  {
+    id: 'ram-gf-sweets',
+    season_type: 'ramadan',
+    title: 'حلوى كرات التمر واللوز الخالية من الجلوتين والسكر',
+    description:
+      'بديل صحي لحلويات رمضان محضر بدون دقيق قمح أو سكر مكرر — يحتوي على اللوز والفستق.',
+    category: 'gluten_sugar_free',
+    category_label: 'البدائل الخالية من الجلوتين والسكر',
+    original_price: 220,
+    discounted_price: 165,
+    discount_percent: 25,
+    allergens: ['nuts'],
+    sugar_free: true,
+    diabetic_friendly: true,
+    available_branches: ['فرع سموحة', 'فرع ستانلي', 'فرع الرحاب'],
+    image_url: '/src/assets/images/ramadan_glutenfree_sweets_1796939319381.jpg',
+    is_bundle: false,
+    unit: 'علبة 400 جم',
+    active: true,
+    created_at: '2026-12-01T09:10:00.000Z',
+  },
+  {
+    id: 'ram-healthy-basket',
+    season_type: 'ramadan',
+    title: 'كرتونة رمضان الصحية المعتمدة (آمنة للحساسية والسكري)',
+    description:
+      'كرتونة متكاملة منتقاة بعناية لتكون خالية من الجلوتين واللاكتوز والمكسرات والصويا والبيض والسكر المضاف.',
+    category: 'healthy_basket',
+    category_label: 'كرتونة رمضان الصحية',
+    original_price: 690,
+    discounted_price: 499,
+    discount_percent: 28,
+    allergens: [],
+    sugar_free: true,
+    diabetic_friendly: true,
+    available_branches: ['جميع الفروع الـ 24'],
+    image_url: '/src/assets/images/ramadan_healthy_basket_1796939320334.jpg',
+    is_bundle: true,
+    bundle_items: [
+      'تمر سيوة طبيعي فاخر خالٍ من المواد الحافظة (750 جم)',
+      'شوفان عضوي معتمد خالٍ من الجلوتين (500 جم)',
+      'زيت زيتون بكر ممتاز معصور على البارد (250 مل)',
+      'أعشاب رمضانية وكركديه طبيعي بدون سكر مضاف',
+      'مربى فواكه دايت مناسبة لمرضى السكري والحساسية',
+    ],
+    unit: 'كرتونة 5 أصناف صحية',
+    active: true,
+    created_at: '2026-12-01T09:00:00.000Z',
+  },
+  {
+    id: 'ny-dark-chocolate-sf',
+    season_type: 'new_year',
+    title: 'ترافل شوكولاتة داكنة 75% كاكاو خالية من السكر واللاكتوز',
+    description:
+      'شوكولاتة داكنة فاخرة للاحتفال برأس السنة بدون حليب أو جلوتين أو سكر مضاف.',
+    category: 'chocolates_sweets',
+    category_label: 'الحلويات والشوكولاتة',
+    original_price: 240,
+    discounted_price: 175,
+    discount_percent: 27,
+    allergens: [],
+    sugar_free: true,
+    diabetic_friendly: true,
+    available_branches: ['فرع سموحة', 'فرع سيتي سكوير', 'فرع الرحاب'],
+    image_url: '/src/assets/images/newyear_chocolate_sweets_1796939339216.jpg',
+    is_bundle: false,
+    unit: 'علبة 300 جم',
+    active: true,
+    created_at: '2026-12-01T08:50:00.000Z',
+  },
+  {
+    id: 'ny-praline-milk-nuts',
+    season_type: 'new_year',
+    title: 'علبة برالين الكريسماس بالشوكولاتة والحليب والبندق',
+    description:
+      'تشكيلة شوكولاتة احتفالية تقليدية غنية بحشوة البندق المحمص وكريمة الحليب.',
+    category: 'chocolates_sweets',
+    category_label: 'الحلويات والشوكولاتة',
+    original_price: 290,
+    discounted_price: 215,
+    discount_percent: 26,
+    allergens: ['lactose', 'nuts'],
+    sugar_free: false,
+    diabetic_friendly: false,
+    available_branches: ['فرع فلمنج', 'فرع ستانلي', 'فرع بدر'],
+    image_url: '/src/assets/images/newyear_chocolate_sweets_1796939339216.jpg',
+    is_bundle: false,
+    unit: 'علبة 350 جم',
+    active: true,
+    created_at: '2026-12-01T08:40:00.000Z',
+  },
+  {
+    id: 'ny-gf-gingerbread',
+    season_type: 'new_year',
+    title: 'كوكيز الزنجبيل الشتوي الخالي من الجلوتين والبيض والسكر',
+    description:
+      'بسكويت احتفالي متبل بالقرفة والزنجبيل بدقيق الأرز والشوفان المعتمد خالياً من الجلوتين واللاكتوز.',
+    category: 'bakery_cakes',
+    category_label: 'الكيك والمخبوزات',
+    original_price: 185,
+    discounted_price: 135,
+    discount_percent: 27,
+    allergens: [],
+    sugar_free: true,
+    diabetic_friendly: true,
+    available_branches: ['فرع سموحة', 'فرع النصر', 'فرع طوسون'],
+    image_url: '/src/assets/images/newyear_chocolate_sweets_1796939339216.jpg',
+    is_bundle: false,
+    unit: 'علبة 250 جم',
+    active: true,
+    created_at: '2026-12-01T08:30:00.000Z',
+  },
+  {
+    id: 'ny-classic-winter-cake',
+    season_type: 'new_year',
+    title: 'كيك الفواكه الشتوي الكلاسيكي بالزبدة والقمح والبيض',
+    description:
+      'كيك احتفالي تقليدي بالزبيب والتوابل الشتوية محضر بدقيق القمح الفاخر والبيض والزبدة.',
+    category: 'bakery_cakes',
+    category_label: 'الكيك والمخبوزات',
+    original_price: 260,
+    discounted_price: 195,
+    discount_percent: 25,
+    allergens: ['gluten', 'lactose', 'eggs'],
+    sugar_free: false,
+    diabetic_friendly: false,
+    available_branches: ['فرع الإبراهيمية', 'فرع طنطا', 'فرع دمياط'],
+    image_url: '/src/assets/images/newyear_chocolate_sweets_1796939339216.jpg',
+    is_bundle: false,
+    unit: 'قالب 600 جم',
+    active: true,
+    created_at: '2026-12-01T08:20:00.000Z',
+  },
+  {
+    id: 'ny-hot-cocoa-oat',
+    season_type: 'new_year',
+    title: 'هوت شوكليت دافئ بالشوفان والقرفة بدون سكر + بذور قرع',
+    description:
+      'مشروب شتوي دافئ خالٍ من اللاكتوز والمكسرات والجلوتين، مثالي لليالي رأس السنة.',
+    category: 'hot_drinks',
+    category_label: 'المشروبات الساخنة',
+    original_price: 160,
+    discounted_price: 115,
+    discount_percent: 28,
+    allergens: [],
+    sugar_free: true,
+    diabetic_friendly: true,
+    available_branches: ['جميع الفروع الـ 24'],
+    image_url: '/src/assets/images/newyear_hot_drinks_nuts_1796939339430.jpg',
+    is_bundle: false,
+    unit: 'عبوة 350 جم + بذور',
+    active: true,
+    created_at: '2026-12-01T08:10:00.000Z',
+  },
+  {
+    id: 'ny-roasted-nuts-mix',
+    season_type: 'new_year',
+    title: 'ميكس مكسرات رأس السنة المحمصة (لوز وعين جمل وبندق)',
+    description:
+      'مكسرات طبيعية غير مملحة مناسبة للضيافة والتسالي الشتوية (تحتوي على مكسرات شجرية).',
+    category: 'nuts_snacks',
+    category_label: 'المكسرات والتسالي',
+    original_price: 310,
+    discounted_price: 235,
+    discount_percent: 24,
+    allergens: ['nuts'],
+    sugar_free: true,
+    diabetic_friendly: true,
+    available_branches: ['فرع سموحة', 'فرع أمواج', 'فرع مرسى مطروح'],
+    image_url: '/src/assets/images/newyear_hot_drinks_nuts_1796939339430.jpg',
+    is_bundle: false,
+    unit: 'عبوة 450 جم',
+    active: true,
+    created_at: '2026-12-01T08:00:00.000Z',
+  },
+  {
+    id: 'ny-healthy-box',
+    season_type: 'new_year',
+    title: 'بوكس احتفالات رأس السنة الصحي (خالي من المكسرات والجلوتين واللاكتوز)',
+    description:
+      'صندوق هدايا شتوي فاخر آمن لمرضى الحساسية والسكري ببدائل احتفالية مختارة بعناية.',
+    category: 'healthy_box',
+    category_label: 'بوكس احتفالات رأس السنة الصحي',
+    original_price: 640,
+    discounted_price: 465,
+    discount_percent: 27,
+    allergens: [],
+    sugar_free: true,
+    diabetic_friendly: true,
+    available_branches: ['جميع الفروع الـ 24'],
+    image_url: '/src/assets/images/newyear_healthy_box_1796939339298.jpg',
+    is_bundle: true,
+    bundle_items: [
+      'بسكويت احتفالي خالٍ من الجلوتين والبيض والمكسرات',
+      'ألواح شوكولاتة داكنة 70% كاكاو خالية من اللاكتوز والسكر',
+      'علبة شاي أعشاب شتوي دافئ بالقرفة والنعناع',
+      'برطمانات بذور قرع ودوّار شمس وشيا بديل آمن للمكسرات',
+    ],
+    unit: 'بوكس 4 أصناف احتفالية',
+    active: true,
+    created_at: '2026-12-01T07:50:00.000Z',
+  },
+];
+
+function sanitizeSeasonalImage(raw: unknown, seasonType: 'ramadan' | 'new_year'): string {
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (trimmed.startsWith('/src/assets/images/') || trimmed.startsWith('/assets/')) {
+      return !trimmed.includes('..') ? trimmed : DEFAULT_SEASONAL_OFFERS_SEED[0].image_url;
+    }
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+        return trimmed;
+      }
+    } catch {
+      // Fall back below
+    }
+  }
+  return seasonType === 'ramadan'
+    ? '/src/assets/images/ramadan_dates_yamish_1796939317785.jpg'
+    : '/src/assets/images/newyear_chocolate_sweets_1796939339216.jpg';
+}
+
+function readLocalSeasonalOffers(): StoredSeasonalOffer[] {
+  ensureDataDir();
+  assertInsideDataDir(SEASONAL_OFFERS_FILE);
+  if (!fs.existsSync(SEASONAL_OFFERS_FILE)) {
+    fs.writeFileSync(
+      SEASONAL_OFFERS_FILE,
+      JSON.stringify(DEFAULT_SEASONAL_OFFERS_SEED, null, 2),
+      'utf-8'
+    );
+    return DEFAULT_SEASONAL_OFFERS_SEED;
+  }
+  try {
+    const parsed = JSON.parse(fs.readFileSync(SEASONAL_OFFERS_FILE, 'utf-8'));
+    return Array.isArray(parsed) && parsed.length > 0
+      ? (parsed as StoredSeasonalOffer[])
+      : DEFAULT_SEASONAL_OFFERS_SEED;
+  } catch {
+    return DEFAULT_SEASONAL_OFFERS_SEED;
+  }
+}
+
+function writeLocalSeasonalOffers(offers: StoredSeasonalOffer[]) {
+  ensureDataDir();
+  assertInsideDataDir(SEASONAL_OFFERS_FILE);
+  fs.writeFileSync(SEASONAL_OFFERS_FILE, JSON.stringify(offers, null, 2), 'utf-8');
+}
+
+function broadcastSeasonalOffersUpdate() {
+  const ssePayload = `event: seasonal_offers_updated\ndata: ${JSON.stringify({ updatedAt: new Date().toISOString() })}\n\n`;
+  for (const client of sseClients) {
+    try {
+      client.write(ssePayload);
+    } catch {
+      sseClients.delete(client);
+    }
+  }
+}
+
+function normalizeIncomingOfferPayload(
+  body: Record<string, unknown>,
+  existing?: StoredSeasonalOffer
+): StoredSeasonalOffer | null {
+  const seasonType: 'ramadan' | 'new_year' =
+    body.season_type === 'new_year' || body.season_type === 'ramadan'
+      ? body.season_type
+      : existing?.season_type || 'ramadan';
+  const title =
+    typeof body.title === 'string' && body.title.trim()
+      ? body.title.trim().slice(0, 180)
+      : existing?.title || '';
+  if (!title) return null;
+
+  const originalPrice = Math.max(
+    1,
+    Number(body.original_price ?? existing?.original_price ?? 100) || 100
+  );
+  const discountedPrice = Math.max(
+    1,
+    Math.min(
+      originalPrice,
+      Number(body.discounted_price ?? existing?.discounted_price ?? originalPrice) || originalPrice
+    )
+  );
+  const discountPercent = Math.max(
+    0,
+    Math.min(95, Math.round(((originalPrice - discountedPrice) / originalPrice) * 100))
+  );
+  const category =
+    typeof body.category === 'string' && body.category.trim()
+      ? body.category.trim().slice(0, 60)
+      : existing?.category || (seasonType === 'ramadan' ? 'dates' : 'chocolates_sweets');
+  const categoryLabel =
+    typeof body.category_label === 'string' && body.category_label.trim()
+      ? body.category_label.trim().slice(0, 80)
+      : SEASONAL_CAT_LABEL_MAP[category] || existing?.category_label || 'عروض موسمية';
+  const allergens = Array.isArray(body.allergens)
+    ? body.allergens.filter((a): a is string => typeof a === 'string' && VALID_ALLERGY_KEYS.has(a))
+    : existing?.allergens || [];
+  const availableBranches = Array.isArray(body.available_branches)
+    ? body.available_branches
+        .filter((b): b is string => typeof b === 'string' && b.trim().length > 0)
+        .map((b) => b.trim().slice(0, 80))
+        .slice(0, 24)
+    : existing?.available_branches || ['جميع الفروع الـ 24'];
+  const bundleItems = Array.isArray(body.bundle_items)
+    ? body.bundle_items
+        .filter((b): b is string => typeof b === 'string' && b.trim().length > 0)
+        .map((b) => b.trim().slice(0, 140))
+        .slice(0, 12)
+    : existing?.bundle_items;
+
+  return {
+    id: existing?.id || `so-${seasonType}-${crypto.randomUUID().slice(0, 8)}`,
+    season_type: seasonType,
+    title,
+    description:
+      typeof body.description === 'string'
+        ? body.description.trim().slice(0, 500)
+        : existing?.description || '',
+    category,
+    category_label: categoryLabel,
+    original_price: Math.round(originalPrice),
+    discounted_price: Math.round(discountedPrice),
+    discount_percent: discountPercent,
+    allergens,
+    sugar_free:
+      typeof body.sugar_free === 'boolean' ? body.sugar_free : existing?.sugar_free ?? false,
+    diabetic_friendly:
+      typeof body.diabetic_friendly === 'boolean'
+        ? body.diabetic_friendly
+        : existing?.diabetic_friendly ?? Boolean(body.sugar_free),
+    available_branches:
+      availableBranches.length > 0 ? availableBranches : ['جميع الفروع الـ 24'],
+    image_url: sanitizeSeasonalImage(body.image_url ?? existing?.image_url, seasonType),
+    is_bundle: typeof body.is_bundle === 'boolean' ? body.is_bundle : existing?.is_bundle ?? false,
+    bundle_items: bundleItems,
+    unit:
+      typeof body.unit === 'string' && body.unit.trim()
+        ? body.unit.trim().slice(0, 60)
+        : existing?.unit,
+    active: typeof body.active === 'boolean' ? body.active : existing?.active ?? true,
+    created_at: existing?.created_at || new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  };
+}
+
+app.get('/api/seasonal-offers', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  const seasonParam =
+    req.query.season === 'ramadan' || req.query.season === 'new_year'
+      ? req.query.season
+      : undefined;
+  const includeInactive = req.query.includeInactive === '1';
+
+  const localOffers = readLocalSeasonalOffers();
+  const supabase = getServerSupabaseClient();
+  let offers = localOffers;
+  let storageSource: 'supabase' | 'local' = 'local';
+
+  if (supabase) {
+    try {
+      let query = supabase
+        .from('seasonal_offers')
+        .select('*')
+        .order('created_at', { ascending: false });
+      if (seasonParam) {
+        query = query.eq('season_type', seasonParam);
+      }
+      const { data, error } = await query;
+      if (!error && Array.isArray(data) && data.length > 0) {
+        const parsed = data
+          .map((row) => normalizeIncomingOfferPayload(row as Record<string, unknown>))
+          .filter((item): item is StoredSeasonalOffer => Boolean(item));
+        if (parsed.length > 0) {
+          offers = parsed;
+          storageSource = 'supabase';
+        }
+      }
+    } catch {
+      // Fall back gracefully to local store
+    }
+  }
+
+  const filtered = offers.filter((offer) => {
+    if (seasonParam && offer.season_type !== seasonParam) return false;
+    if (!includeInactive && offer.active === false) return false;
+    return true;
+  });
+
+  res.json({
+    offers: filtered,
+    storageSource,
+    supabaseConfigured: Boolean(supabase),
+  });
+});
+
+app.post('/api/admin/seasonal-offers', requireAdmin, async (req, res) => {
+  const body = (req.body || {}) as Record<string, unknown>;
+  const offer = normalizeIncomingOfferPayload(body);
+  if (!offer) {
+    res.status(400).json({ error: 'يرجى إدخال اسم المنتج وتفاصيل العرض الموسمي.' });
+    return;
+  }
+
+  const existing = readLocalSeasonalOffers();
+  writeLocalSeasonalOffers([offer, ...existing.filter((item) => item.id !== offer.id)]);
+
+  const supabase = getServerSupabaseClient();
+  if (supabase) {
+    try {
+      await supabase.from('seasonal_offers').upsert(offer, { onConflict: 'id' });
+      if (offer.season_type === 'ramadan') {
+        await supabase.from('ramadan_offers').upsert(offer, { onConflict: 'id' });
+      }
+    } catch {
+      // Local store remains authoritative if table isn't provisioned yet
+    }
+  }
+
+  broadcastSeasonalOffersUpdate();
+  res.status(201).json({ ok: true, offer });
+});
+
+app.patch('/api/admin/seasonal-offers/:id', requireAdmin, async (req, res) => {
+  const { id } = req.params;
+  const existingList = readLocalSeasonalOffers();
+  const idx = existingList.findIndex((item) => item.id === id);
+  if (idx === -1) {
+    res.status(404).json({ error: 'العرض الموسمي غير موجود.' });
+    return;
+  }
+
+  const updated = normalizeIncomingOfferPayload(
+    (req.body || {}) as Record<string, unknown>,
+    existingList[idx]
+  );
+  if (!updated) {
+    res.status(400).json({ error: 'بيانات العرض غير صالحة.' });
+    return;
+  }
+
+  existingList[idx] = updated;
+  writeLocalSeasonalOffers(existingList);
+
+  const supabase = getServerSupabaseClient();
+  if (supabase) {
+    try {
+      await supabase.from('seasonal_offers').upsert(updated, { onConflict: 'id' });
+      if (updated.season_type === 'ramadan') {
+        await supabase.from('ramadan_offers').upsert(updated, { onConflict: 'id' });
+      }
+    } catch {
+      // Non-blocking fallback
+    }
+  }
+
+  broadcastSeasonalOffersUpdate();
+  res.json({ ok: true, offer: updated });
+});
+
+app.delete('/api/admin/seasonal-offers/:id', requireAdmin, async (req, res) => {
+  const { id } = req.params;
+  const existingList = readLocalSeasonalOffers();
+  const target = existingList.find((item) => item.id === id);
+  if (!target) {
+    res.status(404).json({ error: 'العرض الموسمي غير موجود.' });
+    return;
+  }
+
+  writeLocalSeasonalOffers(existingList.filter((item) => item.id !== id));
+
+  const supabase = getServerSupabaseClient();
+  if (supabase) {
+    try {
+      await supabase.from('seasonal_offers').delete().eq('id', id);
+      if (target.season_type === 'ramadan') {
+        await supabase.from('ramadan_offers').delete().eq('id', id);
+      }
+    } catch {
+      // Non-blocking fallback
+    }
+  }
+
+  broadcastSeasonalOffersUpdate();
+  res.json({ ok: true });
+});
+
+// ---- Video Advertisements Management & Fast Streaming Endpoints ----
+
+interface StoredVideoAd {
+  id: string;
+  title: string;
+  sponsorName: string;
+  description: string;
+  videoUrl: string;
+  posterUrl?: string;
+  promoCode?: string;
+  brandId?: string;
+  safeForAllergies: string[];
+  active: boolean;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+function sanitizeAdVideoUrl(input: unknown): string | null {
+  if (typeof input !== 'string') return null;
+  const trimmed = input.trim();
+  if (!trimmed) return null;
+  if (
+    (trimmed.startsWith('/api/media/videos/') || trimmed.startsWith('/assets/videos/')) &&
+    !trimmed.includes('..')
+  ) {
+    return trimmed;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.toString();
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function readLocalVideoAds(): StoredVideoAd[] {
+  ensureDataDir();
+  assertInsideDataDir(VIDEO_ADS_FILE);
+  if (!fs.existsSync(VIDEO_ADS_FILE)) {
+    return [];
+  }
+  try {
+    const raw = fs.readFileSync(VIDEO_ADS_FILE, 'utf-8');
+    const parsed = JSON.parse(raw) as unknown;
+    return Array.isArray(parsed) ? (parsed as StoredVideoAd[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeLocalVideoAds(ads: StoredVideoAd[]) {
+  ensureDataDir();
+  assertInsideDataDir(VIDEO_ADS_FILE);
+  fs.writeFileSync(VIDEO_ADS_FILE, JSON.stringify(ads, null, 2), 'utf-8');
+}
+
+function broadcastVideoAdsUpdate() {
+  const ssePayload = `event: video_ads_updated\ndata: ${JSON.stringify({ updatedAt: new Date().toISOString() })}\n\n`;
+  for (const client of sseClients) {
+    try {
+      client.write(ssePayload);
+    } catch {
+      sseClients.delete(client);
+    }
+  }
+}
+
+let appVideosBucketEnsured = false;
+
+app.post(
+  '/api/admin/videos/upload',
+  requireAdmin,
+  express.raw({ type: ['video/*', 'application/octet-stream'], limit: '42mb' }),
+  async (req, res) => {
+    let rawFilename = 'ad-video.mp4';
+    let buffer: Buffer;
+
+    if (Buffer.isBuffer(req.body)) {
+      const headerName = req.headers['x-video-filename'];
+      const rawHeader = Array.isArray(headerName) ? headerName[0] : headerName;
+      if (typeof rawHeader === 'string' && rawHeader.trim()) {
+        try {
+          rawFilename = decodeURIComponent(rawHeader).trim() || 'ad-video.mp4';
+        } catch {
+          rawFilename = rawHeader.trim() || 'ad-video.mp4';
+        }
+      }
+      buffer = req.body;
+    } else {
+      const body = (req.body || {}) as { filename?: unknown; base64?: unknown };
+      rawFilename = typeof body.filename === 'string' ? body.filename.trim() : 'ad-video.mp4';
+      const rawBase64 = typeof body.base64 === 'string' ? body.base64.trim() : '';
+      if (!rawBase64) {
+        res.status(400).json({ error: 'بيانات ملف الفيديو مطلوبة.' });
+        return;
+      }
+      const cleaned = rawBase64.replace(/^data:video\/[a-zA-Z0-9.+-]+;base64,/, '');
+      buffer = Buffer.from(cleaned, 'base64');
+    }
+
+    if (!buffer.length || buffer.length > 40 * 1024 * 1024) {
+      res.status(400).json({
+        error: 'حجم ملف الفيديو غير صالح أو يتجاوز الحد المسموح (40 ميجابايت).',
+      });
+      return;
+    }
+
+    const rawExt = path.extname(rawFilename).toLowerCase();
+    const allowedExt = new Set(['.mp4', '.webm', '.mov', '.m4v']);
+    const finalExt = allowedExt.has(rawExt) ? rawExt : '.mp4';
+    const safeBase =
+      path
+        .basename(rawFilename, path.extname(rawFilename))
+        .replace(/[^a-zA-Z0-9_-]/g, '_')
+        .slice(0, 48) || 'video_ad';
+    const finalFilename = `${safeBase}_${Date.now()}${finalExt}`;
+    const mimeByExt: Record<string, string> = {
+      '.mp4': 'video/mp4',
+      '.m4v': 'video/mp4',
+      '.webm': 'video/webm',
+      '.mov': 'video/quicktime',
+    };
+    const uploadMime = mimeByExt[finalExt] || 'video/mp4';
+
+    ensureDataDir();
+    if (!fs.existsSync(AD_VIDEOS_DIR)) {
+      fs.mkdirSync(AD_VIDEOS_DIR, { recursive: true });
+    }
+    const destPath = path.resolve(AD_VIDEOS_DIR, finalFilename);
+    if (!destPath.startsWith(AD_VIDEOS_DIR + path.sep)) {
+      res.status(400).json({ error: 'اسم ملف الفيديو غير صالح.' });
+      return;
+    }
+
+    await fs.promises.writeFile(destPath, buffer);
+    const localUrl = `/api/media/videos/${finalFilename}`;
+    res.json({ ok: true, url: localUrl, storage: 'local' });
+
+    const supabase = getServerSupabaseClient();
+    if (supabase?.storage) {
+      const storage = supabase.storage;
+      void (async () => {
+        try {
+          if (!appVideosBucketEnsured) {
+            await storage.createBucket('app-videos', { public: true }).catch(() => {});
+            appVideosBucketEnsured = true;
+          }
+          await storage.from('app-videos').upload(finalFilename, buffer, {
+            contentType: uploadMime,
+            upsert: true,
+          });
+        } catch {
+          // Local endpoint already serves video immediately
+        }
+      })();
+    }
+  }
+);
+
+app.get('/api/media/videos/:filename', (req, res) => {
+  const filename = path.basename(req.params.filename || '').replace(/[^a-zA-Z0-9._-]/g, '');
+  const ext = path.extname(filename).toLowerCase();
+  const mimeByExt: Record<string, string> = {
+    '.mp4': 'video/mp4',
+    '.m4v': 'video/mp4',
+    '.webm': 'video/webm',
+    '.mov': 'video/quicktime',
+  };
+  const contentType = mimeByExt[ext];
+  if (!filename || !contentType) {
+    res.status(400).json({ error: 'ملف فيديو غير صالح.' });
+    return;
+  }
+  const filePath = path.resolve(AD_VIDEOS_DIR, filename);
+  if (!filePath.startsWith(AD_VIDEOS_DIR + path.sep) || !fs.existsSync(filePath)) {
+    res.status(404).json({ error: 'ملف الفيديو غير موجود.' });
+    return;
+  }
+  res.setHeader('Content-Type', contentType);
+  res.setHeader('Accept-Ranges', 'bytes');
+  res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+  res.sendFile(filePath);
+});
+
+app.get('/api/video-ads', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  const includeInactive = req.query.includeInactive === '1';
+  const localAds = readLocalVideoAds();
+  const supabase = getServerSupabaseClient();
+  let ads = localAds;
+  let storageSource: 'supabase' | 'local' = 'local';
+
+  if (supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('video_ads')
+        .select('*')
+        .order('created_at', { ascending: false });
+      if (!error && Array.isArray(data) && data.length > 0) {
+        ads = data
+          .map((row): StoredVideoAd | null => {
+            const r = row as Record<string, unknown>;
+            const videoUrl = sanitizeAdVideoUrl(r.video_url ?? r.videoUrl);
+            const title = typeof r.title === 'string' ? r.title.trim() : '';
+            if (!videoUrl || !title) return null;
+            return {
+              id: String(r.id || `vad-${crypto.randomUUID().slice(0, 8)}`),
+              title,
+              sponsorName: typeof r.sponsor_name === 'string' ? r.sponsor_name : String(r.sponsorName || 'HEALTH MATCH'),
+              description: typeof r.description === 'string' ? r.description : '',
+              videoUrl,
+              posterUrl: sanitizeImageUrl(r.poster_url ?? r.posterUrl) || undefined,
+              promoCode: typeof r.promo_code === 'string' ? r.promo_code : undefined,
+              brandId: typeof r.brand_id === 'string' ? r.brand_id : 'all',
+              safeForAllergies: Array.isArray(r.safe_for_allergies)
+                ? r.safe_for_allergies.filter((k): k is string => typeof k === 'string' && VALID_ALLERGY_KEYS.has(k))
+                : [],
+              active: r.active !== false,
+              createdAt: typeof r.created_at === 'string' ? r.created_at : new Date().toISOString(),
+              updatedAt: typeof r.updated_at === 'string' ? r.updated_at : undefined,
+            };
+          })
+          .filter((item): item is StoredVideoAd => Boolean(item));
+        storageSource = 'supabase';
+      }
+    } catch {
+      // Keep local store cleanly
+    }
+  }
+
+  const filtered = includeInactive ? ads : ads.filter((a) => a.active !== false);
+  res.json({ videoAds: filtered, storageSource });
+});
+
+app.post('/api/admin/video-ads', requireAdmin, async (req, res) => {
+  const body = (req.body || {}) as Record<string, unknown>;
+  const title = typeof body.title === 'string' ? body.title.trim().slice(0, 160) : '';
+  const sponsorName =
+    typeof body.sponsorName === 'string' && body.sponsorName.trim()
+      ? body.sponsorName.trim().slice(0, 100)
+      : 'إعلان شركة معتمد';
+  const description =
+    typeof body.description === 'string' ? body.description.trim().slice(0, 400) : '';
+  const videoUrl = sanitizeAdVideoUrl(body.videoUrl);
+  const posterUrl = sanitizeImageUrl(body.posterUrl) || undefined;
+  const promoCode =
+    typeof body.promoCode === 'string' && body.promoCode.trim()
+      ? body.promoCode.trim().toUpperCase().slice(0, 32)
+      : undefined;
+  const brandId =
+    typeof body.brandId === 'string' && body.brandId.trim()
+      ? body.brandId.trim().slice(0, 60)
+      : 'all';
+  const safeForAllergies = Array.isArray(body.safeForAllergies)
+    ? body.safeForAllergies.filter((k): k is string => typeof k === 'string' && VALID_ALLERGY_KEYS.has(k))
+    : [];
+
+  if (!title || !videoUrl) {
+    res.status(400).json({ error: 'يرجى إدخال عنوان الإعلان ورفع ملف الفيديو أو إضافة رابط صحيح.' });
+    return;
+  }
+
+  const created: StoredVideoAd = {
+    id: `vad-${crypto.randomUUID().slice(0, 8)}`,
+    title,
+    sponsorName,
+    description,
+    videoUrl,
+    ...(posterUrl ? { posterUrl } : {}),
+    ...(promoCode ? { promoCode } : {}),
+    brandId,
+    safeForAllergies,
+    active: body.active !== false,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  };
+
+  const current = readLocalVideoAds();
+  writeLocalVideoAds([created, ...current]);
+
+  const supabase = getServerSupabaseClient();
+  if (supabase) {
+    try {
+      await supabase.from('video_ads').upsert(
+        {
+          id: created.id,
+          title: created.title,
+          sponsor_name: created.sponsorName,
+          description: created.description,
+          video_url: created.videoUrl,
+          poster_url: created.posterUrl || null,
+          promo_code: created.promoCode || null,
+          brand_id: created.brandId || 'all',
+          safe_for_allergies: created.safeForAllergies,
+          active: created.active,
+          created_at: created.createdAt,
+          updated_at: created.updatedAt,
+        },
+        { onConflict: 'id' }
+      );
+    } catch {
+      // Non-blocking fallback
+    }
+  }
+
+  broadcastVideoAdsUpdate();
+  res.status(201).json({ ok: true, videoAd: created });
+});
+
+app.patch('/api/admin/video-ads/:id', requireAdmin, async (req, res) => {
+  const id = req.params.id?.trim();
+  const current = readLocalVideoAds();
+  const idx = current.findIndex((item) => item.id === id);
+  if (idx === -1) {
+    res.status(404).json({ error: 'إعلان الفيديو غير موجود.' });
+    return;
+  }
+  const existing = current[idx];
+  const body = (req.body || {}) as Record<string, unknown>;
+  const updated: StoredVideoAd = {
+    ...existing,
+    title:
+      typeof body.title === 'string' && body.title.trim()
+        ? body.title.trim().slice(0, 160)
+        : existing.title,
+    sponsorName:
+      typeof body.sponsorName === 'string' && body.sponsorName.trim()
+        ? body.sponsorName.trim().slice(0, 100)
+        : existing.sponsorName,
+    description:
+      typeof body.description === 'string'
+        ? body.description.trim().slice(0, 400)
+        : existing.description,
+    videoUrl: sanitizeAdVideoUrl(body.videoUrl) || existing.videoUrl,
+    posterUrl:
+      body.posterUrl !== undefined
+        ? sanitizeImageUrl(body.posterUrl) || undefined
+        : existing.posterUrl,
+    promoCode:
+      typeof body.promoCode === 'string'
+        ? body.promoCode.trim().toUpperCase().slice(0, 32) || undefined
+        : existing.promoCode,
+    brandId:
+      typeof body.brandId === 'string' && body.brandId.trim()
+        ? body.brandId.trim().slice(0, 60)
+        : existing.brandId,
+    safeForAllergies: Array.isArray(body.safeForAllergies)
+      ? body.safeForAllergies.filter((k): k is string => typeof k === 'string' && VALID_ALLERGY_KEYS.has(k))
+      : existing.safeForAllergies,
+    active: typeof body.active === 'boolean' ? body.active : existing.active,
+    updatedAt: new Date().toISOString(),
+  };
+
+  current[idx] = updated;
+  writeLocalVideoAds(current);
+
+  const supabase = getServerSupabaseClient();
+  if (supabase) {
+    try {
+      await supabase.from('video_ads').upsert(
+        {
+          id: updated.id,
+          title: updated.title,
+          sponsor_name: updated.sponsorName,
+          description: updated.description,
+          video_url: updated.videoUrl,
+          poster_url: updated.posterUrl || null,
+          promo_code: updated.promoCode || null,
+          brand_id: updated.brandId || 'all',
+          safe_for_allergies: updated.safeForAllergies,
+          active: updated.active,
+          created_at: updated.createdAt,
+          updated_at: updated.updatedAt,
+        },
+        { onConflict: 'id' }
+      );
+    } catch {
+      // Non-blocking fallback
+    }
+  }
+
+  broadcastVideoAdsUpdate();
+  res.json({ ok: true, videoAd: updated });
+});
+
+app.delete('/api/admin/video-ads/:id', requireAdmin, async (req, res) => {
+  const id = req.params.id?.trim();
+  const current = readLocalVideoAds();
+  const target = current.find((item) => item.id === id);
+  if (!target) {
+    res.status(404).json({ error: 'إعلان الفيديو غير موجود.' });
+    return;
+  }
+
+  writeLocalVideoAds(current.filter((item) => item.id !== id));
+
+  const supabase = getServerSupabaseClient();
+  if (supabase) {
+    try {
+      await supabase.from('video_ads').delete().eq('id', id);
+    } catch {
+      // Non-blocking fallback
+    }
+  }
+
+  broadcastVideoAdsUpdate();
+  res.json({ ok: true });
+});
 
 async function startServer() {
   const httpServer = http.createServer(app);
