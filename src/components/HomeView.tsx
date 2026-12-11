@@ -123,7 +123,7 @@ export function HomeView({
   scanHistory = [],
   seasonalOffers = DEFAULT_SEASONAL_OFFERS,
   videoAds = [],
-  ramadanSectionEnabled = true,
+  ramadanSectionEnabled = false,
   newYearSectionEnabled = true,
   refreshKey = 0,
   focusAllergySignal = 0,

@@ -117,28 +117,8 @@ interface StoredMusicTrack {
   url: string;
 }
 
-const DEFAULT_BG_MUSIC_TRACKS: StoredMusicTrack[] = [
-  {
-    id: 'ambient-calm',
-    title: '1. موسيقى هادئة للاسترخاء — HEALTH MATCH',
-    url: '/assets/audio/bg-ambient-calm.mp3',
-  },
-  {
-    id: 'wellness-lounge',
-    title: '2. إيقاع العافية والتغذية السليمة',
-    url: '/assets/audio/bg-wellness-lounge.mp3',
-  },
-  {
-    id: 'morning-breeze',
-    title: '3. نسيم الصباح النشط — إيقاع هادئ',
-    url: '/assets/audio/bg-morning-breeze.mp3',
-  },
-  {
-    id: 'sunset-harmony',
-    title: '4. انسجام المساء والهدوء',
-    url: '/assets/audio/bg-sunset-harmony.mp3',
-  },
-];
+// لا يتم إعادة تعبئة أي مقاطع افتراضية تلقائياً عند الحذف — قاعدة بيانات Supabase هي مصدر الحقيقة الوحيد
+const DEFAULT_BG_MUSIC_TRACKS: StoredMusicTrack[] = [];
 
 interface StoredAppSettings {
   id: number;
@@ -227,9 +207,9 @@ function isSafeMusicTrackUrl(rawUrl: string): boolean {
   }
 }
 
-function normalizeMusicTracks(raw: unknown, fallback = DEFAULT_BG_MUSIC_TRACKS): StoredMusicTrack[] {
-  if (!Array.isArray(raw)) return fallback;
-  const normalized = raw
+function normalizeMusicTracks(raw: unknown): StoredMusicTrack[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
     .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
     .map((item, idx) => ({
       id:
@@ -242,8 +222,8 @@ function normalizeMusicTracks(raw: unknown, fallback = DEFAULT_BG_MUSIC_TRACKS):
           : `مقطع موسيقي ${idx + 1}`,
       url: typeof item.url === 'string' ? item.url.trim().slice(0, 500) : '',
     }))
-    .filter((item) => isSafeMusicTrackUrl(item.url));
-  return normalized.length > 0 ? normalized.slice(0, 30) : fallback;
+    .filter((item) => isSafeMusicTrackUrl(item.url))
+    .slice(0, 30);
 }
 
 function readLocalAppSettings(): StoredAppSettings {
@@ -257,21 +237,25 @@ function readLocalAppSettings(): StoredAppSettings {
       default_language: 'ar',
       bg_music_enabled: true,
       bg_music_volume: 55,
-      bg_music_active_id: DEFAULT_BG_MUSIC_TRACKS[0].id,
-      bg_music_tracks: DEFAULT_BG_MUSIC_TRACKS,
-      ramadan_section_enabled: true,
+      bg_music_active_id: '',
+      bg_music_tracks: [],
+      ramadan_section_enabled: false,
       new_year_section_enabled: true,
       updatedAt: new Date().toISOString(),
     };
   }
   try {
     const parsed = JSON.parse(fs.readFileSync(APP_SETTINGS_FILE, 'utf-8')) as Partial<StoredAppSettings>;
-    const tracks = normalizeMusicTracks(parsed.bg_music_tracks, DEFAULT_BG_MUSIC_TRACKS);
+    const tracks = Array.isArray(parsed.bg_music_tracks)
+      ? normalizeMusicTracks(parsed.bg_music_tracks)
+      : [];
     const activeId =
-      typeof parsed.bg_music_active_id === 'string' &&
-      tracks.some((t) => t.id === parsed.bg_music_active_id)
-        ? parsed.bg_music_active_id
-        : tracks[0].id;
+      tracks.length === 0
+        ? ''
+        : typeof parsed.bg_music_active_id === 'string' &&
+            tracks.some((t) => t.id === parsed.bg_music_active_id)
+          ? parsed.bg_music_active_id
+          : tracks[0].id;
     return {
       id: 1,
       is_maintenance: Boolean(parsed.is_maintenance),
@@ -286,7 +270,7 @@ function readLocalAppSettings(): StoredAppSettings {
       bg_music_active_id: activeId,
       bg_music_tracks: tracks,
       ramadan_section_enabled:
-        typeof parsed.ramadan_section_enabled === 'boolean' ? parsed.ramadan_section_enabled : true,
+        typeof parsed.ramadan_section_enabled === 'boolean' ? parsed.ramadan_section_enabled : false,
       new_year_section_enabled:
         typeof parsed.new_year_section_enabled === 'boolean' ? parsed.new_year_section_enabled : true,
       updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : undefined,
@@ -299,9 +283,9 @@ function readLocalAppSettings(): StoredAppSettings {
       default_language: 'ar',
       bg_music_enabled: true,
       bg_music_volume: 55,
-      bg_music_active_id: DEFAULT_BG_MUSIC_TRACKS[0].id,
-      bg_music_tracks: DEFAULT_BG_MUSIC_TRACKS,
-      ramadan_section_enabled: true,
+      bg_music_active_id: '',
+      bg_music_tracks: [],
+      ramadan_section_enabled: false,
       new_year_section_enabled: true,
     };
   }
@@ -461,6 +445,7 @@ interface StoredPromotion {
   brandId: string;
   targetTab: 'home' | 'scanner' | 'branches' | 'wellness';
   safeForAllergies: string[];
+  videoUrl?: string;
   image: string;
   alt: string;
   active: boolean;
@@ -839,6 +824,38 @@ function sanitizeImageUrl(input: unknown): string | null {
   return null;
 }
 
+function sanitizeAdVideoUrl(input: unknown): string | null {
+  if (typeof input !== 'string') return null;
+  const trimmed = input.trim();
+  if (!trimmed) return null;
+  if (
+    (trimmed.startsWith('/api/media/videos/') || trimmed.startsWith('/assets/videos/')) &&
+    !trimmed.includes('..')
+  ) {
+    return trimmed;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.toString();
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function broadcastPromotionsUpdate() {
+  const ssePayload = `event: promotions_updated\ndata: ${JSON.stringify({ updatedAt: new Date().toISOString() })}\n\n`;
+  for (const client of sseClients) {
+    try {
+      client.write(ssePayload);
+    } catch {
+      sseClients.delete(client);
+    }
+  }
+}
+
 function signAdminToken(): string {
   const exp = Date.now() + 12 * 60 * 60 * 1000;
   const payload = Buffer.from(JSON.stringify({ role: 'admin', exp })).toString('base64url');
@@ -1030,9 +1047,58 @@ app.get('/api/notifications/stream', (req, res) => {
   });
 });
 
-app.get('/api/promotions', (req, res) => {
+app.get('/api/promotions', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
   const includeInactive = req.query.all === '1' && verifyAdminToken(req.headers.authorization);
-  const allPromotions = readPromotionsStore().map((p) => ({
+  let basePromotions = readPromotionsStore();
+
+  const supabase = getServerSupabaseClient();
+  if (supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('promotions')
+        .select('*')
+        .order('created_at', { ascending: false });
+      if (!error && Array.isArray(data) && data.length > 0) {
+        basePromotions = data
+          .map((row): StoredPromotion | null => {
+            const r = row as Record<string, unknown>;
+            const headline = typeof r.headline === 'string' ? r.headline.trim() : '';
+            if (!headline) return null;
+            const targetTabRaw = typeof r.target_tab === 'string' ? r.target_tab : String(r.targetTab || 'home');
+            const targetTab = (VALID_TARGET_TABS.has(targetTabRaw) ? targetTabRaw : 'home') as StoredPromotion['targetTab'];
+            return {
+              id: String(r.id || `promo-${crypto.randomUUID().slice(0, 8)}`),
+              sponsorLabel: typeof r.sponsor_label === 'string' ? r.sponsor_label : String(r.sponsorLabel || ''),
+              seasonLabel: typeof r.season_label === 'string' ? r.season_label : String(r.seasonLabel || ''),
+              headline,
+              subtext: typeof r.subtext === 'string' ? r.subtext : '',
+              promoCode: typeof r.promo_code === 'string' ? r.promo_code : String(r.promoCode || ''),
+              discountPercent: typeof r.discount_percent === 'number' ? r.discount_percent : Number(r.discountPercent) || 0,
+              voiceScript: typeof r.voice_script === 'string' ? r.voice_script : typeof r.voiceScript === 'string' ? r.voiceScript : undefined,
+              ctaLabel: typeof r.cta_label === 'string' ? r.cta_label : String(r.ctaLabel || 'تسوق العرض الآن'),
+              brandId: typeof r.brand_id === 'string' ? r.brand_id : String(r.brandId || 'all'),
+              targetTab,
+              safeForAllergies: Array.isArray(r.safe_for_allergies)
+                ? r.safe_for_allergies.filter((k): k is string => typeof k === 'string' && VALID_ALLERGY_KEYS.has(k))
+                : Array.isArray(r.safeForAllergies)
+                  ? r.safeForAllergies.filter((k): k is string => typeof k === 'string' && VALID_ALLERGY_KEYS.has(k))
+                  : [],
+              videoUrl: sanitizeAdVideoUrl(r.video_url ?? r.videoUrl) || undefined,
+              image: sanitizeImageUrl(r.image) || '',
+              alt: typeof r.alt === 'string' && r.alt.trim() ? r.alt.trim() : headline,
+              active: r.active !== false,
+              createdAt: typeof r.created_at === 'string' ? r.created_at : String(r.createdAt || new Date().toISOString()),
+            };
+          })
+          .filter((item): item is StoredPromotion => Boolean(item));
+      }
+    } catch {
+      // Keep local promotions fallback cleanly
+    }
+  }
+
+  const allPromotions = basePromotions.map((p) => ({
     ...p,
     discountPercent: extractDiscountPercent(p),
   }));
@@ -1053,7 +1119,9 @@ app.post('/api/promotions', requireAdmin, async (req, res) => {
   const brandId = typeof body.brandId === 'string' ? body.brandId.trim().slice(0, 48) : 'all';
   const targetTabRaw = typeof body.targetTab === 'string' ? body.targetTab : 'home';
   const targetTab = (VALID_TARGET_TABS.has(targetTabRaw) ? targetTabRaw : 'home') as StoredPromotion['targetTab'];
-  const image = sanitizeImageUrl(body.image) || '/src/assets/images/banner_safe_pantry_1795973251599.jpg';
+  const videoUrl = sanitizeAdVideoUrl(body.videoUrl) || undefined;
+  const cleanedImage = sanitizeImageUrl(body.image) || '';
+  const image = cleanedImage || (videoUrl ? '' : '/src/assets/images/banner_safe_pantry_1795973251599.jpg');
   const alt = typeof body.alt === 'string' && body.alt.trim() ? body.alt.trim().slice(0, 140) : headline;
   const safeForAllergies = Array.isArray(body.safeForAllergies)
     ? body.safeForAllergies.filter((k): k is string => typeof k === 'string' && VALID_ALLERGY_KEYS.has(k))
@@ -1085,6 +1153,7 @@ app.post('/api/promotions', requireAdmin, async (req, res) => {
     brandId: brandId || 'all',
     targetTab,
     safeForAllergies,
+    ...(videoUrl ? { videoUrl } : {}),
     image,
     alt,
     active: body.active !== false,
@@ -1094,6 +1163,40 @@ app.post('/api/promotions', requireAdmin, async (req, res) => {
   const current = readPromotionsStore();
   const updated = [created, ...current];
   writePromotionsStore(updated);
+
+  const supabase = getServerSupabaseClient();
+  if (supabase) {
+    try {
+      const supaRow = {
+        id: created.id,
+        sponsor_label: created.sponsorLabel,
+        season_label: created.seasonLabel,
+        headline: created.headline,
+        subtext: created.subtext,
+        promo_code: created.promoCode,
+        discount_percent: created.discountPercent || 0,
+        voice_script: created.voiceScript || null,
+        cta_label: created.ctaLabel,
+        brand_id: created.brandId,
+        target_tab: created.targetTab,
+        safe_for_allergies: created.safeForAllergies,
+        video_url: created.videoUrl || null,
+        image: created.image || null,
+        alt: created.alt,
+        active: created.active,
+        created_at: created.createdAt,
+      };
+      const { error: upsertErr } = await supabase.from('promotions').upsert(supaRow, { onConflict: 'id' });
+      if (upsertErr && (upsertErr.code === '42703' || upsertErr.message.includes('video_url'))) {
+        const { video_url: _omitted, ...fallbackRow } = supaRow;
+        await supabase.from('promotions').upsert(fallbackRow, { onConflict: 'id' });
+      }
+    } catch {
+      // Non-blocking fallback
+    }
+  }
+
+  broadcastPromotionsUpdate();
 
   let pushSummary: Awaited<ReturnType<typeof dispatchOfferPushNotification>> | null = null;
   if (created.active !== false && discountPercent >= 25) {
@@ -1135,6 +1238,14 @@ app.patch('/api/promotions/:id', requireAdmin, async (req, res) => {
     typeof body.promoCode === 'string' && body.promoCode.trim()
       ? body.promoCode.trim().toUpperCase().slice(0, 32)
       : existing.promoCode;
+  const nextVideoUrl =
+    body.videoUrl !== undefined
+      ? sanitizeAdVideoUrl(body.videoUrl) || undefined
+      : existing.videoUrl;
+  const nextImage =
+    body.image !== undefined
+      ? sanitizeImageUrl(body.image) || ''
+      : existing.image;
   const nextDiscount = extractDiscountPercent({
     discountPercent: body.discountPercent !== undefined ? body.discountPercent : existing.discountPercent,
     seasonLabel: nextSeasonLabel,
@@ -1148,10 +1259,34 @@ app.patch('/api/promotions/:id', requireAdmin, async (req, res) => {
     headline: nextHeadline,
     seasonLabel: nextSeasonLabel,
     promoCode: nextPromoCode,
+    videoUrl: nextVideoUrl,
+    image: nextImage,
     discountPercent: nextDiscount,
   };
   current[index] = updatedItem;
   writePromotionsStore(current);
+
+  const supabase = getServerSupabaseClient();
+  if (supabase) {
+    try {
+      await supabase
+        .from('promotions')
+        .update({
+          active: updatedItem.active,
+          headline: updatedItem.headline,
+          season_label: updatedItem.seasonLabel,
+          promo_code: updatedItem.promoCode,
+          video_url: updatedItem.videoUrl || null,
+          image: updatedItem.image || null,
+          discount_percent: updatedItem.discountPercent || 0,
+        })
+        .eq('id', id);
+    } catch {
+      // Non-blocking fallback
+    }
+  }
+
+  broadcastPromotionsUpdate();
 
   const wasQualified = existing.active !== false && extractDiscountPercent(existing) >= 25;
   const isNowQualified = updatedItem.active !== false && nextDiscount >= 25;
@@ -1189,7 +1324,7 @@ app.post('/api/promotions/:id/notify', requireAdmin, async (req, res) => {
   });
 });
 
-app.delete('/api/promotions/:id', requireAdmin, (req, res) => {
+app.delete('/api/promotions/:id', requireAdmin, async (req, res) => {
   const id = req.params.id?.trim();
   const current = readPromotionsStore();
   const next = current.filter((p) => p.id !== id);
@@ -1198,6 +1333,17 @@ app.delete('/api/promotions/:id', requireAdmin, (req, res) => {
     return;
   }
   writePromotionsStore(next);
+
+  const supabase = getServerSupabaseClient();
+  if (supabase) {
+    try {
+      await supabase.from('promotions').delete().eq('id', id);
+    } catch {
+      // Non-blocking fallback
+    }
+  }
+
+  broadcastPromotionsUpdate();
   res.json({ ok: true });
 });
 
@@ -2330,14 +2476,17 @@ app.get('/api/app-settings', async (_req, res) => {
 
       if (!error && data) {
         const row = data as Record<string, unknown>;
+        // Supabase هي مصدر الحقيقة الوحيد — إذا كانت القائمة [] تُعاد [] كما هي دون إعادة تعبئة
         const tracks = Array.isArray(row.bg_music_tracks)
-          ? normalizeMusicTracks(row.bg_music_tracks, localFallback.bg_music_tracks)
-          : localFallback.bg_music_tracks;
+          ? normalizeMusicTracks(row.bg_music_tracks)
+          : [];
         const activeTrackId =
-          typeof row.bg_music_active_id === 'string' &&
-          tracks.some((t) => t.id === row.bg_music_active_id)
-            ? row.bg_music_active_id
-            : localFallback.bg_music_active_id;
+          tracks.length === 0
+            ? ''
+            : typeof row.bg_music_active_id === 'string' &&
+                tracks.some((t) => t.id === row.bg_music_active_id)
+              ? row.bg_music_active_id
+              : tracks[0].id;
         const resolved: StoredAppSettings = {
           id: 1,
           is_maintenance: Boolean(row.is_maintenance),
@@ -2397,6 +2546,21 @@ app.get('/api/app-settings', async (_req, res) => {
 });
 
 let appMusicBucketEnsured = false;
+
+function extractSupabaseStorageObjectName(url: string, bucket: string): string | null {
+  try {
+    const marker = `/storage/v1/object/public/${bucket}/`;
+    const idx = url.indexOf(marker);
+    if (idx !== -1) {
+      const rawName = url.slice(idx + marker.length).split('?')[0];
+      const decoded = decodeURIComponent(rawName).replace(/[^a-zA-Z0-9._-]/g, '');
+      return decoded || null;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
 
 app.post(
   '/api/admin/music/upload',
@@ -2465,26 +2629,33 @@ app.post(
 
     await fs.promises.writeFile(destPath, buffer);
     const localUrl = `/api/media/music/${finalFilename}`;
-    res.json({ ok: true, url: localUrl, storage: 'local' });
 
+    // إذا كان Supabase Storage مهيأ، نرفع مباشرة ونُعيد رابط HTTPS العام الموثوق للهواتف
     const supabase = getServerSupabaseClient();
     if (supabase?.storage) {
-      const storage = supabase.storage;
-      void (async () => {
-        try {
-          if (!appMusicBucketEnsured) {
-            await storage.createBucket('app-music', { public: true }).catch(() => {});
-            appMusicBucketEnsured = true;
-          }
-          await storage.from('app-music').upload(finalFilename, buffer, {
-            contentType: uploadMime,
-            upsert: true,
-          });
-        } catch {
-          // Local media endpoint already serves the track immediately
+      try {
+        const storage = supabase.storage;
+        if (!appMusicBucketEnsured) {
+          await storage.createBucket('app-music', { public: true }).catch(() => {});
+          appMusicBucketEnsured = true;
         }
-      })();
+        const { error: uploadError } = await storage.from('app-music').upload(finalFilename, buffer, {
+          contentType: uploadMime,
+          upsert: true,
+        });
+        if (!uploadError) {
+          const { data: publicUrlData } = storage.from('app-music').getPublicUrl(finalFilename);
+          if (publicUrlData?.publicUrl && publicUrlData.publicUrl.startsWith('http')) {
+            res.json({ ok: true, url: publicUrlData.publicUrl, storage: 'supabase' });
+            return;
+          }
+        }
+      } catch {
+        // Fallback safely to local URL endpoint
+      }
     }
+
+    res.json({ ok: true, url: localUrl, storage: 'local' });
   }
 );
 
@@ -2511,6 +2682,183 @@ app.get('/api/media/music/:filename', (req, res) => {
   res.setHeader('Accept-Ranges', 'bytes');
   res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
   res.sendFile(filePath);
+});
+
+app.delete('/api/admin/music/tracks/:trackId', requireAdmin, async (req, res) => {
+  const trackId = req.params.trackId?.trim();
+  if (!trackId) {
+    res.status(400).json({ error: 'معرف المقطع الصوتي مطلوب.' });
+    return;
+  }
+
+  const supabase = getServerSupabaseClient();
+  let currentSettings = readLocalAppSettings();
+
+  if (supabase) {
+    try {
+      const { data: supaRow, error: readErr } = await supabase
+        .from('app_settings')
+        .select('*')
+        .eq('id', 1)
+        .maybeSingle();
+      if (readErr) {
+        res.status(502).json({
+          error: `تعذر قراءة قائمة الموسيقى من Supabase قبل الحذف: ${readErr.message}`,
+        });
+        return;
+      }
+      if (supaRow) {
+        const r = supaRow as Record<string, unknown>;
+        const supaTracks = Array.isArray(r.bg_music_tracks)
+          ? normalizeMusicTracks(r.bg_music_tracks)
+          : [];
+        currentSettings = {
+          ...currentSettings,
+          is_maintenance: Boolean(r.is_maintenance),
+          maintenance_message:
+            typeof r.maintenance_message === 'string' && r.maintenance_message.trim()
+              ? r.maintenance_message.trim()
+              : currentSettings.maintenance_message,
+          default_language:
+            typeof r.default_language === 'string'
+              ? normalizeDefaultLanguage(r.default_language, currentSettings.default_language)
+              : currentSettings.default_language,
+          bg_music_enabled:
+            typeof r.bg_music_enabled === 'boolean'
+              ? r.bg_music_enabled
+              : currentSettings.bg_music_enabled,
+          bg_music_volume:
+            typeof r.bg_music_volume === 'number'
+              ? normalizeMusicVolume(r.bg_music_volume, currentSettings.bg_music_volume)
+              : currentSettings.bg_music_volume,
+          bg_music_tracks: supaTracks,
+          bg_music_active_id:
+            typeof r.bg_music_active_id === 'string'
+              ? r.bg_music_active_id
+              : supaTracks[0]?.id || '',
+          ramadan_section_enabled:
+            typeof r.ramadan_section_enabled === 'boolean'
+              ? r.ramadan_section_enabled
+              : currentSettings.ramadan_section_enabled,
+          new_year_section_enabled:
+            typeof r.new_year_section_enabled === 'boolean'
+              ? r.new_year_section_enabled
+              : currentSettings.new_year_section_enabled,
+        };
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'خطأ غير معروف';
+      res.status(502).json({ error: `فشل الاتصال بقاعدة بيانات Supabase: ${msg}` });
+      return;
+    }
+  }
+
+  const deletedTrack = currentSettings.bg_music_tracks.find((t) => t.id === trackId);
+  const nextTracks = currentSettings.bg_music_tracks.filter((t) => t.id !== trackId);
+  const nextActiveId =
+    nextTracks.length === 0
+      ? ''
+      : currentSettings.bg_music_active_id === trackId
+        ? nextTracks[0].id
+        : nextTracks.some((t) => t.id === currentSettings.bg_music_active_id)
+          ? currentSettings.bg_music_active_id
+          : nextTracks[0].id;
+
+  const nextSettings: StoredAppSettings = {
+    ...currentSettings,
+    bg_music_tracks: nextTracks,
+    bg_music_active_id: nextActiveId,
+    updatedAt: new Date().toISOString(),
+  };
+
+  if (supabase) {
+    const { data: updatedRow, error: updateErr } = await supabase
+      .from('app_settings')
+      .update({
+        bg_music_tracks: nextSettings.bg_music_tracks,
+        bg_music_active_id: nextSettings.bg_music_active_id,
+      })
+      .eq('id', 1)
+      .select('*')
+      .maybeSingle();
+
+    if (updateErr) {
+      res.status(502).json({
+        error: `فشل حذف المقطع من Supabase (تحقق من صلاحيات RLS): ${updateErr.message}`,
+      });
+      return;
+    }
+
+    if (!updatedRow) {
+      const { error: upsertErr } = await supabase
+        .from('app_settings')
+        .upsert(
+          {
+            id: 1,
+            is_maintenance: nextSettings.is_maintenance,
+            maintenance_message: nextSettings.maintenance_message,
+            default_language: nextSettings.default_language,
+            bg_music_enabled: nextSettings.bg_music_enabled,
+            bg_music_volume: nextSettings.bg_music_volume,
+            bg_music_active_id: nextSettings.bg_music_active_id,
+            bg_music_tracks: nextSettings.bg_music_tracks,
+            ramadan_section_enabled: nextSettings.ramadan_section_enabled,
+            new_year_section_enabled: nextSettings.new_year_section_enabled,
+          },
+          { onConflict: 'id' }
+        )
+        .select('*')
+        .single();
+      if (upsertErr) {
+        res.status(502).json({
+          error: `تعذر حفظ التعديل في جدول app_settings على Supabase: ${upsertErr.message}`,
+        });
+        return;
+      }
+    }
+  }
+
+  // حذف الملف الفعلي من Supabase Storage أو المجلد المحلي إذا كان مرفوعاً
+  let storageDeleted = false;
+  if (deletedTrack?.url) {
+    const supaObj = extractSupabaseStorageObjectName(deletedTrack.url, 'app-music');
+    const localMatch = deletedTrack.url.startsWith('/api/media/music/')
+      ? path.basename(deletedTrack.url).replace(/[^a-zA-Z0-9._-]/g, '')
+      : null;
+    const filenameToDelete = supaObj || localMatch;
+
+    if (filenameToDelete) {
+      if (supabase?.storage) {
+        try {
+          const { error: removeErr } = await supabase.storage
+            .from('app-music')
+            .remove([filenameToDelete]);
+          if (!removeErr) {
+            storageDeleted = true;
+          }
+        } catch {
+          // Non-blocking storage cleanup
+        }
+      }
+      try {
+        const localFile = path.resolve(BG_MUSIC_DIR, filenameToDelete);
+        if (localFile.startsWith(BG_MUSIC_DIR + path.sep) && fs.existsSync(localFile)) {
+          fs.unlinkSync(localFile);
+        }
+      } catch {
+        // Non-blocking local cleanup
+      }
+    }
+  }
+
+  writeLocalAppSettings(nextSettings);
+  const responsePayload = {
+    ...nextSettings,
+    storageSource: supabase ? ('supabase' as const) : ('local' as const),
+    supabaseConfigured: Boolean(supabase),
+  };
+  broadcastAppSettingsUpdate(responsePayload);
+  res.json({ ok: true, storageDeleted, settings: responsePayload });
 });
 
 async function handleAdminUpdateAppSettings(req: express.Request, res: express.Response) {
@@ -2551,16 +2899,18 @@ async function handleAdminUpdateAppSettings(req: express.Request, res: express.R
       : existingLocal.bg_music_volume;
   const bgMusicTracks =
     body.bg_music_tracks !== undefined
-      ? normalizeMusicTracks(body.bg_music_tracks, existingLocal.bg_music_tracks)
+      ? normalizeMusicTracks(body.bg_music_tracks)
       : existingLocal.bg_music_tracks;
   const requestedActiveId =
     typeof body.bg_music_active_id === 'string' ? body.bg_music_active_id.trim() : '';
   const bgMusicActiveId =
-    requestedActiveId && bgMusicTracks.some((t) => t.id === requestedActiveId)
-      ? requestedActiveId
-      : bgMusicTracks.some((t) => t.id === existingLocal.bg_music_active_id)
-        ? existingLocal.bg_music_active_id
-        : bgMusicTracks[0].id;
+    bgMusicTracks.length === 0
+      ? ''
+      : requestedActiveId && bgMusicTracks.some((t) => t.id === requestedActiveId)
+        ? requestedActiveId
+        : bgMusicTracks.some((t) => t.id === existingLocal.bg_music_active_id)
+          ? existingLocal.bg_music_active_id
+          : bgMusicTracks[0].id;
   const ramadanSectionEnabled =
     typeof body.ramadan_section_enabled === 'boolean'
       ? body.ramadan_section_enabled
@@ -3340,27 +3690,6 @@ interface StoredVideoAd {
   updatedAt?: string;
 }
 
-function sanitizeAdVideoUrl(input: unknown): string | null {
-  if (typeof input !== 'string') return null;
-  const trimmed = input.trim();
-  if (!trimmed) return null;
-  if (
-    (trimmed.startsWith('/api/media/videos/') || trimmed.startsWith('/assets/videos/')) &&
-    !trimmed.includes('..')
-  ) {
-    return trimmed;
-  }
-  try {
-    const parsed = new URL(trimmed);
-    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
-      return parsed.toString();
-    }
-  } catch {
-    return null;
-  }
-  return null;
-}
-
 function readLocalVideoAds(): StoredVideoAd[] {
   ensureDataDir();
   assertInsideDataDir(VIDEO_ADS_FILE);
@@ -3462,26 +3791,33 @@ app.post(
 
     await fs.promises.writeFile(destPath, buffer);
     const localUrl = `/api/media/videos/${finalFilename}`;
-    res.json({ ok: true, url: localUrl, storage: 'local' });
 
+    // عند تهيئة Supabase Storage، نرفع الفيديو ونُعيد الرابط العام HTTPS ليعمل فوراً على جميع الهواتف
     const supabase = getServerSupabaseClient();
     if (supabase?.storage) {
-      const storage = supabase.storage;
-      void (async () => {
-        try {
-          if (!appVideosBucketEnsured) {
-            await storage.createBucket('app-videos', { public: true }).catch(() => {});
-            appVideosBucketEnsured = true;
-          }
-          await storage.from('app-videos').upload(finalFilename, buffer, {
-            contentType: uploadMime,
-            upsert: true,
-          });
-        } catch {
-          // Local endpoint already serves video immediately
+      try {
+        const storage = supabase.storage;
+        if (!appVideosBucketEnsured) {
+          await storage.createBucket('app-videos', { public: true }).catch(() => {});
+          appVideosBucketEnsured = true;
         }
-      })();
+        const { error: uploadErr } = await storage.from('app-videos').upload(finalFilename, buffer, {
+          contentType: uploadMime,
+          upsert: true,
+        });
+        if (!uploadErr) {
+          const { data: publicUrlData } = storage.from('app-videos').getPublicUrl(finalFilename);
+          if (publicUrlData?.publicUrl && publicUrlData.publicUrl.startsWith('http')) {
+            res.json({ ok: true, url: publicUrlData.publicUrl, storage: 'supabase' });
+            return;
+          }
+        }
+      } catch {
+        // Local endpoint fallback handles serving cleanly
+      }
     }
+
+    res.json({ ok: true, url: localUrl, storage: 'local' });
   }
 );
 

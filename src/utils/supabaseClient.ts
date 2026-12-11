@@ -23,28 +23,8 @@ const VALID_ALLERGY_SET = new Set<AllergyKey>([
   'skin_allergies',
 ]);
 
-export const DEFAULT_BACKGROUND_MUSIC_TRACKS: BackgroundMusicTrack[] = [
-  {
-    id: 'ambient-calm',
-    title: '1. موسيقى هادئة للاسترخاء — HEALTH MATCH',
-    url: '/assets/audio/bg-ambient-calm.mp3',
-  },
-  {
-    id: 'wellness-lounge',
-    title: '2. إيقاع العافية والتغذية السليمة',
-    url: '/assets/audio/bg-wellness-lounge.mp3',
-  },
-  {
-    id: 'morning-breeze',
-    title: '3. نسيم الصباح النشط — إيقاع هادئ',
-    url: '/assets/audio/bg-morning-breeze.mp3',
-  },
-  {
-    id: 'sunset-harmony',
-    title: '4. انسجام المساء والهدوء',
-    url: '/assets/audio/bg-sunset-harmony.mp3',
-  },
-];
+// لا يتم إعادة تعبئة أي مقاطع افتراضية تلقائياً عند الحذف — قاعدة بيانات Supabase هي مصدر الحقيقة الوحيد
+export const DEFAULT_BACKGROUND_MUSIC_TRACKS: BackgroundMusicTrack[] = [];
 
 function sanitizeSupabaseUrl(raw: unknown): string | null {
   if (typeof raw !== 'string') return null;
@@ -62,8 +42,8 @@ function sanitizeSupabaseUrl(raw: unknown): string | null {
 }
 
 export function normalizeBackgroundMusicTracks(raw: unknown): BackgroundMusicTrack[] {
-  if (!Array.isArray(raw)) return DEFAULT_BACKGROUND_MUSIC_TRACKS;
-  const valid = raw
+  if (!Array.isArray(raw)) return [];
+  return raw
     .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
     .map((item, idx) => ({
       id:
@@ -77,7 +57,6 @@ export function normalizeBackgroundMusicTracks(raw: unknown): BackgroundMusicTra
       url: typeof item.url === 'string' ? item.url.trim() : '',
     }))
     .filter((item) => item.url.length > 0);
-  return valid.length > 0 ? valid : DEFAULT_BACKGROUND_MUSIC_TRACKS;
 }
 
 export function normalizeSeasonalOfferRow(

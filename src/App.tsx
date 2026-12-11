@@ -62,6 +62,7 @@ import type {
 } from './types/healthMatch';
 import { toggleAdVoicePlayback } from './utils/adVoicePlayer';
 import {
+  clearBackgroundMusicError,
   setBackgroundMusicPlaybackAllowed,
   syncBackgroundMusicSettings,
   toggleUserBackgroundMusicMute,
@@ -252,7 +253,7 @@ export default function App() {
     id: 1,
     is_maintenance: false,
     maintenance_message: 'جاري تحديث التطبيق الآن، سوف يتم بعت اشعار بعد الانتهاء من التحديث',
-    ramadan_section_enabled: true,
+    ramadan_section_enabled: false,
     new_year_section_enabled: true,
   });
   const [seasonalOffers, setSeasonalOffers] = useState<SeasonalOffer[]>(DEFAULT_SEASONAL_OFFERS);
@@ -314,7 +315,7 @@ export default function App() {
         bg_music_volume: merged.bg_music_volume,
         bg_music_active_id: merged.bg_music_active_id,
         bg_music_tracks: merged.bg_music_tracks,
-        ramadan_section_enabled: merged.ramadan_section_enabled !== false,
+        ramadan_section_enabled: merged.ramadan_section_enabled === true,
         new_year_section_enabled: merged.new_year_section_enabled !== false,
         storageSource: merged.storageSource,
         supabaseConfigured: merged.supabaseConfigured,
@@ -374,6 +375,12 @@ export default function App() {
     const t = window.setTimeout(() => setToastMsg(null), 2800);
     return () => window.clearTimeout(t);
   }, [toastMsg]);
+
+  useEffect(() => {
+    if (bgMusic.error) {
+      setToastMsg(bgMusic.error);
+    }
+  }, [bgMusic.error]);
 
   useEffect(() => {
     if (!livePushAlert) return;
@@ -443,6 +450,10 @@ export default function App() {
       void refreshVideoAds();
     });
 
+    eventSource.addEventListener('promotions_updated', () => {
+      setPromotionsRefreshKey((k) => k + 1);
+    });
+
     eventSource.addEventListener('app_settings_updated', (evt) => {
       try {
         const incoming = JSON.parse((evt as MessageEvent<string>).data) as AppMaintenanceSettings;
@@ -464,8 +475,13 @@ export default function App() {
               typeof incoming.bg_music_volume === 'number'
                 ? incoming.bg_music_volume
                 : prev.bg_music_volume,
-            bg_music_active_id: incoming.bg_music_active_id || prev.bg_music_active_id,
-            bg_music_tracks: incoming.bg_music_tracks || prev.bg_music_tracks,
+            bg_music_active_id:
+              typeof incoming.bg_music_active_id === 'string'
+                ? incoming.bg_music_active_id
+                : prev.bg_music_active_id,
+            bg_music_tracks: Array.isArray(incoming.bg_music_tracks)
+              ? incoming.bg_music_tracks
+              : prev.bg_music_tracks,
             ramadan_section_enabled:
               typeof incoming.ramadan_section_enabled === 'boolean'
                 ? incoming.ramadan_section_enabled
@@ -510,8 +526,13 @@ export default function App() {
           typeof incoming.bg_music_volume === 'number'
             ? incoming.bg_music_volume
             : prev.bg_music_volume,
-        bg_music_active_id: incoming.bg_music_active_id || prev.bg_music_active_id,
-        bg_music_tracks: incoming.bg_music_tracks || prev.bg_music_tracks,
+        bg_music_active_id:
+          typeof incoming.bg_music_active_id === 'string'
+            ? incoming.bg_music_active_id
+            : prev.bg_music_active_id,
+        bg_music_tracks: Array.isArray(incoming.bg_music_tracks)
+          ? incoming.bg_music_tracks
+          : prev.bg_music_tracks,
         ramadan_section_enabled:
           typeof incoming.ramadan_section_enabled === 'boolean'
             ? incoming.ramadan_section_enabled
@@ -1585,12 +1606,17 @@ export default function App() {
               )}
             </div>
 
-            {bgMusic.adminEnabled && (
+            {bgMusic.adminEnabled && bgMusic.tracks.length > 0 && (
               <button
                 type="button"
                 onClick={() => {
                   playHapticFeedback('tap');
+                  clearBackgroundMusicError();
                   const outcome = toggleUserBackgroundMusicMute();
+                  if (outcome === 'empty') {
+                    showToast(isAr ? 'لا توجد مقاطع موسيقية متاحة حالياً.' : 'No audio tracks available.');
+                    return;
+                  }
                   showToast(
                     outcome === 'playing'
                       ? isAr
@@ -1612,18 +1638,22 @@ export default function App() {
                       : 'Mute background music'
                 }
                 title={
-                  bgMusic.userMuted
-                    ? isAr
-                      ? 'تشغيل موسيقى الخلفية'
-                      : 'Play background music'
-                    : `${bgMusic.activeTrackTitle} (${bgMusic.activeTrackIndex + 1}/${bgMusic.tracks.length})`
+                  bgMusic.error
+                    ? bgMusic.error
+                    : bgMusic.userMuted
+                      ? isAr
+                        ? 'تشغيل موسيقى الخلفية'
+                        : 'Play background music'
+                      : `${bgMusic.activeTrackTitle} (${bgMusic.activeTrackIndex + 1}/${bgMusic.tracks.length})`
                 }
                 className={`inline-flex items-center gap-1.5 h-10 px-2.5 rounded-xl border text-xs font-bold transition-colors shrink-0 ${
-                  bgMusic.userMuted
-                    ? 'border-slate-200 dark:border-teal-800 bg-slate-100 dark:bg-[#081C22] text-slate-500 dark:text-slate-400'
-                    : bgMusic.isPlaying
-                      ? 'border-emerald-300 dark:border-emerald-700 bg-[#ECFDF5] dark:bg-emerald-950/40 text-[#059669] dark:text-emerald-300'
-                      : 'border-orange-300 dark:border-teal-700 bg-[#FFF5EA] dark:bg-[#0B2832] text-[#FF5E1A] dark:text-amber-300 hover:border-[#FF5E1A]'
+                  bgMusic.error
+                    ? 'border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-200'
+                    : bgMusic.userMuted
+                      ? 'border-slate-200 dark:border-teal-800 bg-slate-100 dark:bg-[#081C22] text-slate-500 dark:text-slate-400'
+                      : bgMusic.isPlaying
+                        ? 'border-emerald-300 dark:border-emerald-700 bg-[#ECFDF5] dark:bg-emerald-950/40 text-[#059669] dark:text-emerald-300'
+                        : 'border-orange-300 dark:border-teal-700 bg-[#FFF5EA] dark:bg-[#0B2832] text-[#FF5E1A] dark:text-amber-300 hover:border-[#FF5E1A]'
                 }`}
               >
                 {bgMusic.userMuted ? (
@@ -1631,16 +1661,20 @@ export default function App() {
                 ) : (
                   <Music className={`w-4 h-4 shrink-0 ${bgMusic.isPlaying ? 'animate-pulse' : ''}`} />
                 )}
-                <span className="hidden xl:inline whitespace-nowrap">
-                  {bgMusic.userMuted
+                <span className={bgMusic.awaitingGesture || bgMusic.error ? 'inline whitespace-nowrap' : 'hidden xl:inline whitespace-nowrap'}>
+                  {bgMusic.error
                     ? isAr
-                      ? 'كتم'
-                      : 'Muted'
-                    : bgMusic.isPlaying
-                      ? `${isAr ? 'موسيقى' : 'Music'} (${bgMusic.activeTrackIndex + 1}/${bgMusic.tracks.length})`
-                      : isAr
-                        ? 'شغّل الموسيقى'
-                        : 'Play Music'}
+                      ? 'إعادة تشغيل'
+                      : 'Retry Audio'
+                    : bgMusic.userMuted
+                      ? isAr
+                        ? 'كتم'
+                        : 'Muted'
+                      : bgMusic.isPlaying
+                        ? `${isAr ? 'موسيقى' : 'Music'} (${bgMusic.activeTrackIndex + 1}/${bgMusic.tracks.length})`
+                        : isAr
+                          ? 'شغّل الموسيقى'
+                          : 'Play Music'}
                 </span>
               </button>
             )}
@@ -1707,7 +1741,7 @@ export default function App() {
                 scanHistory={scanHistory}
                 seasonalOffers={seasonalOffers}
                 videoAds={videoAds}
-                ramadanSectionEnabled={appSettings.ramadan_section_enabled !== false}
+                ramadanSectionEnabled={appSettings.ramadan_section_enabled === true}
                 newYearSectionEnabled={appSettings.new_year_section_enabled !== false}
                 refreshKey={promotionsRefreshKey}
                 focusAllergySignal={focusAllergySignal}

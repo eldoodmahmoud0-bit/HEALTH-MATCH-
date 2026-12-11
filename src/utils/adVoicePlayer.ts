@@ -117,7 +117,7 @@ function updateState(partial: Partial<AdVoiceState>) {
   state = { ...state, ...partial };
   if (partial.status && partial.status !== prevStatus) {
     const active = partial.status === 'playing' || partial.status === 'loading';
-    notifyAdAudioActive(active);
+    notifyAdAudioActive(active, 'ad-voice-player');
   }
   notify();
 }

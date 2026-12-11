@@ -13,8 +13,8 @@ import {
 } from 'lucide-react';
 import { useI18n } from '../i18n/I18nContext';
 import type { AppMaintenanceSettings, BackgroundMusicTrack } from '../types/healthMatch';
+import { resolvePlayableAudioUrl } from '../utils/backgroundMusicPlayer';
 import { playHapticFeedback } from '../utils/haptics';
-import { DEFAULT_BACKGROUND_MUSIC_TRACKS } from '../utils/supabaseClient';
 
 interface AdminMusicManagerSectionProps {
   adminToken: string;
@@ -49,19 +49,21 @@ export function AdminMusicManagerSection({
       ? initialSettings.bg_music_volume
       : 55
   );
-  const [tracks, setTracks] = useState<BackgroundMusicTrack[]>(
-    initialSettings?.bg_music_tracks && initialSettings.bg_music_tracks.length > 0
-      ? initialSettings.bg_music_tracks
-      : DEFAULT_BACKGROUND_MUSIC_TRACKS
+  const [tracks, setTracks] = useState<BackgroundMusicTrack[]>(() =>
+    Array.isArray(initialSettings?.bg_music_tracks) ? initialSettings.bg_music_tracks : []
   );
   const [activeTrackId, setActiveTrackId] = useState<string>(
-    initialSettings?.bg_music_active_id || DEFAULT_BACKGROUND_MUSIC_TRACKS[0].id
+    initialSettings?.bg_music_active_id ||
+      (Array.isArray(initialSettings?.bg_music_tracks)
+        ? initialSettings.bg_music_tracks[0]?.id || ''
+        : '')
   );
 
   const [newTrackTitle, setNewTrackTitle] = useState('');
   const [newTrackUrl, setNewTrackUrl] = useState('');
   const [uploadingMp3, setUploadingMp3] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const [deletingTrackId, setDeletingTrackId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
@@ -69,7 +71,7 @@ export function AdminMusicManagerSection({
   const previewAudioRef = useRef<HTMLAudioElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  // مزامنة القيم عند جلب إعدادات app_settings من الخادم / Supabase
+  // مزامنة القيم من قاعدة بيانات Supabase (مصدر الحقيقة الوحيد — بما فيها القائمة الفارغة عند الحذف)
   useEffect(() => {
     if (!initialSettings) return;
     if (typeof initialSettings.bg_music_enabled === 'boolean') {
@@ -78,10 +80,15 @@ export function AdminMusicManagerSection({
     if (typeof initialSettings.bg_music_volume === 'number') {
       setVolume(initialSettings.bg_music_volume);
     }
-    if (Array.isArray(initialSettings.bg_music_tracks) && initialSettings.bg_music_tracks.length > 0) {
+    if (Array.isArray(initialSettings.bg_music_tracks)) {
       setTracks(initialSettings.bg_music_tracks);
-    }
-    if (typeof initialSettings.bg_music_active_id === 'string' && initialSettings.bg_music_active_id) {
+      const nextActive =
+        typeof initialSettings.bg_music_active_id === 'string' &&
+        initialSettings.bg_music_tracks.some((t) => t.id === initialSettings.bg_music_active_id)
+          ? initialSettings.bg_music_active_id
+          : initialSettings.bg_music_tracks[0]?.id || '';
+      setActiveTrackId(nextActive);
+    } else if (typeof initialSettings.bg_music_active_id === 'string') {
       setActiveTrackId(initialSettings.bg_music_active_id);
     }
   }, [initialSettings]);
@@ -111,24 +118,56 @@ export function AdminMusicManagerSection({
       return;
     }
 
+    const playableUrl = resolvePlayableAudioUrl(track.url);
+    if (!playableUrl) {
+      setPreviewTrackId(null);
+      setNotice({
+        type: 'err',
+        text: isAr
+          ? `رابط المقطع "${track.title}" غير صالح.`
+          : `Invalid audio URL for "${track.title}".`,
+      });
+      return;
+    }
+
     try {
       if (!previewAudioRef.current) {
         previewAudioRef.current = new Audio();
+        previewAudioRef.current.setAttribute('playsinline', 'true');
+        previewAudioRef.current.setAttribute('webkit-playsinline', 'true');
         previewAudioRef.current.onended = () => setPreviewTrackId(null);
         previewAudioRef.current.onerror = () => {
+          const code = previewAudioRef.current?.error?.code;
           setPreviewTrackId(null);
           setNotice({
             type: 'err',
-            text: isAr ? 'تعذر معاينة الملف الصوتي.' : 'Could not preview audio track.',
+            text:
+              code === 4
+                ? isAr
+                  ? 'تعذر تشغيل الملف الصوتي: الرابط غير مدعوم أو غير متاح (تأكد من استخدام رابط HTTPS عام من Supabase Storage).'
+                  : 'Unsupported or unreachable audio source URL.'
+                : code === 2
+                  ? isAr
+                    ? 'فشل تحميل الملف الصوتي بسبب انقطاع الشبكة.'
+                    : 'Network error while loading audio file.'
+                  : isAr
+                    ? 'تعذر معاينة الملف الصوتي.'
+                    : 'Could not preview audio track.',
           });
         };
       }
-      previewAudioRef.current.src = track.url;
+      previewAudioRef.current.src = playableUrl;
       previewAudioRef.current.volume = Math.max(0, Math.min(1, volume / 100));
       await previewAudioRef.current.play();
       setPreviewTrackId(track.id);
     } catch {
       setPreviewTrackId(null);
+      setNotice({
+        type: 'err',
+        text: isAr
+          ? 'تعذر بدء تشغيل المعاينة. تأكد من السماح بالصوت وصحة رابط MP3.'
+          : 'Could not start audio preview.',
+      });
     }
   };
 
@@ -334,25 +373,72 @@ export function AdminMusicManagerSection({
     }
   };
 
-  const handleDeleteTrack = (trackId: string) => {
-    if (tracks.length <= 1) {
-      setNotice({
-        type: 'err',
-        text: isAr
-          ? 'يجب الاحتفاظ بمقطع موسيقي واحد على الأقل في القائمة.'
-          : 'At least one background music track must remain.',
-      });
-      return;
-    }
+  const handleDeleteTrack = async (trackId: string) => {
+    if (!adminToken || deletingTrackId) return;
     playHapticFeedback('tap');
-    const nextTracks = tracks.filter((t) => t.id !== trackId);
-    setTracks(nextTracks);
-    if (activeTrackId === trackId) {
-      setActiveTrackId(nextTracks[0].id);
-    }
+    setDeletingTrackId(trackId);
+    setNotice(null);
+
     if (previewTrackId === trackId && previewAudioRef.current) {
       previewAudioRef.current.pause();
       setPreviewTrackId(null);
+    }
+
+    try {
+      const res = await fetch(`/api/admin/music/tracks/${encodeURIComponent(trackId)}`, {
+        method: 'DELETE',
+        headers: {
+          Authorization: `Bearer ${adminToken}`,
+        },
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        settings?: AppMaintenanceSettings;
+        error?: string;
+        storageDeleted?: boolean;
+      };
+
+      if (res.status === 401) {
+        onAuthExpired?.();
+        return;
+      }
+
+      if (!res.ok || !data.settings) {
+        setNotice({
+          type: 'err',
+          text:
+            data.error ||
+            (isAr
+              ? 'تعذر حذف المقطع من قاعدة بيانات Supabase. تأكد من صلاحيات RLS.'
+              : 'Failed to delete track from Supabase.'),
+        });
+        return;
+      }
+
+      const nextTracks = Array.isArray(data.settings.bg_music_tracks)
+        ? data.settings.bg_music_tracks
+        : [];
+      setTracks(nextTracks);
+      setActiveTrackId(data.settings.bg_music_active_id || nextTracks[0]?.id || '');
+      onSettingsSaved?.(data.settings);
+      playHapticFeedback('success');
+      setNotice({
+        type: 'ok',
+        text: isAr
+          ? data.storageDeleted
+            ? 'تم حذف المقطع من قاعدة البيانات وملف الصوت من Supabase Storage نهائياً.'
+            : 'تم حذف المقطع من قاعدة البيانات نهائياً ولن يعود عند إعادة التحميل.'
+          : 'Track permanently deleted from database.',
+      });
+    } catch {
+      setNotice({
+        type: 'err',
+        text: isAr
+          ? 'حدث خطأ أثناء الاتصال بالخادم لحذف المقطع.'
+          : 'Network error while deleting track.',
+      });
+    } finally {
+      setDeletingTrackId(null);
     }
   };
 
@@ -527,79 +613,88 @@ export function AdminMusicManagerSection({
           </span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {tracks.map((track) => {
-            const isActive = track.id === activeTrackId;
-            const isPreviewing = previewTrackId === track.id;
-            return (
-              <div
-                key={track.id}
-                className={`rounded-2xl border p-3.5 flex items-center justify-between gap-3 transition-all ${
-                  isActive
-                    ? 'border-[#059669] bg-[#ECFDF5]/80 dark:bg-emerald-950/35 dark:border-emerald-600'
-                    : 'border-slate-200 dark:border-teal-800 bg-white dark:bg-[#0B2832]'
-                }`}
-              >
-                <button
-                  type="button"
-                  onClick={() => {
-                    playHapticFeedback('tap');
-                    setActiveTrackId(track.id);
-                  }}
-                  className="flex items-center gap-3 min-w-0 flex-1 text-start"
+        {tracks.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-orange-200 dark:border-teal-800 bg-white/80 dark:bg-[#0B2832] p-6 text-center text-xs font-semibold text-slate-600 dark:text-teal-200/80">
+            {isAr
+              ? 'لا توجد مقاطع موسيقية في قائمة التشغيل حالياً. ارفع ملف MP3 من الأسفل أو أضف رابط HTTPS مباشر.'
+              : 'No background music tracks in the playlist yet. Upload an MP3 or add an HTTPS URL below.'}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {tracks.map((track) => {
+              const isActive = track.id === activeTrackId;
+              const isPreviewing = previewTrackId === track.id;
+              const isDeleting = deletingTrackId === track.id;
+              return (
+                <div
+                  key={track.id}
+                  className={`rounded-2xl border p-3.5 flex items-center justify-between gap-3 transition-all ${
+                    isActive
+                      ? 'border-[#059669] bg-[#ECFDF5]/80 dark:bg-emerald-950/35 dark:border-emerald-600'
+                      : 'border-slate-200 dark:border-teal-800 bg-white dark:bg-[#0B2832]'
+                  }`}
                 >
-                  <span
-                    className={`flex h-5 w-5 items-center justify-center rounded-full border-2 shrink-0 ${
-                      isActive
-                        ? 'border-[#059669] bg-[#059669] text-white'
-                        : 'border-slate-300 dark:border-teal-600'
-                    }`}
-                  >
-                    {isActive && <span className="h-2 w-2 rounded-full bg-white" />}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-xs sm:text-sm font-extrabold text-[#0F4C5C] dark:text-teal-50 truncate">
-                      {track.title}
-                    </p>
-                    <p dir="ltr" className="text-[11px] font-mono text-slate-500 dark:text-teal-300 truncate">
-                      {track.url}
-                    </p>
-                  </div>
-                </button>
-
-                <div className="flex items-center gap-1.5 shrink-0">
                   <button
                     type="button"
-                    onClick={() => void handleTogglePreview(track)}
-                    aria-label={isPreviewing ? 'إيقاف المعاينة' : 'معاينة المقطع'}
-                    className={`flex h-9 w-9 items-center justify-center rounded-xl border transition-colors ${
-                      isPreviewing
-                        ? 'border-[#FF5E1A] bg-[#FF5E1A] text-white'
-                        : 'border-teal-200 dark:border-teal-700 bg-[#F0FDFA] dark:bg-[#081F26] text-[#0F4C5C] dark:text-teal-100 hover:border-[#FF5E1A]'
-                    }`}
+                    onClick={() => {
+                      playHapticFeedback('tap');
+                      setActiveTrackId(track.id);
+                    }}
+                    className="flex items-center gap-3 min-w-0 flex-1 text-start"
                   >
-                    {isPreviewing ? (
-                      <Pause className="w-4 h-4 fill-current" />
-                    ) : (
-                      <Play className="w-4 h-4 fill-current" />
-                    )}
+                    <span
+                      className={`flex h-5 w-5 items-center justify-center rounded-full border-2 shrink-0 ${
+                        isActive
+                          ? 'border-[#059669] bg-[#059669] text-white'
+                          : 'border-slate-300 dark:border-teal-600'
+                      }`}
+                    >
+                      {isActive && <span className="h-2 w-2 rounded-full bg-white" />}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-xs sm:text-sm font-extrabold text-[#0F4C5C] dark:text-teal-50 truncate">
+                        {track.title}
+                      </p>
+                      <p dir="ltr" className="text-[11px] font-mono text-slate-500 dark:text-teal-300 truncate">
+                        {track.url}
+                      </p>
+                    </div>
                   </button>
 
-                  {tracks.length > 1 && (
+                  <div className="flex items-center gap-1.5 shrink-0">
                     <button
                       type="button"
-                      onClick={() => handleDeleteTrack(track.id)}
-                      aria-label={isAr ? 'حذف المقطع' : 'Remove track'}
-                      className="flex h-9 w-9 items-center justify-center rounded-xl border border-red-200 dark:border-red-800/60 bg-white dark:bg-[#081F26] text-red-600 dark:text-red-300 hover:bg-red-50"
+                      onClick={() => void handleTogglePreview(track)}
+                      aria-label={isPreviewing ? 'إيقاف المعاينة' : 'معاينة المقطع'}
+                      className={`flex h-9 w-9 items-center justify-center rounded-xl border transition-colors ${
+                        isPreviewing
+                          ? 'border-[#FF5E1A] bg-[#FF5E1A] text-white'
+                          : 'border-teal-200 dark:border-teal-700 bg-[#F0FDFA] dark:bg-[#081F26] text-[#0F4C5C] dark:text-teal-100 hover:border-[#FF5E1A]'
+                      }`}
                     >
-                      <Trash2 className="w-4 h-4" />
+                      {isPreviewing ? (
+                        <Pause className="w-4 h-4 fill-current" />
+                      ) : (
+                        <Play className="w-4 h-4 fill-current" />
+                      )}
                     </button>
-                  )}
+
+                    <button
+                      type="button"
+                      disabled={Boolean(deletingTrackId)}
+                      aria-busy={isDeleting}
+                      onClick={() => void handleDeleteTrack(track.id)}
+                      aria-label={isAr ? 'حذف المقطع نهائياً' : 'Delete track permanently'}
+                      className="flex h-9 w-9 items-center justify-center rounded-xl border border-red-200 dark:border-red-800/60 bg-white dark:bg-[#081F26] text-red-600 dark:text-red-300 hover:bg-red-50 disabled:opacity-50"
+                    >
+                      <Trash2 className={`w-4 h-4 ${isDeleting ? 'animate-pulse' : ''}`} />
+                    </button>
+                  </div>
                 </div>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* إضافة مقطع جديد (رفع ملف MP3 أو إدخال رابط مباشر) */}

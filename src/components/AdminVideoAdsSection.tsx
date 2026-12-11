@@ -67,7 +67,7 @@ export function extractYouTubeEmbedUrl(url: string): string | null {
       }
     }
     if (/^[a-zA-Z0-9_-]{6,20}$/.test(videoId)) {
-      return `https://www.youtube-nocookie.com/embed/${videoId}?rel=0`;
+      return `https://www.youtube-nocookie.com/embed/${videoId}?rel=0&enablejsapi=1`;
     }
   } catch {
     return null;
@@ -97,7 +97,7 @@ export function AdminVideoAdsSection({
   const [description, setDescription] = useState('');
   const [videoUrl, setVideoUrl] = useState('');
   const [promoCode, setPromoCode] = useState('');
-  const [posterUrl, setPosterUrl] = useState(POSTER_PRESETS[0].url);
+  const [posterUrl, setPosterUrl] = useState('');
   const [safeForAllergies, setSafeForAllergies] = useState<AllergyKey[]>(['lactose', 'gluten']);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -132,7 +132,7 @@ export function AdminVideoAdsSection({
     setDescription('');
     setVideoUrl('');
     setPromoCode('');
-    setPosterUrl(POSTER_PRESETS[0].url);
+    setPosterUrl('');
     setSafeForAllergies(['lactose', 'gluten']);
   };
 
@@ -356,7 +356,7 @@ export function AdminVideoAdsSection({
     setDescription(ad.description || '');
     setVideoUrl(ad.videoUrl);
     setPromoCode(ad.promoCode || '');
-    setPosterUrl(ad.posterUrl || POSTER_PRESETS[0].url);
+    setPosterUrl(ad.posterUrl || '');
     setSafeForAllergies(ad.safeForAllergies || []);
     setNotice(null);
   };
@@ -645,11 +645,24 @@ export function AdminVideoAdsSection({
             />
           </div>
 
-          {/* Poster Image Picker */}
+          {/* Optional Poster Image Picker */}
           <div className="space-y-2">
-            <label className="block text-xs font-bold text-[#0F4C5C] dark:text-teal-100">
-              {isAr ? 'صورة الغلاف قبل التشغيل' : 'Video Poster Thumbnail'}
-            </label>
+            <div className="flex items-center justify-between gap-2">
+              <label className="block text-xs font-bold text-[#0F4C5C] dark:text-teal-100">
+                {isAr
+                  ? 'صورة الغلاف / البديل الاحتياطي (اختياري — الفيديو يظهر أولاً دائماً)'
+                  : 'Optional Poster / Fallback Image (Video Always Has Priority)'}
+              </label>
+              {posterUrl && (
+                <button
+                  type="button"
+                  onClick={() => setPosterUrl('')}
+                  className="text-[11px] font-bold text-red-600 hover:underline"
+                >
+                  {isAr ? 'بدون صورة غلاف' : 'Remove poster'}
+                </button>
+              )}
+            </div>
             <div className="grid grid-cols-3 gap-2">
               {POSTER_PRESETS.map((img) => {
                 const selected = posterUrl === img.url;
@@ -659,7 +672,7 @@ export function AdminVideoAdsSection({
                     type="button"
                     onClick={() => {
                       playHapticFeedback('tap');
-                      setPosterUrl(img.url);
+                      setPosterUrl((prev) => (prev === img.url ? '' : img.url));
                     }}
                     className={`rounded-xl overflow-hidden border text-right transition-all ${
                       selected

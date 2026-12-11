@@ -55,6 +55,7 @@ export function AudioAdPlayerBar() {
         <motion.aside
           key="hm-audio-ad-bar"
           dir={dir}
+          data-hm-ad-player="true"
           aria-label={isAr ? 'مشغل الإعلانات الصوتية' : 'Audio Ad Player'}
           initial={{ opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}

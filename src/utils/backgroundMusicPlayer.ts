@@ -1,15 +1,13 @@
 import { useEffect, useState } from 'react';
 import type { AppMaintenanceSettings, BackgroundMusicTrack } from '../types/healthMatch';
-import { DEFAULT_BACKGROUND_MUSIC_TRACKS, normalizeBackgroundMusicTracks } from './supabaseClient';
+import { normalizeBackgroundMusicTracks } from './supabaseClient';
 
 /**
  * وحدة التحكم في موسيقى الخلفية المتتابعة (Sequential Playlist) لتطبيق HEALTH MATCH:
- * - تقرأ قائمة المقاطع والإعدادات من لوحة الإدارة (Supabase app_settings).
- * - تشغّل جميع المقاطع المضافة وراء بعضها تلقائياً (عند انتهاء مقطع ينتقل تلقائياً للتالي في القائمة).
- * - تحترم سياسات التشغيل التلقائي على الهواتف الذكية (iOS Safari / Android Chrome / Capacitor)
- *   فتبدأ التشغيل فور أول نقرة أو لمسة موثوقة من المستخدم، أو عند الضغط المباشر على زر الموسيقى.
- * - تتوقف تلقائياً أثناء تشغيل أي إعلان صوتي بشري (MP3 Audio Ad) وتستأنف بعد انتهائه.
- * - تتوقف تلقائياً عند انتقال التطبيق إلى الخلفية (visibilitychange / pagehide).
+ * - قاعدة بيانات Supabase (app_settings) هي مصدر الحقيقة الوحيد للقائمة (لا تعيد تعبئة أي أغاني محذوفة).
+ * - تحل روابط الصوت لتعمل عبر HTTPS/مسار ويب صحيح على الهواتف (iOS Safari / Android Chrome / Capacitor).
+ * - متوافقة مع قيود التشغيل التلقائي على الهاتف عبر ربط التشغيل بتفاعل المستخدم وزر تشغيل/كتم واضح.
+ * - تتعامل مع أحداث الأخطاء (error event / MediaError) برسالة حالة واضحة بدلاً من الفشل الصامت.
  */
 
 const USER_MUTE_STORAGE_KEY = 'health_match_bg_music_user_muted_v1';
@@ -40,10 +38,10 @@ function readInitialUserMuted(): boolean {
 let state: BackgroundMusicState = {
   adminEnabled: true,
   adminVolume: 55,
-  activeTrackId: DEFAULT_BACKGROUND_MUSIC_TRACKS[0].id,
-  activeTrackTitle: DEFAULT_BACKGROUND_MUSIC_TRACKS[0].title,
+  activeTrackId: '',
+  activeTrackTitle: '',
   activeTrackIndex: 0,
-  tracks: DEFAULT_BACKGROUND_MUSIC_TRACKS,
+  tracks: [],
   userMuted: readInitialUserMuted(),
   isPlaying: false,
   pausedByAd: false,
@@ -56,10 +54,15 @@ let bgAudioEl: HTMLAudioElement | null = null;
 let loadedTrackUrl = '';
 let lastSyncedAdminActiveId: string | null = null;
 let listenersAttached = false;
-let adIsCurrentlyActive = false;
+const activeAdSources = new Set<string>();
 let playbackAllowed = false;
 let startingPlaybackPromise: Promise<boolean> | null = null;
 let advancingToNextTrack = false;
+let consecutiveErrors = 0;
+
+function isAdActive(): boolean {
+  return activeAdSources.size > 0;
+}
 
 function notify() {
   const snapshot = { ...state };
@@ -71,11 +74,12 @@ function updateState(partial: Partial<BackgroundMusicState>) {
   notify();
 }
 
-function getActiveTrack(): BackgroundMusicTrack {
+function getActiveTrack(): BackgroundMusicTrack | null {
+  if (state.tracks.length === 0) return null;
   return (
     state.tracks.find((track) => track.id === state.activeTrackId) ||
     state.tracks[0] ||
-    DEFAULT_BACKGROUND_MUSIC_TRACKS[0]
+    null
   );
 }
 
@@ -84,23 +88,64 @@ function clampVolume(raw: number): number {
   return Math.max(0, Math.min(100, Math.round(raw)));
 }
 
-function isAllowedAudioUrl(url: string): boolean {
-  const trimmed = url.trim();
-  if (!trimmed) return false;
+export function resolvePlayableAudioUrl(rawUrl: string): string | null {
+  const trimmed = rawUrl.trim();
+  if (!trimmed || trimmed.includes('..')) return null;
+
   if (trimmed.startsWith('/assets/audio/') || trimmed.startsWith('/api/media/music/')) {
-    return !trimmed.includes('..');
+    if (typeof window === 'undefined') return trimmed;
+    const protocol = window.location.protocol;
+    const configuredBase = (
+      (import.meta.env.VITE_API_BASE_URL as string | undefined) || ''
+    )
+      .trim()
+      .replace(/\/+$/, '');
+    if ((protocol === 'capacitor:' || protocol === 'file:') && configuredBase) {
+      return `${configuredBase}${trimmed}`;
+    }
+    if (window.location.origin && window.location.origin !== 'null') {
+      return `${window.location.origin}${trimmed}`;
+    }
+    return trimmed;
   }
+
   try {
     const parsed = new URL(trimmed);
-    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.toString();
+    }
   } catch {
-    return false;
+    return null;
+  }
+  return null;
+}
+
+function describeAudioError(audio: HTMLAudioElement | null, trackTitle?: string): string {
+  const label = trackTitle ? ` (${trackTitle})` : '';
+  const code = audio?.error?.code;
+  switch (code) {
+    case 1:
+      return `تم إيقاف تحميل الملف الصوتي${label} قبل اكتماله.`;
+    case 2:
+      return `فشل تحميل الملف الصوتي${label} بسبب مشكلة في الشبكة أو انقطاع الاتصال.`;
+    case 3:
+      return `تعذر فك تشفير الملف الصوتي${label} — تأكد أن الملف بصيغة MP3 سليمة.`;
+    case 4:
+      return `تعذر تشغيل الملف الصوتي${label} على متصفح الهاتف (تأكد من وجود رابط HTTPS عام وصالح من Supabase Storage).`;
+    default:
+      return `تعذر تشغيل الملف الصوتي${label}. اضغط على زر الموسيقى لإعادة المحاولة.`;
   }
 }
 
 function triggerSequentialAdvance() {
   if (advancingToNextTrack) return;
-  if (!playbackAllowed || !state.adminEnabled || state.userMuted || adIsCurrentlyActive) {
+  if (
+    !playbackAllowed ||
+    !state.adminEnabled ||
+    state.userMuted ||
+    isAdActive() ||
+    state.tracks.length === 0
+  ) {
     updateState({ isPlaying: false });
     return;
   }
@@ -124,14 +169,20 @@ function getOrCreateBgAudio(): HTMLAudioElement | null {
 
   if (!bgAudioEl) {
     bgAudioEl = new Audio();
-    // إذا كان هناك أكثر من أغنية، نوقف التكرار المفرد لكي ينتقل للأغنية التالية تلقائياً وراء بعضها عند الانتهاء
     bgAudioEl.loop = state.tracks.length <= 1;
-    bgAudioEl.preload = 'auto';
+    bgAudioEl.preload = 'metadata';
     bgAudioEl.setAttribute('playsinline', 'true');
+    bgAudioEl.setAttribute('webkit-playsinline', 'true');
     bgAudioEl.dataset.hmRole = 'background-music';
 
     bgAudioEl.addEventListener('playing', () => {
+      if (isAdActive()) {
+        bgAudioEl?.pause();
+        updateState({ isPlaying: false, pausedByAd: true });
+        return;
+      }
       advancingToNextTrack = false;
+      consecutiveErrors = 0;
       updateState({ isPlaying: true, awaitingGesture: false, error: null });
     });
 
@@ -141,12 +192,10 @@ function getOrCreateBgAudio(): HTMLAudioElement | null {
       }
     });
 
-    // الانتقال التلقائي للأغنية التالية وراء بعضها فور انتهاء المقطع الحالي دون الضغط على أي زر
     bgAudioEl.addEventListener('ended', () => {
       triggerSequentialAdvance();
     });
 
-    // حماية إضافية على بعض متصفحات الموبايل إذا تأخر حدث ended لحظة الوصول لنهاية الملف
     bgAudioEl.addEventListener('timeupdate', () => {
       if (
         bgAudioEl &&
@@ -161,8 +210,17 @@ function getOrCreateBgAudio(): HTMLAudioElement | null {
     });
 
     bgAudioEl.addEventListener('error', () => {
-      // في حال تعذر تشغيل مقطع معين وكان هناك غيره، نحاول الانتقال تلقائياً للتالي
-      if (playbackAllowed && state.tracks.length > 1 && state.adminEnabled && !state.userMuted) {
+      const failedTrack = getActiveTrack();
+      const errMessage = describeAudioError(bgAudioEl, failedTrack?.title);
+      consecutiveErrors += 1;
+
+      if (
+        playbackAllowed &&
+        state.tracks.length > 1 &&
+        consecutiveErrors < state.tracks.length &&
+        state.adminEnabled &&
+        !state.userMuted
+      ) {
         const currentIdx = Math.max(
           0,
           state.tracks.findIndex((t) => t.id === state.activeTrackId)
@@ -173,9 +231,11 @@ function getOrCreateBgAudio(): HTMLAudioElement | null {
           return;
         }
       }
+
       updateState({
         isPlaying: false,
-        error: 'تعذر تحميل مقطع موسيقى الخلفية المحدد.',
+        awaitingGesture: false,
+        error: errMessage,
       });
     });
   }
@@ -205,7 +265,7 @@ async function attemptPlayWithCanPlayRetry(audio: HTMLAudioElement): Promise<voi
           settled = true;
           cleanup();
           audio.play().then(resolve).catch(reject);
-        }, 650);
+        }, 700);
         audio.addEventListener('canplay', onCanPlay, { once: true });
       });
       return;
@@ -220,10 +280,32 @@ async function tryStartPlayback(): Promise<boolean> {
   }
 
   startingPlaybackPromise = (async () => {
-    if (!playbackAllowed || !state.adminEnabled || state.userMuted || adIsCurrentlyActive) {
+    if (
+      !playbackAllowed ||
+      !state.adminEnabled ||
+      state.userMuted ||
+      isAdActive() ||
+      state.tracks.length === 0
+    ) {
       return false;
     }
     if (typeof document !== 'undefined' && document.hidden) {
+      return false;
+    }
+
+    const track = getActiveTrack();
+    if (!track) {
+      updateState({ isPlaying: false, awaitingGesture: false });
+      return false;
+    }
+
+    const playableUrl = resolvePlayableAudioUrl(track.url);
+    if (!playableUrl) {
+      updateState({
+        isPlaying: false,
+        awaitingGesture: false,
+        error: `رابط المقطع "${track.title}" غير صالح أو غير مدعوم.`,
+      });
       return false;
     }
 
@@ -231,16 +313,18 @@ async function tryStartPlayback(): Promise<boolean> {
     if (!audio) return false;
 
     audio.loop = state.tracks.length <= 1;
-    const track = getActiveTrack();
-    if (!isAllowedAudioUrl(track.url)) return false;
-
     const targetVol = clampVolume(state.adminVolume) / 100;
     audio.volume = targetVol;
     audio.muted = state.userMuted || targetVol <= 0;
 
-    if (loadedTrackUrl !== track.url) {
-      loadedTrackUrl = track.url;
-      audio.src = track.url;
+    if (loadedTrackUrl !== playableUrl) {
+      loadedTrackUrl = playableUrl;
+      audio.src = playableUrl;
+      try {
+        audio.load();
+      } catch {
+        // Ignore load errors on older browsers
+      }
     }
 
     if (!audio.paused) {
@@ -250,15 +334,26 @@ async function tryStartPlayback(): Promise<boolean> {
 
     try {
       await attemptPlayWithCanPlayRetry(audio);
+      if (!playbackAllowed || !state.adminEnabled || state.userMuted || isAdActive()) {
+        if (!audio.paused) {
+          audio.pause();
+        }
+        updateState({
+          isPlaying: false,
+          pausedByAd: isAdActive() ? true : state.pausedByAd,
+        });
+        return false;
+      }
+      consecutiveErrors = 0;
       updateState({ isPlaying: true, awaitingGesture: false, error: null });
       return true;
     } catch (err) {
       if (err instanceof Error && err.name === 'NotAllowedError') {
-        updateState({ isPlaying: false, awaitingGesture: true });
+        updateState({ isPlaying: false, awaitingGesture: true, error: null });
       } else {
         updateState({
           isPlaying: false,
-          error: 'تعذر تشغيل مقطع موسيقى الخلفية.',
+          error: describeAudioError(audio, track.title),
         });
       }
       return false;
@@ -291,11 +386,17 @@ function ensureGlobalListeners() {
   }
   listenersAttached = true;
 
-  // إيقاف موسيقى الخلفية عند انتقال التطبيق إلى الخلفية واستئنافها عند العودة
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       pauseInternal('background');
-    } else if (playbackAllowed && state.adminEnabled && !state.userMuted && !adIsCurrentlyActive) {
+    } else if (
+      playbackAllowed &&
+      state.adminEnabled &&
+      !state.userMuted &&
+      !isAdActive() &&
+      state.tracks.length > 0 &&
+      !state.error
+    ) {
       void tryStartPlayback();
     }
   });
@@ -304,14 +405,67 @@ function ensureGlobalListeners() {
     pauseInternal('background');
   });
 
-  // استخدام أول لمسة أو نقرة بعد دخول صفحة المنتجات لتفعيل التشغيل المتتابع تلقائياً
-  const handleUserActivation = () => {
+  const syncDomAdMedia = () => {
+    const mediaEls = document.querySelectorAll<HTMLMediaElement>('[data-hm-ad-media="true"]');
+    const anyPlaying = Array.from(mediaEls).some((el) => !el.paused && !el.ended);
+    notifyAdAudioActive(anyPlaying, 'ad-media-element');
+  };
+
+  document.addEventListener(
+    'play',
+    (event) => {
+      const target = event.target;
+      if (
+        target instanceof HTMLMediaElement &&
+        target !== bgAudioEl &&
+        target.dataset?.hmRole !== 'background-music' &&
+        target.dataset?.hmAdMedia === 'true'
+      ) {
+        notifyAdAudioActive(true, 'ad-media-element');
+      }
+    },
+    true
+  );
+
+  document.addEventListener(
+    'pause',
+    (event) => {
+      if (
+        event.target instanceof HTMLMediaElement &&
+        event.target.dataset?.hmAdMedia === 'true'
+      ) {
+        syncDomAdMedia();
+      }
+    },
+    true
+  );
+
+  document.addEventListener(
+    'ended',
+    (event) => {
+      if (
+        event.target instanceof HTMLMediaElement &&
+        event.target.dataset?.hmAdMedia === 'true'
+      ) {
+        syncDomAdMedia();
+      }
+    },
+    true
+  );
+
+  const handleUserActivation = (event: Event) => {
+    const targetEl = event.target instanceof Element ? event.target : null;
+    if (targetEl && targetEl.closest('[data-hm-ad-player], [data-hm-ad-media]')) {
+      return;
+    }
     if (
       playbackAllowed &&
       state.adminEnabled &&
       !state.userMuted &&
-      !adIsCurrentlyActive &&
-      !state.isPlaying
+      !isAdActive() &&
+      state.tracks.length > 0 &&
+      !state.isPlaying &&
+      !state.error
     ) {
       void tryStartPlayback();
     }
@@ -326,9 +480,6 @@ if (typeof window !== 'undefined') {
   ensureGlobalListeners();
 }
 
-/**
- * تشغيل مقطع محدد من قائمة التشغيل حسب المعرف (ID).
- */
 export async function playBackgroundTrackById(
   trackId: string,
   forceRestart = true
@@ -336,13 +487,14 @@ export async function playBackgroundTrackById(
   const index = state.tracks.findIndex((t) => t.id === trackId);
   if (index === -1) return null;
   const track = state.tracks[index];
+  const playableUrl = resolvePlayableAudioUrl(track.url);
 
   updateState({
     activeTrackId: track.id,
     activeTrackTitle: track.title,
     activeTrackIndex: index,
     userMuted: false,
-    error: null,
+    error: playableUrl ? null : `رابط المقطع "${track.title}" غير صالح.`,
   });
 
   try {
@@ -351,25 +503,28 @@ export async function playBackgroundTrackById(
     // Ignore storage errors
   }
 
+  if (!playableUrl) return track;
+
   const audio = getOrCreateBgAudio();
   if (!audio) return track;
 
   audio.loop = state.tracks.length <= 1;
-  if (forceRestart || loadedTrackUrl !== track.url) {
-    loadedTrackUrl = track.url;
-    audio.src = track.url;
+  if (forceRestart || loadedTrackUrl !== playableUrl) {
+    loadedTrackUrl = playableUrl;
+    audio.src = playableUrl;
+    try {
+      audio.load();
+    } catch {
+      // Ignore load errors
+    }
   }
 
-  if (playbackAllowed && state.adminEnabled && !adIsCurrentlyActive) {
+  if (playbackAllowed && state.adminEnabled && !isAdActive()) {
     await tryStartPlayback();
   }
   return track;
 }
 
-/**
- * السماح أو منع تشغيل موسيقى الخلفية حسب الصفحة الحالية
- * (لا تعمل في صفحة التسجيل أو الصيانة أو الإدارة، وتبدأ فور التسجيل والدخول لأول صفحة المنتجات).
- */
 export function setBackgroundMusicPlaybackAllowed(
   allowed: boolean,
   triggerImmediatePlay = true
@@ -384,14 +539,17 @@ export function setBackgroundMusicPlaybackAllowed(
     return;
   }
 
-  if (triggerImmediatePlay && state.adminEnabled && !state.userMuted && !adIsCurrentlyActive) {
+  if (
+    triggerImmediatePlay &&
+    state.adminEnabled &&
+    !state.userMuted &&
+    !isAdActive() &&
+    state.tracks.length > 0
+  ) {
     void tryStartPlayback();
   }
 }
 
-/**
- * الانتقال التلقائي إلى الأغنية التالية في قائمة التشغيل (أو العودة للأولى عند النهاية).
- */
 export async function playNextBackgroundTrack(
   autoAdvance = false
 ): Promise<BackgroundMusicTrack | null> {
@@ -410,9 +568,6 @@ export async function playNextBackgroundTrack(
   return playBackgroundTrackById(nextTrack.id, true);
 }
 
-/**
- * العودة إلى الأغنية السابقة في قائمة التشغيل.
- */
 export async function playPrevBackgroundTrack(): Promise<BackgroundMusicTrack | null> {
   if (state.tracks.length === 0) return null;
   const currentIdx = Math.max(
@@ -425,13 +580,10 @@ export async function playPrevBackgroundTrack(): Promise<BackgroundMusicTrack | 
   return playBackgroundTrackById(prevTrack.id, true);
 }
 
-/**
- * تطبيق الإعدادات القادمة من Supabase / لوحة الإدارة لحظياً على مشغل موسيقى الخلفية.
- */
 export function syncBackgroundMusicSettings(settings: Partial<AppMaintenanceSettings>): void {
-  const prevTrackUrl = getActiveTrack().url;
+  const prevTrackUrl = getActiveTrack()?.url || '';
 
-  const nextTracks = settings.bg_music_tracks
+  const nextTracks = Array.isArray(settings.bg_music_tracks)
     ? normalizeBackgroundMusicTracks(settings.bg_music_tracks)
     : state.tracks;
 
@@ -445,29 +597,61 @@ export function syncBackgroundMusicSettings(settings: Partial<AppMaintenanceSett
       ? clampVolume(settings.bg_music_volume)
       : state.adminVolume;
 
+  if (nextTracks.length === 0) {
+    lastSyncedAdminActiveId = null;
+    loadedTrackUrl = '';
+    consecutiveErrors = 0;
+    if (bgAudioEl) {
+      try {
+        bgAudioEl.pause();
+        bgAudioEl.removeAttribute('src');
+        bgAudioEl.load();
+      } catch {
+        // Ignore cleanup errors
+      }
+    }
+    state = {
+      ...state,
+      adminEnabled: nextEnabled,
+      adminVolume: nextVolume,
+      activeTrackId: '',
+      activeTrackTitle: '',
+      activeTrackIndex: 0,
+      tracks: [],
+      isPlaying: false,
+      pausedByAd: false,
+      awaitingGesture: false,
+      error: null,
+    };
+    notify();
+    return;
+  }
+
   const adminSelectedId =
     typeof settings.bg_music_active_id === 'string' && settings.bg_music_active_id.trim()
       ? settings.bg_music_active_id.trim()
       : null;
 
-  // لا نعيد ضبط الأغنية الحالية إذا كانت قائمة التشغيل تتقدم تلقائياً، إلا إذا غيّر الأدمن الاختيار أو حُذفت الأغنية
   const adminChangedStartTrack =
     Boolean(adminSelectedId) && adminSelectedId !== lastSyncedAdminActiveId;
   if (adminSelectedId) {
     lastSyncedAdminActiveId = adminSelectedId;
   }
 
-  const desiredTrackId = adminChangedStartTrack
-    ? adminSelectedId!
-    : nextTracks.some((t) => t.id === state.activeTrackId)
-      ? state.activeTrackId
-      : adminSelectedId || nextTracks[0].id;
+  const desiredTrackId =
+    adminChangedStartTrack && nextTracks.some((t) => t.id === adminSelectedId)
+      ? adminSelectedId!
+      : nextTracks.some((t) => t.id === state.activeTrackId)
+        ? state.activeTrackId
+        : adminSelectedId && nextTracks.some((t) => t.id === adminSelectedId)
+          ? adminSelectedId
+          : nextTracks[0].id;
 
   const resolvedIndex = Math.max(
     0,
     nextTracks.findIndex((t) => t.id === desiredTrackId)
   );
-  const resolvedTrack = nextTracks[resolvedIndex] || DEFAULT_BACKGROUND_MUSIC_TRACKS[0];
+  const resolvedTrack = nextTracks[resolvedIndex] || nextTracks[0];
   const trackChanged = resolvedTrack.url !== prevTrackUrl;
 
   state = {
@@ -478,7 +662,7 @@ export function syncBackgroundMusicSettings(settings: Partial<AppMaintenanceSett
     activeTrackTitle: resolvedTrack.title,
     activeTrackIndex: resolvedIndex,
     tracks: nextTracks,
-    error: null,
+    error: trackChanged ? null : state.error,
   };
   notify();
 
@@ -493,49 +677,75 @@ export function syncBackgroundMusicSettings(settings: Partial<AppMaintenanceSett
     return;
   }
 
-  if (trackChanged && isAllowedAudioUrl(resolvedTrack.url)) {
+  const playableUrl = resolvePlayableAudioUrl(resolvedTrack.url);
+  if (trackChanged && playableUrl) {
+    consecutiveErrors = 0;
     const wasPlaying = !audio.paused;
-    loadedTrackUrl = resolvedTrack.url;
-    audio.src = resolvedTrack.url;
-    if ((wasPlaying || state.adminEnabled) && !adIsCurrentlyActive) {
+    loadedTrackUrl = playableUrl;
+    audio.src = playableUrl;
+    try {
+      audio.load();
+    } catch {
+      // Ignore load errors
+    }
+    if ((wasPlaying || state.adminEnabled) && !isAdActive()) {
       void tryStartPlayback();
     }
     return;
   }
 
-  if (!adIsCurrentlyActive && audio.paused) {
+  if (!isAdActive() && audio.paused && !state.error) {
     void tryStartPlayback();
   }
 }
 
-/**
- * يتم استدعاؤها من مشغل الإعلانات الصوتية (MP3 Audio Ad) لإيقاف موسيقى الخلفية
- * مؤقتاً أثناء بث الإعلان الصوتي البشري ثم استئنافها فور انتهائه.
- */
-export function notifyAdAudioActive(active: boolean): void {
-  adIsCurrentlyActive = active;
+export function notifyAdAudioActive(active: boolean, sourceId = 'default'): void {
   if (active) {
+    activeAdSources.add(sourceId);
     if (bgAudioEl && !bgAudioEl.paused) {
       pauseInternal('ad');
-    } else if (state.pausedByAd) {
-      updateState({ pausedByAd: true });
+    } else {
+      updateState({ isPlaying: false, pausedByAd: true });
     }
+    return;
+  }
+
+  activeAdSources.delete(sourceId);
+  if (activeAdSources.size > 0) {
     return;
   }
 
   const shouldResume = state.pausedByAd || (state.adminEnabled && !state.userMuted);
   updateState({ pausedByAd: false });
-  if (shouldResume && playbackAllowed && state.adminEnabled && !state.userMuted) {
+  if (
+    shouldResume &&
+    playbackAllowed &&
+    state.adminEnabled &&
+    !state.userMuted &&
+    state.tracks.length > 0 &&
+    !state.error
+  ) {
     void tryStartPlayback();
   }
 }
 
-/**
- * زر المستخدم لكتم أو تشغيل موسيقى الخلفية.
- */
-export function toggleUserBackgroundMusicMute(): 'playing' | 'muted' {
-  if (!state.userMuted && !state.isPlaying && playbackAllowed && state.adminEnabled && !adIsCurrentlyActive) {
-    void tryStartPlayback();
+export function clearBackgroundMusicError(): void {
+  updateState({ error: null });
+}
+
+export function toggleUserBackgroundMusicMute(): 'playing' | 'muted' | 'empty' {
+  if (state.tracks.length === 0) {
+    updateState({ isPlaying: false, awaitingGesture: false });
+    return 'empty';
+  }
+
+  if (!state.userMuted && !state.isPlaying) {
+    consecutiveErrors = 0;
+    loadedTrackUrl = '';
+    updateState({ error: null, awaitingGesture: false });
+    if (playbackAllowed && state.adminEnabled && !isAdActive()) {
+      void tryStartPlayback();
+    }
     return 'playing';
   }
 
@@ -546,14 +756,16 @@ export function toggleUserBackgroundMusicMute(): 'playing' | 'muted' {
     // Ignore storage errors
   }
 
-  updateState({ userMuted: nextMuted });
+  updateState({ userMuted: nextMuted, error: null });
 
   if (nextMuted) {
     pauseInternal('user');
     return 'muted';
   }
 
-  if (playbackAllowed && state.adminEnabled && !adIsCurrentlyActive) {
+  consecutiveErrors = 0;
+  loadedTrackUrl = '';
+  if (playbackAllowed && state.adminEnabled && !isAdActive()) {
     void tryStartPlayback();
   }
   return 'playing';

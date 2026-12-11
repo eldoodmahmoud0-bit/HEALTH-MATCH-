@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -15,6 +15,8 @@ import {
   Globe,
   KeyRound,
   LayoutDashboard,
+  Link2,
+  Loader2,
   Lock,
   LogOut,
   MapPin,
@@ -31,8 +33,10 @@ import {
   Snowflake,
   Trash2,
   Truck,
+  Upload,
   Users,
   Wrench,
+  X,
 } from 'lucide-react';
 import {
   ALLERGY_CATEGORIES,
@@ -171,7 +175,7 @@ export function AdminDashboardView({
     'جاري تحديث التطبيق الآن، سوف يتم بعت اشعار بعد الانتهاء من التحديث'
   );
   const [defaultLanguage, setDefaultLanguage] = useState<string>('ar');
-  const [ramadanSectionEnabled, setRamadanSectionEnabled] = useState<boolean>(true);
+  const [ramadanSectionEnabled, setRamadanSectionEnabled] = useState<boolean>(false);
   const [newYearSectionEnabled, setNewYearSectionEnabled] = useState<boolean>(true);
   const [maintenanceSource, setMaintenanceSource] = useState<'supabase' | 'local'>('local');
   const [maintenanceSupabaseReady, setMaintenanceSupabaseReady] = useState(false);
@@ -194,13 +198,17 @@ export function AdminDashboardView({
   const [promoCode, setPromoCode] = useState('');
   const [ctaLabel, setCtaLabel] = useState('تسوق منتجات الشركة');
   const [targetTab, setTargetTab] = useState<AppTab>('home');
-  const [imageMode, setImageMode] = useState<'preset' | 'custom'>('preset');
+  const [promoVideoUrl, setPromoVideoUrl] = useState('');
+  const [uploadingPromoVideo, setUploadingPromoVideo] = useState(false);
+  const [promoVideoProgress, setPromoVideoProgress] = useState<number | null>(null);
+  const [imageMode, setImageMode] = useState<'none' | 'preset' | 'custom'>('none');
   const [selectedPresetImage, setSelectedPresetImage] = useState(CURATED_ASSET_IMAGES[0].url);
   const [customImageUrl, setCustomImageUrl] = useState('');
   const [safeAllergies, setSafeAllergies] = useState<AllergyKey[]>(['lactose', 'gluten']);
   const [saving, setSaving] = useState(false);
   const [notifyingId, setNotifyingId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const promoVideoInputRef = useRef<HTMLInputElement | null>(null);
 
   const fetchAdminStatus = useCallback(
     async (token: string | null) => {
@@ -266,7 +274,7 @@ export function AdminDashboardView({
       if (typeof data.default_language === 'string' && data.default_language.trim()) {
         setDefaultLanguage(data.default_language);
       }
-      setRamadanSectionEnabled(data.ramadan_section_enabled !== false);
+      setRamadanSectionEnabled(data.ramadan_section_enabled === true);
       setNewYearSectionEnabled(data.new_year_section_enabled !== false);
       setMaintenanceSource(data.storageSource === 'supabase' ? 'supabase' : 'local');
       setMaintenanceSupabaseReady(Boolean(data.supabaseConfigured));
@@ -305,7 +313,7 @@ export function AdminDashboardView({
       }
       if (!res.ok || !data.settings) return;
       if (seasonType === 'ramadan') {
-        setRamadanSectionEnabled(data.settings.ramadan_section_enabled !== false);
+        setRamadanSectionEnabled(data.settings.ramadan_section_enabled === true);
       } else {
         setNewYearSectionEnabled(data.settings.new_year_section_enabled !== false);
       }
@@ -437,6 +445,91 @@ export function AdminDashboardView({
     );
   };
 
+  const uploadPromoVideoBinary = (
+    file: File,
+    onProgress: (pct: number) => void
+  ): Promise<{ ok?: boolean; url?: string; error?: string; status: number }> =>
+    new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', '/api/admin/videos/upload');
+      xhr.setRequestHeader('Authorization', `Bearer ${adminToken}`);
+      xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+      xhr.setRequestHeader('X-Video-Filename', encodeURIComponent(file.name));
+
+      xhr.upload.onprogress = (evt) => {
+        if (evt.lengthComputable && evt.total > 0) {
+          onProgress(Math.min(99, Math.round((evt.loaded / evt.total) * 100)));
+        }
+      };
+
+      xhr.onload = () => {
+        try {
+          const parsed = JSON.parse(xhr.responseText || '{}') as {
+            ok?: boolean;
+            url?: string;
+            error?: string;
+          };
+          resolve({ ...parsed, status: xhr.status });
+        } catch {
+          resolve({ status: xhr.status, error: 'استجابة غير متوقعة من الخادم.' });
+        }
+      };
+
+      xhr.onerror = () => reject(new Error('Network error'));
+      xhr.send(file);
+    });
+
+  const handleUploadPromoVideo = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !adminToken) return;
+
+    const lower = file.name.toLowerCase();
+    const validExt =
+      lower.endsWith('.mp4') ||
+      lower.endsWith('.webm') ||
+      lower.endsWith('.mov') ||
+      lower.endsWith('.m4v');
+    if (!validExt && !file.type.includes('video')) {
+      setFeedback({ type: 'err', text: 'يرجى اختيار ملف فيديو صالح بصيغة MP4 أو WebM أو MOV.' });
+      return;
+    }
+    if (file.size > 40 * 1024 * 1024) {
+      setFeedback({ type: 'err', text: 'الحد الأقصى لحجم ملف الفيديو هو 40 ميجابايت.' });
+      return;
+    }
+
+    setUploadingPromoVideo(true);
+    setPromoVideoProgress(0);
+    setFeedback(null);
+
+    try {
+      const result = await uploadPromoVideoBinary(file, (pct) => {
+        setPromoVideoProgress(pct);
+      });
+      if (result.status === 401) {
+        onSetAdminToken(null);
+        return;
+      }
+      if (result.status < 200 || result.status >= 300 || !result.url) {
+        setFeedback({ type: 'err', text: result.error || 'تعذر رفع ملف الفيديو.' });
+        return;
+      }
+      setPromoVideoProgress(100);
+      setPromoVideoUrl(result.url);
+      playHapticFeedback('success');
+      setFeedback({
+        type: 'ok',
+        text: 'تم رفع الفيديو وحفظ رابطه العام! سيتم عرضه كأولوية أولى عند نشر الإعلان.',
+      });
+    } catch {
+      setFeedback({ type: 'err', text: 'حدث خطأ أثناء رفع ملف الفيديو.' });
+    } finally {
+      setUploadingPromoVideo(false);
+      setPromoVideoProgress(null);
+    }
+  };
+
   const handleCreatePromotion = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!adminToken) return;
@@ -455,10 +548,13 @@ export function AdminDashboardView({
       return;
     }
 
-    const image =
-      imageMode === 'custom' && customImageUrl.trim()
-        ? customImageUrl.trim()
-        : selectedPresetImage;
+    const cleanVideoUrl = promoVideoUrl.trim();
+    const resolvedOptionalImage =
+      imageMode === 'none'
+        ? ''
+        : imageMode === 'custom'
+          ? customImageUrl.trim()
+          : selectedPresetImage;
 
     setSaving(true);
     try {
@@ -480,7 +576,8 @@ export function AdminDashboardView({
           brandId: selectedBrandId === 'custom' ? 'all' : selectedBrandId,
           targetTab,
           safeForAllergies: safeAllergies,
-          image,
+          videoUrl: cleanVideoUrl || undefined,
+          image: resolvedOptionalImage,
           alt: headline.trim(),
           active: true,
         }),
@@ -504,6 +601,9 @@ export function AdminDashboardView({
       setVoiceScript('');
       setPromoCode('');
       setCustomCompanyName('');
+      setPromoVideoUrl('');
+      setCustomImageUrl('');
+      setImageMode('none');
       setFeedback({
         type: 'ok',
         text: data.pushNotificationSent
@@ -1689,11 +1789,119 @@ export function AdminDashboardView({
               </div>
             </div>
 
-            {/* Image Selection */}
+            {/* Real Video Ad Upload / Direct URL (Priority 1) */}
+            <div className="rounded-2xl border border-orange-200/80 bg-[#FFF9F2] p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <label className="flex items-center gap-1.5 text-xs font-extrabold text-[#0F4C5C]">
+                    <Film className="w-4 h-4 text-[#FF5E1A]" />
+                    <span>فيديو الإعلان الحقيقي (الأولوية الأولى في العرض)</span>
+                  </label>
+                  <p className="text-[11px] text-slate-600 mt-0.5">
+                    يُعرض الفيديو مباشرة للمستخدمين بدلاً من الصورة الجاهزة عند إضافته أو رفعه.
+                  </p>
+                </div>
+
+                <input
+                  ref={promoVideoInputRef}
+                  type="file"
+                  accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov,.m4v"
+                  onChange={(e) => void handleUploadPromoVideo(e)}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  disabled={uploadingPromoVideo}
+                  onClick={() => promoVideoInputRef.current?.click()}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-3.5 py-2 text-xs font-extrabold text-white shadow-xs hover:brightness-105 min-h-[38px] disabled:opacity-60"
+                >
+                  {uploadingPromoVideo ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Upload className="w-4 h-4" />
+                  )}
+                  <span>
+                    {uploadingPromoVideo
+                      ? `جاري الرفع ${promoVideoProgress ?? 0}%`
+                      : 'رفع فيديو (MP4 / WebM)'}
+                  </span>
+                </button>
+              </div>
+
+              {uploadingPromoVideo && promoVideoProgress !== null && (
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between text-[11px] font-bold text-[#0F4C5C]">
+                    <span>جاري رفع الفيديو إلى Supabase Storage...</span>
+                    <span dir="ltr" className="font-mono tabular-nums">{promoVideoProgress}%</span>
+                  </div>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-orange-100">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-l from-[#FF5E1A] to-[#059669] transition-all duration-150"
+                      style={{ width: `${promoVideoProgress}%` }}
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div className="relative">
+                <Link2 className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="url"
+                  dir="ltr"
+                  value={promoVideoUrl}
+                  onChange={(e) => setPromoVideoUrl(e.target.value)}
+                  placeholder="https://...mp4 (رابط فيديو مباشر أو مرفوع)"
+                  className="w-full rounded-xl border border-orange-200 bg-white pl-9 pr-9 py-2.5 text-xs font-mono text-[#0F4C5C] focus:border-[#FF5E1A] focus:outline-none min-h-[42px]"
+                />
+                {promoVideoUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setPromoVideoUrl('')}
+                    aria-label="إزالة رابط الفيديو"
+                    className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-red-600"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+
+              {promoVideoUrl.trim() && (
+                <div className="overflow-hidden rounded-xl border border-orange-200/80 bg-black aspect-video">
+                  <video
+                    src={promoVideoUrl.trim()}
+                    poster={
+                      imageMode === 'custom'
+                        ? customImageUrl.trim() || undefined
+                        : imageMode === 'preset'
+                          ? selectedPresetImage
+                          : undefined
+                    }
+                    controls
+                    playsInline
+                    preload="metadata"
+                    className="w-full h-full object-contain"
+                  />
+                </div>
+              )}
+            </div>
+
+            {/* Optional Poster / Fallback Image Selection */}
             <div className="space-y-2.5">
-              <div className="flex items-center justify-between">
-                <label className="text-xs font-bold text-[#0F4C5C]">صورة البنر الإعلاني</label>
-                <div className="flex items-center gap-2 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="text-xs font-bold text-[#0F4C5C]">
+                  صورة الغلاف / البديل الاحتياطي (اختياري عند وجود فيديو)
+                </label>
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setImageMode('none')}
+                    className={`font-semibold ${
+                      imageMode === 'none' ? 'text-[#FF5E1A] underline' : 'text-slate-500'
+                    }`}
+                  >
+                    بدون صورة غلاف
+                  </button>
+                  <span className="text-orange-200">|</span>
                   <button
                     type="button"
                     onClick={() => setImageMode('preset')}
@@ -1716,7 +1924,13 @@ export function AdminDashboardView({
                 </div>
               </div>
 
-              {imageMode === 'preset' ? (
+              {imageMode === 'none' ? (
+                <p className="rounded-xl border border-dashed border-orange-200 bg-[#FFFDF9] px-3 py-2 text-[11px] text-slate-600">
+                  {promoVideoUrl.trim()
+                    ? 'سيظهر الفيديو الحقيقي فقط دون استبداله بأي صورة جاهزة.'
+                    : 'اختياري: يمكنك إضافة صورة غلاف احتياطية أو الاكتفاء برفع فيديو للإعلان.'}
+                </p>
+              ) : imageMode === 'preset' ? (
                 <div className="grid grid-cols-3 gap-2.5">
                   {CURATED_ASSET_IMAGES.map((img) => {
                     const selected = selectedPresetImage === img.url;
@@ -1749,9 +1963,10 @@ export function AdminDashboardView({
               ) : (
                 <input
                   type="url"
+                  dir="ltr"
                   value={customImageUrl}
                   onChange={(e) => setCustomImageUrl(e.target.value)}
-                  placeholder="https://example.com/banner.jpg"
+                  placeholder="https://example.com/poster.jpg"
                   className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm font-mono min-h-[44px]"
                 />
               )}
@@ -1812,14 +2027,34 @@ export function AdminDashboardView({
                     }`}
                   >
                     <div className="flex gap-3.5 min-w-0 flex-1">
-                      <img
-                        src={promo.image}
-                        alt={promo.alt}
-                        className="w-20 h-20 rounded-xl object-cover shrink-0 bg-neutral-100"
-                      />
+                      {promo.videoUrl ? (
+                        <video
+                          src={promo.videoUrl}
+                          poster={promo.image || undefined}
+                          playsInline
+                          controls
+                          preload="metadata"
+                          className="w-28 h-20 rounded-xl object-cover shrink-0 bg-black"
+                        />
+                      ) : (
+                        <img
+                          src={promo.image || '/src/assets/images/banner_safe_pantry_1795973251599.jpg'}
+                          alt={promo.alt}
+                          className="w-20 h-20 rounded-xl object-cover shrink-0 bg-neutral-100"
+                        />
+                      )}
                       <div className="min-w-0 space-y-1">
                         <div className="flex flex-wrap items-center gap-2 text-xs">
                           <span className="font-bold text-[#E04F00]">{promo.sponsorLabel}</span>
+                          {promo.videoUrl && (
+                            <>
+                              <span className="text-neutral-300">·</span>
+                              <span className="inline-flex items-center gap-1 font-bold text-[#0F4C5C]">
+                                <Film className="w-3.5 h-3.5 text-[#FF5E1A]" />
+                                <span>إعلان فيديو</span>
+                              </span>
+                            </>
+                          )}
                           <span className="text-neutral-300">·</span>
                           <span className={isActive ? 'text-emerald-700 font-semibold' : 'text-neutral-500'}>
                             {isActive ? 'نشط في الرئيسية' : 'متوقف مؤقتاً'}
