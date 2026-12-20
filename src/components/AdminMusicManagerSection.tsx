@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  AlertCircle,
   CheckCircle2,
   Link2,
   Music,
@@ -64,8 +65,14 @@ export function AdminMusicManagerSection({
   const [uploadingMp3, setUploadingMp3] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [deletingTrackId, setDeletingTrackId] = useState<string | null>(null);
+  const [confirmDeleteTrackId, setConfirmDeleteTrackId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [missingTrackIds, setMissingTrackIds] = useState<string[]>(() =>
+    Array.isArray(initialSettings?.missingMusicTrackIds)
+      ? initialSettings.missingMusicTrackIds
+      : []
+  );
 
   const [previewTrackId, setPreviewTrackId] = useState<string | null>(null);
   const previewAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -90,6 +97,9 @@ export function AdminMusicManagerSection({
       setActiveTrackId(nextActive);
     } else if (typeof initialSettings.bg_music_active_id === 'string') {
       setActiveTrackId(initialSettings.bg_music_active_id);
+    }
+    if (Array.isArray(initialSettings.missingMusicTrackIds)) {
+      setMissingTrackIds(initialSettings.missingMusicTrackIds);
     }
   }, [initialSettings]);
 
@@ -419,6 +429,7 @@ export function AdminMusicManagerSection({
         ? data.settings.bg_music_tracks
         : [];
       setTracks(nextTracks);
+      setMissingTrackIds((prev) => prev.filter((id) => id !== trackId && nextTracks.some((t) => t.id === id)));
       setActiveTrackId(data.settings.bg_music_active_id || nextTracks[0]?.id || '');
       onSettingsSaved?.(data.settings);
       playHapticFeedback('success');
@@ -625,13 +636,16 @@ export function AdminMusicManagerSection({
               const isActive = track.id === activeTrackId;
               const isPreviewing = previewTrackId === track.id;
               const isDeleting = deletingTrackId === track.id;
+              const isMissingFile = missingTrackIds.includes(track.id);
               return (
                 <div
                   key={track.id}
                   className={`rounded-2xl border p-3.5 flex items-center justify-between gap-3 transition-all ${
-                    isActive
-                      ? 'border-[#059669] bg-[#ECFDF5]/80 dark:bg-emerald-950/35 dark:border-emerald-600'
-                      : 'border-slate-200 dark:border-teal-800 bg-white dark:bg-[#0B2832]'
+                    isMissingFile
+                      ? 'border-red-300 bg-red-50/75 dark:bg-red-950/30 dark:border-red-700'
+                      : isActive
+                        ? 'border-[#059669] bg-[#ECFDF5]/80 dark:bg-emerald-950/35 dark:border-emerald-600'
+                        : 'border-slate-200 dark:border-teal-800 bg-white dark:bg-[#0B2832]'
                   }`}
                 >
                   <button
@@ -644,9 +658,11 @@ export function AdminMusicManagerSection({
                   >
                     <span
                       className={`flex h-5 w-5 items-center justify-center rounded-full border-2 shrink-0 ${
-                        isActive
-                          ? 'border-[#059669] bg-[#059669] text-white'
-                          : 'border-slate-300 dark:border-teal-600'
+                        isMissingFile
+                          ? 'border-red-500 bg-red-500 text-white'
+                          : isActive
+                            ? 'border-[#059669] bg-[#059669] text-white'
+                            : 'border-slate-300 dark:border-teal-600'
                       }`}
                     >
                       {isActive && <span className="h-2 w-2 rounded-full bg-white" />}
@@ -658,6 +674,16 @@ export function AdminMusicManagerSection({
                       <p dir="ltr" className="text-[11px] font-mono text-slate-500 dark:text-teal-300 truncate">
                         {track.url}
                       </p>
+                      {isMissingFile && (
+                        <p className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-red-700 dark:text-red-300">
+                          <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                          <span>
+                            {isAr
+                              ? 'الملف غير موجود على الخادم (404) — أعد رفعه أو استخدم رابط HTTPS دائم.'
+                              : 'File missing on server (404) — re-upload or use a permanent HTTPS URL.'}
+                          </span>
+                        </p>
+                      )}
                     </div>
                   </button>
 
@@ -679,16 +705,42 @@ export function AdminMusicManagerSection({
                       )}
                     </button>
 
-                    <button
-                      type="button"
-                      disabled={Boolean(deletingTrackId)}
-                      aria-busy={isDeleting}
-                      onClick={() => void handleDeleteTrack(track.id)}
-                      aria-label={isAr ? 'حذف المقطع نهائياً' : 'Delete track permanently'}
-                      className="flex h-9 w-9 items-center justify-center rounded-xl border border-red-200 dark:border-red-800/60 bg-white dark:bg-[#081F26] text-red-600 dark:text-red-300 hover:bg-red-50 disabled:opacity-50"
-                    >
-                      <Trash2 className={`w-4 h-4 ${isDeleting ? 'animate-pulse' : ''}`} />
-                    </button>
+                    {confirmDeleteTrackId === track.id ? (
+                      <div className="inline-flex items-center gap-1 rounded-xl border border-red-300 bg-red-50 px-2 py-1">
+                        <span className="text-[10px] font-bold text-red-800">
+                          {isAr ? 'حذف نهائي؟' : 'Delete?'}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={Boolean(deletingTrackId)}
+                          onClick={() => {
+                            setConfirmDeleteTrackId(null);
+                            void handleDeleteTrack(track.id);
+                          }}
+                          className="rounded-lg bg-red-600 px-2 py-0.5 text-[10px] font-extrabold text-white hover:bg-red-700 disabled:opacity-50"
+                        >
+                          {isAr ? 'نعم' : 'Yes'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteTrackId(null)}
+                          className="rounded-lg bg-white px-2 py-0.5 text-[10px] font-bold text-slate-600 hover:bg-slate-100"
+                        >
+                          {isAr ? 'إلغاء' : 'No'}
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={Boolean(deletingTrackId)}
+                        aria-busy={isDeleting}
+                        onClick={() => setConfirmDeleteTrackId(track.id)}
+                        aria-label={isAr ? 'حذف المقطع نهائياً' : 'Delete track permanently'}
+                        className="flex h-9 w-9 items-center justify-center rounded-xl border border-red-200 dark:border-red-800/60 bg-white dark:bg-[#081F26] text-red-600 dark:text-red-300 hover:bg-red-50 disabled:opacity-50"
+                      >
+                        <Trash2 className={`w-4 h-4 ${isDeleting ? 'animate-pulse' : ''}`} />
+                      </button>
+                    )}
                   </div>
                 </div>
               );
@@ -794,7 +846,11 @@ export function AdminMusicManagerSection({
                   : 'bg-red-50 border border-red-200 text-red-800 dark:bg-red-950/40 dark:border-red-800 dark:text-red-200'
               }`}
             >
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              {notice.type === 'ok' ? (
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+              ) : (
+                <AlertCircle className="w-4 h-4 shrink-0" />
+              )}
               <span>{notice.text}</span>
             </div>
           )}

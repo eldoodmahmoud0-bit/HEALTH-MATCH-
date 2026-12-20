@@ -12,6 +12,7 @@ import type {
   ShoppingAllergenMatch,
   ShoppingListItem,
 } from '../types/healthMatch';
+import { getPublicSupabaseClient } from './supabaseClient';
 
 export interface ScanHistoryEntry {
   id: string;
@@ -947,8 +948,10 @@ export async function lookupOpenFoodFactsDirect(
           ingredients_text_en?: string;
           allergens_tags?: string[];
           traces_tags?: string[];
+          nutriscore_grade?: string;
           image_front_url?: string;
           image_front_small_url?: string;
+          image_url?: string;
         };
       };
 
@@ -1042,16 +1045,25 @@ export async function lookupOpenFoodFactsDirect(
             : 'تم العثور على المنتج بدون نص مكونات كامل — صوّر جدول المكونات للتأكد 100%';
       }
 
+      const isEgyptianGs1 = cleanDigits.startsWith('622');
+      const regionLabel = isEgyptianGs1 ? 'مصر (GS1 622)' : 'عالمي';
+      const nutriscore =
+        typeof (p as { nutriscore_grade?: unknown }).nutriscore_grade === 'string' &&
+        (p as { nutriscore_grade: string }).nutriscore_grade.trim()
+          ? (p as { nutriscore_grade: string }).nutriscore_grade.trim().toUpperCase()
+          : null;
+
       return {
         productName,
-        brand,
+        brand: p.brands?.trim() || (isEgyptianGs1 ? 'علامة مصرية' : 'علامة عالمية'),
         alertLevel,
         alertHeadline,
         detectedIngredients,
         matchedAllergens,
         benefits: [
-          `تم جلب البيانات مباشرة من ${endpoint.source}`,
-          'تمت مطابقة المكونات والوسوم (allergens_tags) مع ملف حساسيتك تلقائياً',
+          `تم جلب البيانات مباشرة من ${endpoint.source} · النطاق: ${regionLabel}`,
+          ...(nutriscore ? [`التقييم الغذائي (Nutri-Score): ${nutriscore}`] : []),
+          'تمت مطابقة المكونات والوسوم (allergens_tags و traces_tags) مع ملف حساسيتك تلقائياً',
           'النتيجة إرشادية — راجع ملصق العبوة الفعلي قبل الاستخدام',
         ],
         summary:
@@ -1059,9 +1071,9 @@ export async function lookupOpenFoodFactsDirect(
             ? `غير مناسب لملف ${profile.name} لوجود مسببات حساسية مسجلة.`
             : alertLevel === 'orange'
               ? `يرجى الحذر ومراجعة ظهر العبوة أو استخدام «تصوير المكونات بالكاميرا».`
-              : `خالٍ من الحساسيات المحددة في ملف ${profile.name} وفق بيانات المنتج العالمية.`,
+              : `خالٍ من الحساسيات المحددة في ملف ${profile.name} وفق بيانات المنتج (${regionLabel}).`,
         externalImageUrl: imageUrl,
-        externalSource: endpoint.source,
+        externalSource: `${endpoint.source} · ${regionLabel}`,
       };
     } catch {
       // Try next source or fallback cleanly
@@ -1070,3 +1082,283 @@ export async function lookupOpenFoodFactsDirect(
 
   return null;
 }
+
+function evaluateIngredientsAndTagsForProfile(
+  ingredientsText: string,
+  allergensTags: string[],
+  tracesTags: string[],
+  profile: FamilyProfile
+): {
+  alertLevel: ScanResult['alertLevel'];
+  matchedAllergens: ScanResult['matchedAllergens'];
+  detectedIngredients: string[];
+} {
+  const combinedLower = [ingredientsText, ...allergensTags].join(' ').toLowerCase();
+  const tracesLower = tracesTags.join(' ').toLowerCase();
+  const userAllergies: AllergyKey[] =
+    profile.allergies.length > 0
+      ? profile.allergies
+      : (Object.keys(OFFLINE_ALLERGEN_PATTERNS) as AllergyKey[]);
+
+  const matchedAllergens: ScanResult['matchedAllergens'] = [];
+
+  for (const allergyKey of userAllergies) {
+    const pattern = OFFLINE_ALLERGEN_PATTERNS[allergyKey];
+    const hit = pattern.keywords.find((kw) => combinedLower.includes(kw.toLowerCase()));
+    if (hit) {
+      matchedAllergens.push({
+        allergen: formatAllergyLabel(allergyKey),
+        severity: 'red',
+        ingredientSource: hit,
+        explanation: pattern.explanation,
+      });
+      continue;
+    }
+    const traceHit = pattern.keywords.find((kw) => tracesLower.includes(kw.toLowerCase()));
+    if (traceHit) {
+      matchedAllergens.push({
+        allergen: formatAllergyLabel(allergyKey),
+        severity: 'orange',
+        ingredientSource: `آثار محتملة: ${traceHit}`,
+        explanation: 'قد يحتوي المنتج على آثار تلوث متبادل (Cross-Contamination).',
+      });
+    }
+  }
+
+  const detectedIngredients = ingredientsText
+    ? ingredientsText
+        .split(/[،,;\n]+/)
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .slice(0, 24)
+    : allergensTags.map((t) => t.replace(/^[a-z]{2}:/, ''));
+
+  const missingIngredients = !ingredientsText && allergensTags.length === 0;
+  const alertLevel: ScanResult['alertLevel'] = matchedAllergens.some((m) => m.severity === 'red')
+    ? 'red'
+    : matchedAllergens.some((m) => m.severity === 'orange') ||
+        tracesTags.length > 0 ||
+        missingIngredients
+      ? 'orange'
+      : 'safe';
+
+  return { alertLevel, matchedAllergens, detectedIngredients };
+}
+
+/**
+ * دالة موحدة لفحص أي باركود مصري (622) أو عالمي:
+ * الترتيب: 1) Supabase (products) -> 2) Open Food Facts v2 -> 3) الكتالوج المحلي أو fallback
+ */
+export async function scanAnyProduct(
+  rawBarcode: string,
+  profile: FamilyProfile
+): Promise<ScanResult | null> {
+  const cleanCode = String(rawBarcode || '').replace(/\D/g, '');
+  if (!/^\d{8,14}$/.test(cleanCode)) {
+    return null;
+  }
+
+  const isEgyptianGs1 = cleanCode.startsWith('622');
+  const regionLabel = isEgyptianGs1 ? 'مصر (GS1 622)' : 'عالمي';
+
+  // 1) البحث أولاً في قاعدة بيانات HEALTH MATCH (Supabase - products table)
+  if (typeof navigator === 'undefined' || navigator.onLine) {
+    try {
+      const supabase = getPublicSupabaseClient();
+      if (supabase) {
+        const { data: localRow } = await supabase
+          .from('products')
+          .select('*')
+          .eq('barcode', cleanCode)
+          .maybeSingle();
+
+        if (localRow && typeof localRow === 'object') {
+          const row = localRow as Record<string, unknown>;
+          const productName =
+            (typeof row.name === 'string' && row.name.trim()) || `منتج باركود ${cleanCode}`;
+          const brand =
+            (typeof row.brand === 'string' && row.brand.trim()) ||
+            (isEgyptianGs1 ? 'علامة مصرية' : 'علامة عالمية');
+          const ingredientsText =
+            typeof row.ingredients_text === 'string' ? row.ingredients_text : '';
+          const allergensTags = Array.isArray(row.allergens_tags)
+            ? (row.allergens_tags.filter((v): v is string => typeof v === 'string'))
+            : [];
+          const tracesTags = Array.isArray(row.traces_tags)
+            ? (row.traces_tags.filter((v): v is string => typeof v === 'string'))
+            : [];
+          const imageUrl =
+            typeof row.image_url === 'string' && row.image_url.startsWith('https://')
+              ? row.image_url
+              : undefined;
+          const nutriscore =
+            typeof row.nutriscore === 'string' && row.nutriscore.trim()
+              ? row.nutriscore.trim().toUpperCase()
+              : null;
+
+          const { alertLevel, matchedAllergens, detectedIngredients } =
+            evaluateIngredientsAndTagsForProfile(
+              ingredientsText,
+              allergensTags,
+              tracesTags,
+              profile
+            );
+
+          const alertHeadline =
+            alertLevel === 'red'
+              ? `تحذير حساسية: يحتوي المنتج على ${matchedAllergens
+                  .filter((m) => m.severity === 'red')
+                  .map((m) => m.allergen)
+                  .join('، ')}`
+              : alertLevel === 'orange'
+                ? matchedAllergens.length > 0
+                  ? `آثار محتملة / تنبيه احترازي: ${matchedAllergens
+                      .map((m) => m.allergen)
+                      .join('، ')}`
+                : 'المكونات المسجلة غير مكتملة — يُنصح بتصوير الملصق للتأكد'
+                : `آمن بناءً على بيانات HEALTH MATCH (${regionLabel}) لملف ${profile.name}`;
+
+          return {
+            productName,
+            brand,
+            alertLevel,
+            alertHeadline,
+            detectedIngredients,
+            matchedAllergens,
+            benefits: [
+              `تم التحقق مباشرة من قاعدة بيانات HEALTH MATCH (Supabase) · ${regionLabel}`,
+              ...(nutriscore ? [`التقييم الغذائي (Nutri-Score): ${nutriscore}`] : []),
+              'النتيجة إرشادية — راجع العبوة الفعلية قبل الاستخدام',
+            ],
+            summary:
+              alertLevel === 'red'
+                ? `غير مناسب لملف ${profile.name} بناءً على المكونات المسجلة في Supabase.`
+                : alertLevel === 'orange'
+                  ? `تحقق من احتمالية التلوث المتبادل أو صوّر ظهر العبوة.`
+                  : `خالٍ من الحساسيات المسجلة في ملف ${profile.name}.`,
+            externalImageUrl: imageUrl,
+            externalSource: `Supabase · ${regionLabel}`,
+          };
+        }
+      }
+    } catch {
+      // Skip silently when products table does not exist yet or network is unavailable
+    }
+
+    // 2) البحث في Open Food Facts v2 / Open Beauty Facts v2
+    const offResult = await lookupOpenFoodFactsDirect(cleanCode, profile);
+    if (offResult) {
+      return offResult;
+    }
+  }
+
+  // 3) Fallback للكتالوج المحلي إن وُجد
+  const catalogMatch = PRODUCTS_CATALOG.find((p) => p.barcode === cleanCode);
+  if (catalogMatch) {
+    return runLocalOfflineScan({
+      barcode: cleanCode,
+      productHint: {
+        name: catalogMatch.name,
+        brand: catalogMatch.brandName,
+        ingredients: catalogMatch.ingredients,
+      },
+      profile,
+    });
+  }
+
+  // 4) قاموس باركودات مصرية وعالمية جاهزة مع صور SVG فريدة لكل علامة تجارية
+  const knownHit = KNOWN_BARCODE_FALLBACKS.find((item) => item.barcode === cleanCode);
+  if (knownHit) {
+    const { alertLevel, matchedAllergens, detectedIngredients } =
+      evaluateIngredientsAndTagsForProfile(
+        knownHit.ingredients,
+        [],
+        knownHit.traces,
+        profile
+      );
+    const alertHeadline =
+      alertLevel === 'red'
+        ? `تحذير حساسية: يحتوي ${knownHit.name} على ${matchedAllergens
+            .filter((m) => m.severity === 'red')
+            .map((m) => m.allergen)
+            .join('، ')}`
+        : alertLevel === 'orange'
+          ? `آثار محتملة / Cross-Contamination: ${matchedAllergens
+              .map((m) => m.allergen)
+              .join('، ')}`
+          : `آمن بناءً على المكونات المسجلة لملف ${profile.name}`;
+
+    return {
+      productName: knownHit.name,
+      brand: knownHit.brand,
+      alertLevel,
+      alertHeadline,
+      detectedIngredients,
+      matchedAllergens,
+      benefits: [
+        `تم التعرف على المنتج من القاموس السريع · ${knownHit.region}`,
+        knownHit.alt,
+      ],
+      summary: `${knownHit.name} (${knownHit.region}). ${knownHit.alt}`,
+      externalImageUrl: knownHit.image,
+      externalSource: `HEALTH MATCH · ${knownHit.region}`,
+    };
+  }
+
+  return null;
+}
+
+function buildSvgPackDataUri(brand: string, subtitle: string, colorHex: string): string {
+  const safeBrand = brand.replace(/[<>&"]/g, '');
+  const safeSub = subtitle.replace(/[<>&"]/g, '');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200">
+    <rect width="100%" height="100%" rx="18" fill="#F8FAFC"/>
+    <rect x="65" y="28" width="190" height="144" rx="16" fill="${colorHex}"/>
+    <text x="160" y="96" text-anchor="middle" fill="#fff" font-size="26" font-family="sans-serif" font-weight="800">${safeBrand}</text>
+    <text x="160" y="132" text-anchor="middle" fill="#F1F5F9" font-size="14" font-family="sans-serif">${safeSub}</text>
+  </svg>`;
+  return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
+}
+
+export const KNOWN_BARCODE_FALLBACKS = [
+  {
+    barcode: '6223001234561',
+    name: 'حليب المراعي كامل الدسم',
+    brand: 'المراعي',
+    region: 'مصر (622)',
+    ingredients: 'حليب بقري طبيعي كامل الدسم، فيتامين أ، فيتامين د3',
+    traces: [] as string[],
+    alt: 'بديل مقترح: حليب نباتي خالٍ من اللاكتوز في أقرب فرع فتح الله ماركت',
+    image: buildSvgPackDataUri('المراعي', 'حليب كامل الدسم', '#0D7A67'),
+  },
+  {
+    barcode: '6223001234562',
+    name: 'عصير جهينة بيور كوكتيل',
+    brand: 'جهينة',
+    region: 'مصر (622)',
+    ingredients: 'عصير فواكه طبيعي، ماء، سكر، فيتامين ج',
+    traces: [] as string[],
+    alt: 'مناسب لمعظم أنواع الحساسية الغذائية الشائعة',
+    image: buildSvgPackDataUri('جهينة', 'عصير كوكتيل', '#D97706'),
+  },
+  {
+    barcode: '6223001234563',
+    name: 'شيبسي بالجبنة المتبلة',
+    brand: 'شيبسي',
+    region: 'مصر (622)',
+    ingredients: 'بطاطس، زيت نباتي، مسحوق مصل اللبن، توابل، قد يحتوي على آثار جلوتين',
+    traces: ['gluten', 'جلوتين'],
+    alt: 'بديل مقترح: مقرمشات ذرة خالية من الألبان والجلوتين',
+    image: buildSvgPackDataUri('شيبسي', 'جبنة متبلة', '#C81E3A'),
+  },
+  {
+    barcode: '3017620422003',
+    name: 'نوتيلا بالشوكولاتة والبندق',
+    brand: 'نوتيلا',
+    region: 'عالمي',
+    ingredients: 'سكر، زيت نخيل، بندق 13%، كاكاو، حليب خالي الدسم، ليسيثين الصويا',
+    traces: ['nuts', 'milk', 'مكسرات', 'ألبان'],
+    alt: 'بديل مقترح: كريمة كاكاو نباتية خالية من البندق والألبان',
+    image: buildSvgPackDataUri('Nutella', 'بندق وشوكولاتة', '#5C2D16'),
+  },
+];

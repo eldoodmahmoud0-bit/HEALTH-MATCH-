@@ -6,6 +6,7 @@ import {
   BellRing,
   Check,
   CheckCircle2,
+  Clock,
   Copy,
   Download,
   Eye,
@@ -23,14 +24,17 @@ import {
   Megaphone,
   MoonStar,
   Network,
+  Package,
   Phone,
   Plus,
   Power,
   RefreshCw,
   Save,
+  ScanLine,
   Search,
   ShoppingBag,
   Snowflake,
+  Sparkles,
   Trash2,
   Truck,
   Upload,
@@ -41,6 +45,7 @@ import {
 import {
   ALLERGY_CATEGORIES,
   BRANDS_DIRECTORY,
+  PRODUCTS_CATALOG,
   formatAllergyLabel,
 } from '../data/catalog';
 import { useI18n } from '../i18n/I18nContext';
@@ -168,6 +173,10 @@ export function AdminDashboardView({
   const [regSearch, setRegSearch] = useState('');
   const [advancingOrderId, setAdvancingOrderId] = useState<string | null>(null);
   const [copiedOwnerLink, setCopiedOwnerLink] = useState(false);
+  const [lastRefreshedAt, setLastRefreshedAt] = useState<string | null>(null);
+  const [showPromoPreview, setShowPromoPreview] = useState(false);
+  const [confirmDeletePromoId, setConfirmDeletePromoId] = useState<string | null>(null);
+  const [confirmDeleteRegId, setConfirmDeleteRegId] = useState<string | null>(null);
 
   // App Status, Maintenance Mode & Default Language State (app_settings id = 1)
   const [isMaintenance, setIsMaintenance] = useState(false);
@@ -245,6 +254,13 @@ export function AdminDashboardView({
         if (!res.ok) throw new Error('تعذر تحميل بيانات لوحة المالك');
         const data = (await res.json()) as OwnerOverviewData;
         setOverview(data);
+        setLastRefreshedAt(
+          new Date().toLocaleTimeString('ar-EG', {
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+          })
+        );
       } catch {
         setFeedback({ type: 'err', text: 'تعذر تحديث بيانات المالك من الخادم.' });
       } finally {
@@ -987,6 +1003,151 @@ export function AdminDashboardView({
         </div>
       </div>
 
+      {/* Live Last Updated Badge & KPI Stats Counters (with Skeleton Loading) */}
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+          <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0F4C5C] dark:text-teal-200">
+            <Sparkles className="w-3.5 h-3.5 text-[#FF5E1A]" />
+            <span>{isAr ? 'مؤشرات الأداء الحية — HEALTH MATCH' : 'Live Admin KPI Stats'}</span>
+          </div>
+          <div className="inline-flex items-center gap-1.5 rounded-lg bg-[#ECF2F0] dark:bg-[#0D2B35] border border-teal-200/70 dark:border-teal-700/60 px-2.5 py-1 text-[11px] font-bold text-slate-700 dark:text-teal-200">
+            <Clock className="w-3.5 h-3.5 text-[#0D7A67] dark:text-emerald-400" />
+            <span>
+              {isAr ? 'آخر تحديث:' : 'Last updated:'}{' '}
+              {lastRefreshedAt ||
+                (loadedAppSettings?.updatedAt
+                  ? new Date(loadedAppSettings.updatedAt).toLocaleString('ar-EG', {
+                      dateStyle: 'short',
+                      timeStyle: 'short',
+                    })
+                  : isAr
+                    ? 'جاري المزامنة...'
+                    : 'Syncing...')}
+            </span>
+          </div>
+        </div>
+
+        {loadingOverview && !overview ? (
+          <div className="grid grid-cols-2 lg:grid-cols-5 gap-3" aria-busy="true">
+            {[0, 1, 2, 3, 4].map((idx) => (
+              <div
+                key={idx}
+                className="rounded-2xl border border-slate-200/80 dark:border-teal-800/70 bg-white dark:bg-[#081F26] p-4 space-y-2.5 animate-pulse"
+              >
+                <div className="h-3 w-20 rounded bg-slate-200 dark:bg-teal-800/80" />
+                <div className="h-7 w-14 rounded bg-slate-200 dark:bg-teal-700/70" />
+                <div className="h-2.5 w-24 rounded bg-slate-100 dark:bg-teal-900/60" />
+              </div>
+            ))}
+          </div>
+        ) : (
+          (() => {
+            const seasonStatusLabel =
+              ramadanSectionEnabled && newYearSectionEnabled
+                ? isAr
+                  ? 'رمضان + رأس السنة'
+                  : 'Ramadan + New Year'
+                : ramadanSectionEnabled
+                  ? isAr
+                    ? 'موسم رمضان'
+                    : 'Ramadan'
+                  : newYearSectionEnabled
+                    ? isAr
+                      ? 'رأس السنة'
+                      : 'New Year'
+                    : isAr
+                      ? 'الوضع العادي'
+                      : 'Standard';
+
+            let scansTodayCount = 0;
+            try {
+              const rawScans = window.localStorage.getItem('health_match_scan_history_v1');
+              const parsed = rawScans ? JSON.parse(rawScans) : [];
+              if (Array.isArray(parsed)) {
+                const todayStr = new Date().toISOString().slice(0, 10);
+                scansTodayCount = parsed.filter((e) => {
+                  const ts = typeof e?.scannedAt === 'string' ? e.scannedAt : e?.createdAt;
+                  return typeof ts === 'string' && ts.startsWith(todayStr);
+                }).length;
+              }
+            } catch {
+              scansTodayCount = 0;
+            }
+
+            return (
+              <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+                <div className="rounded-2xl border border-teal-200/80 dark:border-teal-800 bg-white dark:bg-[#081F26] p-4 hm-shadow-card">
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-500 dark:text-teal-300">
+                    <Package className="w-3.5 h-3.5 text-[#0D7A67]" />
+                    <span>{isAr ? 'عدد المنتجات' : 'Products'}</span>
+                  </div>
+                  <div className="font-display text-2xl font-extrabold text-[#0F4C5C] dark:text-white tabular-nums mt-1">
+                    {PRODUCTS_CATALOG.length}
+                  </div>
+                  <div className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-300 mt-0.5">
+                    {isAr ? 'كتالوج مفحوص للحساسية' : 'Allergen-indexed catalog'}
+                  </div>
+                </div>
+
+                <div className="rounded-2xl border border-orange-200/80 dark:border-teal-800 bg-white dark:bg-[#081F26] p-4 hm-shadow-card">
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-500 dark:text-teal-300">
+                    <ScanLine className="w-3.5 h-3.5 text-[#FF5E1A]" />
+                    <span>{isAr ? 'عمليات الفحص اليوم' : 'Scans Today'}</span>
+                  </div>
+                  <div className="font-display text-2xl font-extrabold text-[#FF5E1A] tabular-nums mt-1">
+                    {scansTodayCount}
+                  </div>
+                  <div className="text-[10px] font-semibold text-slate-500 dark:text-teal-300/80 mt-0.5">
+                    {isAr ? 'محدّث لحظياً' : 'Live count'}
+                  </div>
+                </div>
+
+                <div className="rounded-2xl border border-amber-200/90 dark:border-amber-700/60 bg-[#FAF5E8] dark:bg-[#19231B] p-4 hm-shadow-card">
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-amber-900 dark:text-amber-300">
+                    <Sparkles className="w-3.5 h-3.5 text-[#B68D3E]" />
+                    <span>{isAr ? 'حالة الموسم الحالي' : 'Active Season'}</span>
+                  </div>
+                  <div className="font-display text-base sm:text-lg font-extrabold text-[#0F4C5C] dark:text-amber-100 mt-1.5 truncate">
+                    {seasonStatusLabel}
+                  </div>
+                  <div className="text-[10px] font-semibold text-amber-800 dark:text-amber-300/90 mt-0.5">
+                    {maintenanceSource === 'supabase' ? 'Supabase Live' : 'Local Sync'}
+                  </div>
+                </div>
+
+                <div className="rounded-2xl border border-teal-200/80 dark:border-teal-800 bg-white dark:bg-[#081F26] p-4 hm-shadow-card">
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-500 dark:text-teal-300">
+                    <Users className="w-3.5 h-3.5 text-[#0F4C5C] dark:text-teal-300" />
+                    <span>{isAr ? 'الأعضاء المسجلون' : 'Registrations'}</span>
+                  </div>
+                  <div className="font-display text-2xl font-extrabold text-[#0F4C5C] dark:text-white tabular-nums mt-1">
+                    {overview?.summary.totalRegistrations ?? 0}
+                  </div>
+                  <div className="text-[10px] font-semibold text-slate-500 dark:text-teal-300/80 mt-0.5">
+                    {isAr ? `${overview?.summary.activePromotions ?? 0} عرض نشط` : 'Registered users'}
+                  </div>
+                </div>
+
+                <div className="rounded-2xl border border-emerald-200/80 dark:border-teal-800 bg-white dark:bg-[#081F26] p-4 hm-shadow-card col-span-2 lg:col-span-1">
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-500 dark:text-teal-300">
+                    <Truck className="w-3.5 h-3.5 text-[#059669]" />
+                    <span>{isAr ? 'إجمالي الطلبات' : 'Orders'}</span>
+                  </div>
+                  <div className="font-display text-2xl font-extrabold text-[#059669] dark:text-emerald-300 tabular-nums mt-1">
+                    {overview?.summary.totalOrders ?? 0}
+                  </div>
+                  <div className="text-[10px] font-semibold text-slate-500 dark:text-teal-300/80 mt-0.5">
+                    {isAr
+                      ? `${overview?.summary.totalRevenueEgp ?? 0} ج.م`
+                      : `${overview?.summary.totalRevenueEgp ?? 0} EGP`}
+                  </div>
+                </div>
+              </div>
+            );
+          })()
+        )}
+      </div>
+
       {/* App Settings, Maintenance Mode & Default Language Section (app_settings id = 1) */}
       <form
         onSubmit={handleSaveMaintenanceSettings}
@@ -1431,14 +1592,37 @@ export function AdminDashboardView({
                         <Award className="w-3.5 h-3.5" />
                         <span>{reg.points} نقطة</span>
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => void handleDeleteRegistration(reg.id)}
-                        aria-label={`حذف سجل ${reg.name}`}
-                        className="p-2 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      {confirmDeleteRegId === reg.id ? (
+                        <div className="inline-flex items-center gap-1 rounded-xl border border-red-300 bg-red-50 px-2 py-1">
+                          <span className="text-[11px] font-bold text-red-800">حذف؟</span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setConfirmDeleteRegId(null);
+                              void handleDeleteRegistration(reg.id);
+                            }}
+                            className="rounded-lg bg-red-600 px-2 py-1 text-[10px] font-extrabold text-white hover:bg-red-700"
+                          >
+                            نعم
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteRegId(null)}
+                            className="rounded-lg bg-white px-2 py-1 text-[10px] font-bold text-slate-600 hover:bg-slate-100"
+                          >
+                            إلغاء
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteRegId(reg.id)}
+                          aria-label={`حذف سجل ${reg.name}`}
+                          className="p-2 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
                     </div>
                   </div>
 
@@ -1999,6 +2183,68 @@ export function AdminDashboardView({
               </div>
             </div>
 
+            {/* Preview before Publish */}
+            <div className="space-y-3">
+              <button
+                type="button"
+                onClick={() => setShowPromoPreview((v) => !v)}
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-[#0F4C5C]/25 bg-[#F0FDFA] py-2.5 text-xs font-extrabold text-[#0F4C5C] hover:border-[#0F4C5C] transition-colors min-h-[42px]"
+              >
+                <Eye className="w-4 h-4" />
+                <span>{showPromoPreview ? 'إخفاء المعاينة' : 'معاينة العرض قبل النشر'}</span>
+              </button>
+
+              {showPromoPreview && (
+                <div className="rounded-2xl border-2 border-dashed border-amber-300 bg-gradient-to-l from-[#FFFBF4] to-white p-4 space-y-2.5">
+                  <div className="flex items-center justify-between text-[11px] font-bold">
+                    <span className="text-[#FF5E1A]">
+                      {customCompanyName.trim() ||
+                        BRANDS_DIRECTORY.find((b) => b.id === selectedBrandId)?.name ||
+                        'الشركة المعلنة'}
+                    </span>
+                    <span className="rounded-md bg-amber-100 px-2 py-0.5 text-amber-900">
+                      معاينة قبل النشر
+                    </span>
+                  </div>
+                  {promoVideoUrl.trim() ? (
+                    <video
+                      src={promoVideoUrl.trim()}
+                      poster={
+                        imageMode === 'custom'
+                          ? customImageUrl.trim() || undefined
+                          : imageMode === 'preset'
+                            ? selectedPresetImage
+                            : undefined
+                      }
+                      playsInline
+                      controls
+                      preload="metadata"
+                      className="w-full h-40 rounded-xl object-cover bg-black"
+                    />
+                  ) : imageMode !== 'none' ? (
+                    <img
+                      src={imageMode === 'custom' ? customImageUrl.trim() : selectedPresetImage}
+                      alt="معاينة الإعلان"
+                      className="w-full h-36 rounded-xl object-cover bg-neutral-100"
+                    />
+                  ) : null}
+                  <h4 className="font-display text-base font-extrabold text-[#0F4C5C]">
+                    {headline.trim() || 'عنوان العرض الترويجي يظهر هنا'}
+                  </h4>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    {subtext.trim() || 'وصف مختصر للعرض والمزايا الصحية سيظهر هنا للمستخدمين.'}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-[#0F4C5C]">
+                    <span>{seasonLabel}</span>
+                    {promoCode.trim() && <span>· كود: {promoCode.trim()}</span>}
+                    {discountPercent > 0 && (
+                      <span className="font-bold text-[#FF5E1A]">· خصم {discountPercent}%</span>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
             <button
               type="submit"
               disabled={saving}
@@ -2098,15 +2344,38 @@ export function AdminDashboardView({
                         <span>{isActive ? 'إخفاء' : 'تفعيل'}</span>
                       </button>
 
-                      <button
-                        type="button"
-                        onClick={() => handleDeletePromotion(promo.id)}
-                        aria-label={`حذف عرض ${promo.headline}`}
-                        className="inline-flex items-center gap-1 rounded-xl border border-neutral-200 px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 min-h-[38px]"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                        <span>حذف</span>
-                      </button>
+                      {confirmDeletePromoId === promo.id ? (
+                        <div className="inline-flex items-center gap-1 rounded-xl border border-red-300 bg-red-50 px-2 py-1.5 min-h-[38px]">
+                          <span className="text-[11px] font-bold text-red-800">تأكيد الحذف؟</span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setConfirmDeletePromoId(null);
+                              void handleDeletePromotion(promo.id);
+                            }}
+                            className="rounded-lg bg-red-600 px-2 py-1 text-[10px] font-extrabold text-white hover:bg-red-700"
+                          >
+                            نعم
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeletePromoId(null)}
+                            className="rounded-lg bg-white px-2 py-1 text-[10px] font-bold text-slate-600 hover:bg-slate-100"
+                          >
+                            إلغاء
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeletePromoId(promo.id)}
+                          aria-label={`حذف عرض ${promo.headline}`}
+                          className="inline-flex items-center gap-1 rounded-xl border border-neutral-200 px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 min-h-[38px]"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>حذف</span>
+                        </button>
+                      )}
                     </div>
                   </article>
                 );

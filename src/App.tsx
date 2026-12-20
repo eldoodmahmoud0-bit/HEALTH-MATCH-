@@ -6,6 +6,7 @@ import {
   BellRing,
   Bot,
   Check,
+  ChevronDown,
   Copy,
   Globe,
   HeartPulse,
@@ -19,8 +20,11 @@ import {
   Sun,
   Truck,
   User,
+  Users,
   Volume2,
   VolumeX,
+  Wifi,
+  WifiOff,
   X,
 } from 'lucide-react';
 import { AdminDashboardView } from './components/AdminDashboardView';
@@ -30,6 +34,7 @@ import { BranchesMapView } from './components/BranchesMapView';
 import { CartDrawer } from './components/CartDrawer';
 import { DeliveryView } from './components/DeliveryView';
 import { EmergencyAllergyCard } from './components/EmergencyAllergyCard';
+import { EntryScreen3D } from './components/EntryScreen3D';
 import { HomeView } from './components/HomeView';
 import { HealthMatchLogo } from './components/Logo';
 import { LoyaltyPointsTabView } from './components/LoyaltyPointsTabView';
@@ -161,6 +166,21 @@ export default function App() {
   const { lang, languageMeta, dir, t, setLanguage, syncAppDefaultLanguage } = useI18n();
   const isAr = lang === 'ar';
   const [langMenuOpen, setLangMenuOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [isOnline, setIsOnline] = useState<boolean>(() =>
+    typeof navigator !== 'undefined' ? navigator.onLine !== false : true
+  );
+
+  useEffect(() => {
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
 
   const [activeTab, setActiveTab] = useState<AppTab>(() =>
     isOwnerDirectUrl() ? 'admin' : 'home'
@@ -189,6 +209,13 @@ export default function App() {
     return typeof storedId === 'string' && storedId !== 'prof-guest'
       ? storedId
       : DEFAULT_PROFILES[0].id;
+  });
+  const [entryDismissed, setEntryDismissed] = useState<boolean>(() => {
+    try {
+      return window.sessionStorage.getItem('health_match_entry_entered_v1') === '1';
+    } catch {
+      return false;
+    }
   });
   const [onboardingComplete, setOnboardingComplete] = useState<boolean>(() => {
     const storedId = readStorage(STORAGE_KEYS.activeProfileId, DEFAULT_PROFILES[0].id);
@@ -262,11 +289,36 @@ export default function App() {
   const bgMusic = useBackgroundMusic();
 
   const isProductsAppVisible =
-    onboardingComplete && !appSettings.is_maintenance && activeTab !== 'admin';
+    entryDismissed && onboardingComplete && !appSettings.is_maintenance && activeTab !== 'admin';
 
   useEffect(() => {
     setBackgroundMusicPlaybackAllowed(isProductsAppVisible, isProductsAppVisible);
   }, [isProductsAppVisible]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (appSettings.welcome_audio_url) {
+      window.HEALTH_MATCH_WELCOME_URL = appSettings.welcome_audio_url;
+    }
+  }, [appSettings.welcome_audio_url]);
+
+  useEffect(() => {
+    const handleEnterFrom3D = () => {
+      try {
+        window.sessionStorage.setItem('health_match_entry_entered_v1', '1');
+      } catch {
+        // Ignore sessionStorage restrictions
+      }
+      setEntryDismissed(true);
+      if (onboardingComplete) {
+        setActiveTab('scanner');
+      }
+    };
+    window.addEventListener('healthmatch:enter', handleEnterFrom3D);
+    return () => {
+      window.removeEventListener('healthmatch:enter', handleEnterFrom3D);
+    };
+  }, [onboardingComplete]);
 
   useEffect(() => {
     try {
@@ -317,8 +369,10 @@ export default function App() {
         bg_music_tracks: merged.bg_music_tracks,
         ramadan_section_enabled: merged.ramadan_section_enabled === true,
         new_year_section_enabled: merged.new_year_section_enabled !== false,
+        welcome_audio_url: merged.welcome_audio_url,
         storageSource: merged.storageSource,
         supabaseConfigured: merged.supabaseConfigured,
+        missingMusicTrackIds: apiData?.missingMusicTrackIds,
         updatedAt: merged.updatedAt,
       };
       setAppSettings(resolved);
@@ -490,6 +544,10 @@ export default function App() {
               typeof incoming.new_year_section_enabled === 'boolean'
                 ? incoming.new_year_section_enabled
                 : prev.new_year_section_enabled,
+            welcome_audio_url:
+              typeof incoming.welcome_audio_url === 'string' && incoming.welcome_audio_url.trim()
+                ? incoming.welcome_audio_url.trim()
+                : prev.welcome_audio_url,
             storageSource: incoming.storageSource,
             supabaseConfigured: incoming.supabaseConfigured,
             updatedAt: incoming.updatedAt,
@@ -541,6 +599,10 @@ export default function App() {
           typeof incoming.new_year_section_enabled === 'boolean'
             ? incoming.new_year_section_enabled
             : prev.new_year_section_enabled,
+        welcome_audio_url:
+          typeof incoming.welcome_audio_url === 'string' && incoming.welcome_audio_url.trim()
+            ? incoming.welcome_audio_url.trim()
+            : prev.welcome_audio_url,
         storageSource: incoming.storageSource || prev.storageSource,
         supabaseConfigured: incoming.supabaseConfigured ?? prev.supabaseConfigured,
       }));
@@ -738,6 +800,38 @@ export default function App() {
 
   const activeProfile =
     profiles.find((p) => p.id === activeProfileId) || profiles[0];
+
+  // Offline Fallback Cache snapshot: keeps active profile, recent scanned products, and settings ready offline
+  useEffect(() => {
+    try {
+      const snapshot = {
+        activeProfile,
+        recentProducts: scanHistory.slice(0, 15).map((entry) => ({
+          id: entry.id,
+          barcode: entry.barcode,
+          productName: entry.result.productName,
+          brand: entry.result.brand,
+          alertLevel: entry.result.alertLevel,
+          scannedAt: entry.scannedAt,
+        })),
+        appSettings,
+        updatedAt: new Date().toISOString(),
+      };
+      window.localStorage.setItem('health_match_offline_cache_v1', JSON.stringify(snapshot));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [activeProfile, appSettings, scanHistory]);
+
+  // Sync dynamic CSS season tokens with Supabase/admin appSettings
+  useEffect(() => {
+    const seasonAttr = appSettings.ramadan_section_enabled
+      ? 'ramadan'
+      : appSettings.new_year_section_enabled
+        ? 'newyear'
+        : 'normal';
+    document.documentElement.setAttribute('data-season', seasonAttr);
+  }, [appSettings.new_year_section_enabled, appSettings.ramadan_section_enabled]);
 
   // Re-evaluate smart shopping list allergen warnings automatically whenever active profile changes
   useEffect(() => {
@@ -1416,6 +1510,22 @@ export default function App() {
     );
   }
 
+  if (!entryDismissed && activeTab !== 'admin') {
+    return (
+      <>
+        <EntryScreen3D
+          appSettings={appSettings}
+          onEnter={() => {
+            // يتم التنفيذ عبر مستمع الحدث healthmatch:enter لضمان التوافق التام
+          }}
+          onOpenAdmin={() => setActiveTab('admin')}
+        />
+        <OfflineIndicator />
+        <AppUpdateModal updateState={appUpdate} />
+      </>
+    );
+  }
+
   if (!onboardingComplete) {
     return (
       <>
@@ -1520,8 +1630,118 @@ export default function App() {
             })}
           </nav>
 
-          {/* Zone 3: SOS + Language Quick Switcher + Theme Toggle + PWA + Admin + Delivery */}
+          {/* Zone 3: Status + Family Switcher + SOS + Language Quick Switcher + Theme Toggle + PWA + Admin + Delivery */}
           <div className="shrink-0 flex items-center gap-1.5 sm:gap-2">
+            {/* Live Connection Status Pill */}
+            <span
+              role="status"
+              aria-live="polite"
+              title={
+                isOnline
+                  ? isAr
+                    ? 'متصل بالإنترنت — المزامنة نشطة'
+                    : 'Online — Sync Active'
+                  : isAr
+                    ? 'وضع أوفلاين — يتم الاعتماد على الكاش الاحتياطي المحلي'
+                    : 'Offline — Using Local Cache Fallback'
+              }
+              className={`hidden xl:inline-flex items-center gap-1 rounded-xl border px-2 py-1.5 text-[11px] font-extrabold whitespace-nowrap shrink-0 min-h-[34px] ${
+                isOnline
+                  ? 'border-emerald-300/80 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:border-emerald-500/40 dark:text-emerald-200'
+                  : 'border-amber-300 bg-amber-50 text-amber-900 dark:bg-amber-950/60 dark:border-amber-500/50 dark:text-amber-200'
+              }`}
+            >
+              {isOnline ? (
+                <Wifi className="w-3.5 h-3.5 shrink-0" />
+              ) : (
+                <WifiOff className="w-3.5 h-3.5 shrink-0" />
+              )}
+              <span>{isOnline ? (isAr ? 'متصل' : 'Online') : isAr ? 'أوفلاين' : 'Offline'}</span>
+            </span>
+
+            {/* Quick Family Profile Switcher */}
+            {profiles.length > 0 && activeProfile && (
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    playHapticFeedback('tap');
+                    setLangMenuOpen(false);
+                    setProfileMenuOpen((v) => !v);
+                  }}
+                  aria-label={isAr ? 'تبديل ملف العائلة السريع' : 'Switch Family Profile'}
+                  title={isAr ? `الملف النشط: ${activeProfile.name}` : activeProfile.name}
+                  className="inline-flex h-10 items-center gap-1 rounded-xl border border-teal-200/90 dark:border-teal-700/70 bg-[#F0FDFA] dark:bg-[#0B2832] px-2.5 text-xs font-extrabold text-[#0F4C5C] dark:text-teal-100 hover:border-[#FF5E1A] transition-colors shrink-0 max-w-[130px]"
+                >
+                  <Users className="w-3.5 h-3.5 text-[#137868] dark:text-emerald-400 shrink-0" />
+                  <span className="truncate hidden sm:inline">{activeProfile.name}</span>
+                  <ChevronDown className="w-3 h-3 opacity-70 shrink-0 hidden sm:inline" />
+                </button>
+
+                {profileMenuOpen && (
+                  <div
+                    role="menu"
+                    className="absolute top-12 end-0 w-64 rounded-2xl border border-teal-200 dark:border-teal-700 bg-white dark:bg-[#081F26] p-2.5 shadow-xl z-50 space-y-1.5"
+                  >
+                    <div className="flex items-center justify-between px-2 py-1 border-b border-teal-100 dark:border-teal-800">
+                      <span className="text-[11px] font-extrabold text-[#0F4C5C] dark:text-teal-100">
+                        {isAr ? `ملفات العائلة (${profiles.length})` : `Family Profiles (${profiles.length})`}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setProfileMenuOpen(false)}
+                        className="text-slate-400 hover:text-[#0F4C5C]"
+                        aria-label={t.common.close}
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                    <div className="space-y-1 max-h-56 overflow-y-auto">
+                      {profiles.map((prof) => {
+                        const isCurrent = prof.id === activeProfile.id;
+                        return (
+                          <button
+                            key={prof.id}
+                            type="button"
+                            onClick={() => {
+                              playHapticFeedback('success');
+                              setActiveProfileId(prof.id);
+                              setProfileMenuOpen(false);
+                              showToast(
+                                isAr
+                                  ? `تم التبديل فوراً إلى ملف: ${prof.name}`
+                                  : `Switched to profile: ${prof.name}`
+                              );
+                            }}
+                            className={`w-full rounded-xl px-2.5 py-2 text-start text-xs transition-colors flex items-center justify-between gap-2 ${
+                              isCurrent
+                                ? 'bg-[#0F4C5C] text-white font-bold'
+                                : 'hover:bg-[#F0FDFA] dark:hover:bg-[#0D2B35] text-[#0F4C5C] dark:text-teal-100 font-semibold'
+                            }`}
+                          >
+                            <div className="min-w-0">
+                              <div className="truncate">{prof.name}</div>
+                              <div
+                                className={`text-[10px] truncate ${
+                                  isCurrent ? 'text-teal-100' : 'text-slate-500 dark:text-teal-300/80'
+                                }`}
+                              >
+                                {prof.relation} ·{' '}
+                                {prof.allergies.length > 0
+                                  ? `${prof.allergies.length} حساسيات`
+                                  : 'بدون حساسيات'}
+                              </div>
+                            </div>
+                            {isCurrent && <Check className="w-3.5 h-3.5 shrink-0" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
             <button
               type="button"
               onClick={handleOpenSOSModal}
@@ -1538,6 +1758,7 @@ export default function App() {
                 type="button"
                 onClick={() => {
                   playHapticFeedback('tap');
+                  setProfileMenuOpen(false);
                   setLangMenuOpen((v) => !v);
                 }}
                 aria-label={t.header.languageQuickBtn}
@@ -1617,11 +1838,27 @@ export default function App() {
                     showToast(isAr ? 'لا توجد مقاطع موسيقية متاحة حالياً.' : 'No audio tracks available.');
                     return;
                   }
+                  if (outcome === 'paused_by_ad') {
+                    showToast(
+                      isAr
+                        ? 'موسيقى الخلفية متوقفة مؤقتاً أثناء تشغيل الإعلان.'
+                        : 'Background music is paused while an ad is playing.'
+                    );
+                    return;
+                  }
+                  if (outcome === 'unavailable') {
+                    showToast(
+                      isAr
+                        ? 'تشغيل الموسيقى غير متاح في هذه الشاشة حالياً.'
+                        : 'Background music is unavailable on this screen.'
+                    );
+                    return;
+                  }
                   showToast(
                     outcome === 'playing'
                       ? isAr
-                        ? `جاري تشغيل: ${bgMusic.activeTrackTitle}`
-                        : `Playing: ${bgMusic.activeTrackTitle}`
+                        ? `جاري محاولة تشغيل: ${bgMusic.activeTrackTitle}`
+                        : `Starting: ${bgMusic.activeTrackTitle}`
                       : isAr
                         ? 'تم كتم موسيقى الخلفية'
                         : 'Background music muted'

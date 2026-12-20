@@ -4,10 +4,12 @@ import {
   AlertTriangle,
   Award,
   Bot,
+  Check,
   CheckCircle2,
   CheckSquare,
   ChefHat,
   Clock,
+  Copy,
   GitBranch,
   HandHeart,
   Info,
@@ -124,6 +126,44 @@ export function WellnessHubView({
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
   const [addedRecipeIds, setAddedRecipeIds] = useState<Record<string, boolean>>({});
   const [manualItemInput, setManualItemInput] = useState('');
+  const [copiedShoppingSummary, setCopiedShoppingSummary] = useState(false);
+
+  const handleCopyShoppingSummary = async () => {
+    if (shoppingList.length === 0) return;
+    playHapticFeedback('success');
+    const lines = [
+      `🛒 قائمة التسوق الذكية — HEALTH MATCH`,
+      `الملف: ${activeProfile.name}`,
+      '────────────────────',
+      ...shoppingList.map((item) => {
+        const check = item.purchased ? '☑️' : '⬜';
+        const risk =
+          item.alertLevel === 'red'
+            ? ' [تحذير مباشر]'
+            : item.alertLevel === 'orange'
+              ? ' [آثار/متقاطعة]'
+              : ' [آمن]';
+        return `${check} ${item.name}${risk}`;
+      }),
+    ];
+    const text = lines.join('\n');
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+    } catch {
+      // Ignore clipboard permission errors
+    }
+    setCopiedShoppingSummary(true);
+    window.setTimeout(() => setCopiedShoppingSummary(false), 2200);
+  };
 
   const recipesCatalog = useMemo(() => ensureLocalRecipesSeed(), []);
   const activeCrossRules = useMemo(
@@ -1105,18 +1145,40 @@ export function WellnessHubView({
                 </p>
               </div>
 
-              {shoppingStats.purchased > 0 && (
-                <button
-                  type="button"
-                  onClick={onClearPurchasedShoppingItems}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-orange-200 dark:border-teal-700 bg-[#FFF8F0] dark:bg-[#0D2B35] px-4 py-2 text-xs font-bold text-[#0F4C5C] dark:text-teal-100 hover:border-[#FF5E1A] hover:text-[#FF5E1A] transition-colors min-h-[42px] whitespace-nowrap self-start"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  <span>
-                    {t.wellness.clearChecked} ({shoppingStats.purchased})
-                  </span>
-                </button>
-              )}
+              <div className="flex flex-wrap items-center gap-2 self-start">
+                {shoppingList.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyShoppingSummary()}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 dark:border-teal-700 bg-[#F0FDFA] dark:bg-[#0D2B35] px-4 py-2 text-xs font-bold text-[#0F4C5C] dark:text-teal-100 hover:border-[#FF5E1A] transition-colors min-h-[42px] whitespace-nowrap"
+                  >
+                    {copiedShoppingSummary ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-emerald-600" />
+                        <span className="text-emerald-700 dark:text-emerald-300">تم نسخ القائمة</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5 text-[#FF5E1A]" />
+                        <span>نسخ ملخص القائمة</span>
+                      </>
+                    )}
+                  </button>
+                )}
+
+                {shoppingStats.purchased > 0 && (
+                  <button
+                    type="button"
+                    onClick={onClearPurchasedShoppingItems}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-orange-200 dark:border-teal-700 bg-[#FFF8F0] dark:bg-[#0D2B35] px-4 py-2 text-xs font-bold text-[#0F4C5C] dark:text-teal-100 hover:border-[#FF5E1A] hover:text-[#FF5E1A] transition-colors min-h-[42px] whitespace-nowrap"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>
+                      {t.wellness.clearChecked} ({shoppingStats.purchased})
+                    </span>
+                  </button>
+                )}
+              </div>
             </div>
 
             {/* Summary Metrics */}

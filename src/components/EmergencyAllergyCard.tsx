@@ -10,6 +10,7 @@ import {
   Printer,
   Save,
   ScanLine,
+  Share2,
   WifiOff,
 } from 'lucide-react';
 import { ALLERGY_CATEGORIES } from '../data/catalog';
@@ -60,6 +61,8 @@ export function EmergencyAllergyCard({
   const { t, language, dir } = useI18n();
   const isAr = language === 'ar';
   const [copied, setCopied] = useState(false);
+  const [copiedSummary, setCopiedSummary] = useState(false);
+  const [sharedStatus, setSharedStatus] = useState<string | null>(null);
   const [editingPhone, setEditingPhone] = useState(false);
   const savedPhone = (profile.emergencyPhone || profile.phone || '').trim();
   const [phoneDraft, setPhoneDraft] = useState(savedPhone);
@@ -76,17 +79,81 @@ export function EmergencyAllergyCard({
 
   const modules = useMemo(() => encodeEan13Modules(ean13), [ean13]);
 
-  const handleCopyBarcode = async () => {
-    playHapticFeedback('success');
+  const emergencySummaryText = useMemo(() => {
+    const allergiesList =
+      profile.allergies.length > 0
+        ? profile.allergies
+            .map((key) => {
+              const ar = ALLERGY_CATEGORIES.find((c) => c.id === key)?.label || key;
+              return `- ${ar} (${ENGLISH_ALLERGY_LABELS[key]})`;
+            })
+            .join('\n')
+        : '- لا توجد مسببات حساسية مسجلة حالياً';
+
+    return [
+      '🚨 بطاقة طوارئ الحساسية — HEALTH MATCH',
+      `الاسم: ${profile.name} (${profile.age} سنة · ${translateGender(profile.gender, language)})`,
+      `الرقم الطبي: ${medicalId} · باركود EAN-13: ${ean13}`,
+      `هاتف الطوارئ / الطبيب: ${savedPhone || '123 (الإسعاف المصري)'}`,
+      'مسببات الحساسية والأطعمة الخطرة:',
+      allergiesList,
+      profile.emergencyNote ? `ملاحظة طوارئ: ${profile.emergencyNote}` : '',
+      'في الحالات الحرجة: الإسعاف 123 · الخط الساخن 15260',
+    ]
+      .filter(Boolean)
+      .join('\n');
+  }, [ean13, language, medicalId, profile, savedPhone]);
+
+  const copyTextSafe = async (text: string) => {
     try {
       if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(ean13);
+        await navigator.clipboard.writeText(text);
+        return true;
       }
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      return true;
     } catch {
-      // Ignore clipboard permission errors
+      return false;
     }
+  };
+
+  const handleCopyBarcode = async () => {
+    playHapticFeedback('success');
+    await copyTextSafe(ean13);
     setCopied(true);
     window.setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleCopySummary = async () => {
+    playHapticFeedback('success');
+    await copyTextSafe(emergencySummaryText);
+    setCopiedSummary(true);
+    window.setTimeout(() => setCopiedSummary(false), 2200);
+  };
+
+  const handleShareCard = async () => {
+    playHapticFeedback('tap');
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({
+          title: `بطاقة طوارئ الحساسية — ${profile.name}`,
+          text: emergencySummaryText,
+        });
+        setSharedStatus(isAr ? 'تمت المشاركة' : 'Shared');
+        window.setTimeout(() => setSharedStatus(null), 2200);
+        return;
+      } catch {
+        // Fallback to clipboard copy if user dismissed or platform blocked share
+      }
+    }
+    await copyTextSafe(emergencySummaryText);
+    setSharedStatus(isAr ? 'تم نسخ الملخص للمشاركة' : 'Copied for sharing');
+    window.setTimeout(() => setSharedStatus(null), 2400);
   };
 
   const handleSaveEmergencyPhone = (e: React.FormEvent) => {
@@ -148,6 +215,33 @@ export function EmergencyAllergyCard({
               <span>{t.common.scanNow}</span>
             </button>
           )}
+
+          <button
+            type="button"
+            onClick={() => void handleCopySummary()}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 dark:border-emerald-600/60 bg-emerald-50 dark:bg-emerald-950/40 px-3.5 py-2 text-xs font-bold text-emerald-900 dark:text-emerald-200 hover:bg-emerald-600 hover:text-white transition-colors min-h-[40px]"
+          >
+            {copiedSummary ? (
+              <>
+                <Check className="w-3.5 h-3.5" />
+                <span>{isAr ? 'تم نسخ الملخص' : 'Copied'}</span>
+              </>
+            ) : (
+              <>
+                <Copy className="w-3.5 h-3.5" />
+                <span>{isAr ? 'نسخ ملخص الطوارئ' : 'Copy Summary'}</span>
+              </>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void handleShareCard()}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-teal-300 dark:border-teal-600/60 bg-[#F0FDFA] dark:bg-[#0E2F38] px-3.5 py-2 text-xs font-bold text-[#0F4C5C] dark:text-teal-100 hover:bg-[#0F4C5C] hover:text-white transition-colors min-h-[40px]"
+          >
+            <Share2 className="w-3.5 h-3.5" />
+            <span>{sharedStatus || (isAr ? 'مشاركة البطاقة' : 'Share Card')}</span>
+          </button>
 
           <button
             type="button"

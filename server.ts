@@ -2458,6 +2458,24 @@ app.delete('/api/admin/registrations/:id', requireAdmin, (req, res) => {
   res.json({ ok: true });
 });
 
+function getMissingLocalMusicTrackIds(tracks: StoredMusicTrack[]): string[] {
+  const missing: string[] = [];
+  for (const track of tracks) {
+    if (!track.url.startsWith('/api/media/music/')) continue;
+    const rawName = track.url.slice('/api/media/music/'.length).split('?')[0];
+    const filename = path.basename(rawName).replace(/[^a-zA-Z0-9._-]/g, '');
+    if (!filename) {
+      missing.push(track.id);
+      continue;
+    }
+    const filePath = path.resolve(BG_MUSIC_DIR, filename);
+    if (!filePath.startsWith(BG_MUSIC_DIR + path.sep) || !fs.existsSync(filePath)) {
+      missing.push(track.id);
+    }
+  }
+  return missing;
+}
+
 app.get('/api/app-settings', async (_req, res) => {
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
   res.setHeader('Pragma', 'no-cache');
@@ -2518,9 +2536,15 @@ app.get('/api/app-settings', async (_req, res) => {
               : localFallback.new_year_section_enabled,
           updatedAt: new Date().toISOString(),
         };
+        const welcomeAudioUrl =
+          typeof row.welcome_audio_url === 'string' && isSafeMusicTrackUrl(row.welcome_audio_url)
+            ? row.welcome_audio_url.trim()
+            : undefined;
         writeLocalAppSettings(resolved);
         res.json({
           ...resolved,
+          ...(welcomeAudioUrl ? { welcome_audio_url: welcomeAudioUrl } : {}),
+          missingMusicTrackIds: getMissingLocalMusicTrackIds(resolved.bg_music_tracks),
           storageSource: 'supabase',
           supabaseConfigured: true,
         });
@@ -2529,6 +2553,7 @@ app.get('/api/app-settings', async (_req, res) => {
 
       res.json({
         ...localFallback,
+        missingMusicTrackIds: getMissingLocalMusicTrackIds(localFallback.bg_music_tracks),
         storageSource: 'supabase',
         supabaseConfigured: true,
       });
@@ -2540,6 +2565,7 @@ app.get('/api/app-settings', async (_req, res) => {
 
   res.json({
     ...localFallback,
+    missingMusicTrackIds: getMissingLocalMusicTrackIds(localFallback.bg_music_tracks),
     storageSource: 'local',
     supabaseConfigured: Boolean(supabase),
   });

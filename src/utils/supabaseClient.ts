@@ -213,6 +213,10 @@ export async function fetchAppSettingsFromSupabase(): Promise<Partial<AppMainten
         typeof row.ramadan_section_enabled === 'boolean' ? row.ramadan_section_enabled : undefined,
       new_year_section_enabled:
         typeof row.new_year_section_enabled === 'boolean' ? row.new_year_section_enabled : undefined,
+      welcome_audio_url:
+        typeof row.welcome_audio_url === 'string' && row.welcome_audio_url.trim()
+          ? row.welcome_audio_url.trim()
+          : undefined,
       storageSource: 'supabase',
       supabaseConfigured: true,
     };
@@ -248,7 +252,8 @@ export function subscribeToAppSettingsRealtime(
             typeof row.bg_music_active_id === 'string' ||
             Array.isArray(row.bg_music_tracks) ||
             typeof row.ramadan_section_enabled === 'boolean' ||
-            typeof row.new_year_section_enabled === 'boolean'
+            typeof row.new_year_section_enabled === 'boolean' ||
+            typeof row.welcome_audio_url === 'string'
           ) {
             onUpdate({
               id: 1,
@@ -276,6 +281,10 @@ export function subscribeToAppSettingsRealtime(
               new_year_section_enabled:
                 typeof row.new_year_section_enabled === 'boolean'
                   ? row.new_year_section_enabled
+                  : undefined,
+              welcome_audio_url:
+                typeof row.welcome_audio_url === 'string' && row.welcome_audio_url.trim()
+                  ? row.welcome_audio_url.trim()
                   : undefined,
               storageSource: 'supabase',
               supabaseConfigured: true,

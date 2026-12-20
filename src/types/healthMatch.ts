@@ -417,8 +417,10 @@ export interface AppMaintenanceSettings {
   bg_music_tracks?: BackgroundMusicTrack[];
   ramadan_section_enabled?: boolean;
   new_year_section_enabled?: boolean;
+  welcome_audio_url?: string;
   storageSource?: 'supabase' | 'local';
   supabaseConfigured?: boolean;
+  missingMusicTrackIds?: string[];
   updatedAt?: string;
 }
 

@@ -61,6 +61,13 @@ let advancingToNextTrack = false;
 let consecutiveErrors = 0;
 
 function isAdActive(): boolean {
+  if (activeAdSources.has('ad-media-element') && typeof document !== 'undefined') {
+    const mediaEls = document.querySelectorAll<HTMLMediaElement>('[data-hm-ad-media="true"]');
+    const anyPlaying = Array.from(mediaEls).some((el) => !el.paused && !el.ended);
+    if (!anyPlaying) {
+      activeAdSources.delete('ad-media-element');
+    }
+  }
   return activeAdSources.size > 0;
 }
 
@@ -211,6 +218,7 @@ function getOrCreateBgAudio(): HTMLAudioElement | null {
 
     bgAudioEl.addEventListener('error', () => {
       const failedTrack = getActiveTrack();
+      const failedUrl = failedTrack ? resolvePlayableAudioUrl(failedTrack.url) : null;
       const errMessage = describeAudioError(bgAudioEl, failedTrack?.title);
       consecutiveErrors += 1;
 
@@ -237,6 +245,23 @@ function getOrCreateBgAudio(): HTMLAudioElement | null {
         awaitingGesture: false,
         error: errMessage,
       });
+
+      if (failedUrl && typeof fetch !== 'undefined') {
+        void fetch(failedUrl, { method: 'HEAD', cache: 'no-store' })
+          .then((res) => {
+            if (res.status === 404 && getActiveTrack()?.id === failedTrack?.id) {
+              const label = failedTrack?.title ? ` (${failedTrack.title})` : '';
+              updateState({
+                isPlaying: false,
+                awaitingGesture: false,
+                error: `الملف الصوتي غير موجود على الخادم (404)${label} — أعد رفعه من لوحة الإدارة أو استخدم رابط HTTPS دائم.`,
+              });
+            }
+          })
+          .catch(() => {
+            // Keep default media error message
+          });
+      }
     });
   }
 
@@ -733,19 +758,31 @@ export function clearBackgroundMusicError(): void {
   updateState({ error: null });
 }
 
-export function toggleUserBackgroundMusicMute(): 'playing' | 'muted' | 'empty' {
+export function toggleUserBackgroundMusicMute():
+  | 'playing'
+  | 'muted'
+  | 'empty'
+  | 'paused_by_ad'
+  | 'unavailable' {
   if (state.tracks.length === 0) {
     updateState({ isPlaying: false, awaitingGesture: false });
     return 'empty';
   }
 
   if (!state.userMuted && !state.isPlaying) {
-    consecutiveErrors = 0;
-    loadedTrackUrl = '';
-    updateState({ error: null, awaitingGesture: false });
-    if (playbackAllowed && state.adminEnabled && !isAdActive()) {
-      void tryStartPlayback();
+    if (isAdActive()) {
+      return 'paused_by_ad';
     }
+    if (!playbackAllowed || !state.adminEnabled) {
+      return 'unavailable';
+    }
+    const hadError = Boolean(state.error);
+    consecutiveErrors = 0;
+    if (hadError) {
+      loadedTrackUrl = '';
+    }
+    updateState({ error: null, awaitingGesture: false });
+    void tryStartPlayback();
     return 'playing';
   }
 
@@ -756,6 +793,7 @@ export function toggleUserBackgroundMusicMute(): 'playing' | 'muted' | 'empty' {
     // Ignore storage errors
   }
 
+  const hadError = Boolean(state.error);
   updateState({ userMuted: nextMuted, error: null });
 
   if (nextMuted) {
@@ -763,11 +801,20 @@ export function toggleUserBackgroundMusicMute(): 'playing' | 'muted' | 'empty' {
     return 'muted';
   }
 
-  consecutiveErrors = 0;
-  loadedTrackUrl = '';
-  if (playbackAllowed && state.adminEnabled && !isAdActive()) {
-    void tryStartPlayback();
+  if (isAdActive()) {
+    updateState({ pausedByAd: true });
+    return 'paused_by_ad';
   }
+
+  if (!playbackAllowed || !state.adminEnabled) {
+    return 'unavailable';
+  }
+
+  consecutiveErrors = 0;
+  if (hadError) {
+    loadedTrackUrl = '';
+  }
+  void tryStartPlayback();
   return 'playing';
 }
 

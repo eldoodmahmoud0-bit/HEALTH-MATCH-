@@ -89,6 +89,7 @@ export function AdminVideoAdsSection({
   const [uploadingVideo, setUploadingVideo] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [confirmDeleteAdId, setConfirmDeleteAdId] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   const [title, setTitle] = useState('');
@@ -855,14 +856,39 @@ export function AdminVideoAdsSection({
                           <span>{ad.active ? (isAr ? 'إخفاء' : 'Hide') : isAr ? 'إظهار' : 'Show'}</span>
                         </button>
 
-                        <button
-                          type="button"
-                          onClick={() => void handleDelete(ad.id)}
-                          className="inline-flex items-center gap-1 rounded-xl border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-bold text-red-700 hover:bg-red-100"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                          <span>{isAr ? 'حذف' : 'Delete'}</span>
-                        </button>
+                        {confirmDeleteAdId === ad.id ? (
+                          <div className="inline-flex items-center gap-1 rounded-xl border border-red-300 bg-red-50 px-2 py-1">
+                            <span className="text-[11px] font-bold text-red-800">
+                              {isAr ? 'تأكيد؟' : 'Confirm?'}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setConfirmDeleteAdId(null);
+                                void handleDelete(ad.id);
+                              }}
+                              className="rounded-lg bg-red-600 px-2 py-0.5 text-[10px] font-extrabold text-white hover:bg-red-700"
+                            >
+                              {isAr ? 'نعم' : 'Yes'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteAdId(null)}
+                              className="rounded-lg bg-white px-2 py-0.5 text-[10px] font-bold text-slate-600 hover:bg-slate-100"
+                            >
+                              {isAr ? 'إلغاء' : 'Cancel'}
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteAdId(ad.id)}
+                            className="inline-flex items-center gap-1 rounded-xl border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-bold text-red-700 hover:bg-red-100"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>{isAr ? 'حذف' : 'Delete'}</span>
+                          </button>
+                        )}
                       </div>
                     </div>
                   </article>

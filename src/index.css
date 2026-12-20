@@ -14,6 +14,59 @@
   --color-fresh-mint: #059669;
 }
 
+:root {
+  /* Core Surfaces */
+  --bg-app: #F6F8F7;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #ECF2F0;
+  --border-hairline: rgba(15, 23, 42, 0.10);
+  --border-strong: rgba(15, 23, 42, 0.18);
+
+  /* Typography */
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --text-muted: #64748B;
+
+  /* Brand & Actions */
+  --brand-primary: #0D7A67;
+  --brand-primary-hover: #095C4E;
+  --brand-tint: rgba(13, 122, 103, 0.10);
+
+  /* Semantic Health States */
+  --safe-bg: #ECFDF3;
+  --safe-text: #15803D;
+  --safe-border: #86EFAC;
+
+  --warn-bg: #FFFBEB;
+  --warn-text: #B45309;
+  --warn-border: #FCD34D;
+
+  --danger-bg: #FFF1F3;
+  --danger-text: #C81E3A;
+  --danger-border: #FDA4AF;
+
+  /* Seasonal Accent (Ramadan / Festive) */
+  --season-accent: #B68D3E;
+  --season-bg: #FAF5E8;
+  --season-border: #E5CE9A;
+
+  /* Depth */
+  --shadow-card: 0 10px 30px rgba(15, 23, 42, 0.06);
+  --shadow-float: 0 18px 40px rgba(13, 122, 103, 0.16);
+}
+
+/* وضع موسمي ديناميكي متصل بـ Supabase */
+[data-season="ramadan"] {
+  --brand-primary: #0B6E5C;
+  --season-bg: #F6EFE0;
+}
+
+[data-season="newyear"] {
+  --brand-primary: #164E63;
+  --season-accent: #C2410C;
+  --season-bg: #FFF7ED;
+}
+
 @layer base {
   html {
     font-family: var(--font-sans);
@@ -185,11 +238,68 @@
     0 10px 28px -12px rgba(255, 94, 26, 0.24);
 }
 
+@keyframes hm-entry-orb-float {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(24px, -28px, 0) scale(1.12);
+  }
+}
+
+.hm-entry-orb {
+  animation: hm-entry-orb-float 9s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.hm-entry-orb-delayed {
+  animation: hm-entry-orb-float 9s ease-in-out -3s infinite alternate;
+  will-change: transform;
+}
+
+.hm-entry-scene {
+  perspective: 1100px;
+}
+
+.hm-entry-card {
+  transform-style: preserve-3d;
+  transition: transform 0.18s ease-out, box-shadow 0.25s ease;
+  box-shadow: 0 25px 70px rgba(0, 0, 0, 0.45);
+}
+
+.hm-entry-z-badge {
+  transform: translateZ(55px);
+}
+
+.hm-entry-z-title {
+  transform: translateZ(40px);
+}
+
+.hm-entry-z-actions {
+  transform: translateZ(35px);
+}
+
+.hm-entry-z-season {
+  transform: translateZ(30px);
+}
+
+.hm-entry-z-subtitle {
+  transform: translateZ(25px);
+}
+
+.hm-entry-z-meta {
+  transform: translateZ(18px);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  .hm-entry-card {
+    transform: none !important;
   }
 }

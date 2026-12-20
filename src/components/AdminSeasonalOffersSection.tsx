@@ -59,6 +59,8 @@ export function AdminSeasonalOffersSection({
   const [saving, setSaving] = useState(false);
   const [togglingSection, setTogglingSection] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [showOfferPreview, setShowOfferPreview] = useState(false);
+  const [confirmDeleteOfferId, setConfirmDeleteOfferId] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   // Form state
@@ -698,6 +700,52 @@ export function AdminSeasonalOffersSection({
             )}
           </div>
 
+          {/* Preview before Publish */}
+          <div className="space-y-2.5">
+            <button
+              type="button"
+              onClick={() => setShowOfferPreview((v) => !v)}
+              className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#0F4C5C]/25 bg-[#F0FDFA] dark:bg-[#0D2B35] py-2.5 text-xs font-extrabold text-[#0F4C5C] dark:text-teal-100 hover:border-[#0F4C5C] min-h-[40px]"
+            >
+              <Eye className="w-4 h-4" />
+              <span>{showOfferPreview ? 'إخفاء المعاينة' : 'معاينة العرض قبل النشر'}</span>
+            </button>
+
+            {showOfferPreview && (
+              <div className="rounded-2xl border-2 border-dashed border-amber-300 bg-[#FAF5E8]/80 dark:bg-[#10262B] p-3.5 flex gap-3 items-start">
+                <img
+                  src={imageMode === 'custom' ? customImageUrl.trim() || presetImage : presetImage}
+                  alt="معاينة العرض الموسمي"
+                  className="w-16 h-16 rounded-xl object-cover shrink-0 bg-white"
+                />
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-bold">
+                    <span className="rounded bg-amber-200/80 px-1.5 py-0.5 text-amber-950">
+                      معاينة قبل النشر
+                    </span>
+                    {calculatedDiscount > 0 && (
+                      <span className="text-rose-700 dark:text-rose-300">خصم {calculatedDiscount}%</span>
+                    )}
+                  </div>
+                  <p className="font-display text-sm font-extrabold text-[#0F4C5C] dark:text-white truncate">
+                    {title.trim() || 'عنوان العرض الموسمي'}
+                  </p>
+                  <p className="text-[11px] text-slate-600 dark:text-teal-200/80 line-clamp-2">
+                    {description.trim() || 'وصف المنتج ومميزاته الصحية سيظهر هنا.'}
+                  </p>
+                  <p className="text-xs font-bold text-[#0D7A67] dark:text-emerald-300 tabular-nums">
+                    {discountedPrice} ج.م{' '}
+                    {originalPrice > discountedPrice && (
+                      <span className="line-through text-slate-400 font-normal ms-1">
+                        {originalPrice} ج.م
+                      </span>
+                    )}
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
+
           <button
             type="submit"
             disabled={saving}
@@ -838,14 +886,37 @@ export function AdminSeasonalOffersSection({
                         <span>{isActive ? 'إيقاف' : 'تفعيل'}</span>
                       </button>
 
-                      <button
-                        type="button"
-                        onClick={() => void handleDeleteOffer(offer.id)}
-                        className="inline-flex items-center gap-1 rounded-xl border border-rose-200 px-3 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 min-h-[36px]"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                        <span>حذف</span>
-                      </button>
+                      {confirmDeleteOfferId === offer.id ? (
+                        <div className="inline-flex items-center gap-1 rounded-xl border border-rose-300 bg-rose-50 px-2 py-1 min-h-[36px]">
+                          <span className="text-[11px] font-bold text-rose-800">حذف؟</span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setConfirmDeleteOfferId(null);
+                              void handleDeleteOffer(offer.id);
+                            }}
+                            className="rounded-lg bg-rose-600 px-2 py-1 text-[10px] font-extrabold text-white hover:bg-rose-700"
+                          >
+                            نعم
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteOfferId(null)}
+                            className="rounded-lg bg-white px-2 py-1 text-[10px] font-bold text-slate-600 hover:bg-slate-100"
+                          >
+                            إلغاء
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteOfferId(offer.id)}
+                          className="inline-flex items-center gap-1 rounded-xl border border-rose-200 px-3 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 min-h-[36px]"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>حذف</span>
+                        </button>
+                      )}
                     </div>
                   </article>
                 );

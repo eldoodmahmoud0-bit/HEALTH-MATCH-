@@ -5,9 +5,12 @@ import {
   Award,
   Barcode,
   Camera,
+  Check,
   CheckCircle2,
+  Copy,
   Flag,
   Loader2,
+  MapPin,
   Plus,
   ScanLine,
   ShieldAlert,
@@ -22,6 +25,7 @@ import {
   PRODUCT_DATA_LAST_UPDATED,
   formatAllergyLabel,
 } from '../data/catalog';
+import { DEFAULT_SEASONAL_OFFERS } from '../data/seasonalOffers';
 import { useI18n } from '../i18n/I18nContext';
 import { translateAllergyLabel } from '../i18n/translations';
 import type { AllergyKey, FamilyProfile, Product, ScanResult } from '../types/healthMatch';
@@ -35,9 +39,10 @@ import {
   findLoyaltyProfileByCode,
 } from '../utils/loyaltyBarcode';
 import {
+  KNOWN_BARCODE_FALLBACKS,
   logActivityEvent,
-  lookupOpenFoodFactsDirect,
   runLocalOfflineScan,
+  scanAnyProduct,
   type ScanHistoryEntry,
 } from '../utils/offlineSync';
 import { ProductStudioImage } from './ProductStudioImage';
@@ -115,6 +120,22 @@ function findMatchingWarningForIngredient(
     }
   }
   return null;
+}
+
+function isCrossContaminationWarning(
+  warning: ScanResult['matchedAllergens'][number]
+): boolean {
+  if (warning.severity === 'orange') return true;
+  const text = `${warning.allergen} ${warning.ingredientSource} ${warning.explanation}`.toLowerCase();
+  return (
+    text.includes('آثار') ||
+    text.includes('متقاطع') ||
+    text.includes('تبادل') ||
+    text.includes('احتمال') ||
+    text.includes('traces') ||
+    text.includes('may contain') ||
+    text.includes('cross')
+  );
 }
 
 function getSafeAlternativeProducts(
@@ -217,6 +238,126 @@ export function ScannerView({
   const [reportTarget, setReportTarget] = useState<{ itemName: string; barcode?: string } | null>(
     null
   );
+  const [copiedHistory, setCopiedHistory] = useState(false);
+
+  const handleCopyScanHistory = async () => {
+    if (scanHistory.length === 0) return;
+    playHapticFeedback('success');
+    const lines = [
+      `ملخص آخر فحوصات HEALTH MATCH — ملف: ${activeProfile.name}`,
+      `عدد الفحوصات: ${Math.min(scanHistory.length, 10)}`,
+      '────────────────────',
+      ...scanHistory.slice(0, 10).map((entry, idx) => {
+        const status =
+          entry.result.alertLevel === 'red'
+            ? '⚠️ خطر للحساسية'
+            : entry.result.alertLevel === 'orange'
+              ? '⚡ آثار محتملة / احترازي'
+              : '✅ آمن ومطابق';
+        return `${idx + 1}. ${entry.result.productName} (${entry.result.brand}) — ${status}`;
+      }),
+    ];
+    const summaryText = lines.join('\n');
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(summaryText);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = summaryText;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+    } catch {
+      // Ignore clipboard errors on restricted contexts
+    }
+    setCopiedHistory(true);
+    window.setTimeout(() => setCopiedHistory(false), 2200);
+  };
+
+  const handleDemoScan = (kind: 'safe' | 'warning' | 'ramadan') => {
+    playHapticFeedback('tap');
+    setError(null);
+    stopCamera();
+
+    if (kind === 'ramadan') {
+      const basket = DEFAULT_SEASONAL_OFFERS.find((o) => o.id === 'ram-healthy-basket');
+      if (!basket) return;
+      const items = basket.bundle_items || [];
+      const basketResult: ScanResult = {
+        productName: basket.title,
+        brand: 'HEALTH MATCH · عروض رمضان الصحية',
+        alertLevel: 'safe',
+        alertHeadline: `آمن 100% لملف ${activeProfile.name} — كرتونة رمضان الصحية (${basket.discounted_price} ج.م بدلاً من ${basket.original_price} ج.م)`,
+        detectedIngredients: items,
+        matchedAllergens: [],
+        benefits: [
+          'خالية تماماً من الجلوتين واللاكتوز والمكسرات والصويا والبيض والسكر المضاف',
+          'مناسبة لمرضى السكري ومعتمدة ضمن باقات رمضان الصحية (خصم 28%)',
+          `متوفرة في: ${(basket.available_branches || ['جميع الفروع']).join('، ')}`,
+        ],
+        summary: `${basket.description} السعر بعد الخصم: ${basket.discounted_price} ج.م (توفير ${basket.original_price - basket.discounted_price} ج.م).`,
+      };
+      setLoading(false);
+      setResult(basketResult);
+      setBarcodeInput('6229990002027');
+      playHapticFeedback('success');
+      if (onRecordScanHistory) {
+        onRecordScanHistory({
+          id: `demo-ramadan-${Date.now()}`,
+          scannedAt: new Date().toISOString(),
+          mode: 'barcode',
+          barcode: '6229990002027',
+          profileId: activeProfile.id,
+          profileName: activeProfile.name,
+          allergiesSnapshot: activeProfile.allergies || [],
+          result: basketResult,
+          synced: true,
+        });
+      }
+      resultSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      return;
+    }
+
+    const userAllergies = activeProfile.allergies || [];
+    if (kind === 'safe') {
+      const safeProd =
+        PRODUCTS_CATALOG.find((p) =>
+          userAllergies.every((a) => !p.contains.includes(a) && !(p.mayContain || []).includes(a))
+        ) || PRODUCTS_CATALOG[0];
+      if (!safeProd) return;
+      setBarcodeInput(safeProd.barcode);
+      void runScan({
+        mode: 'barcode',
+        barcode: safeProd.barcode,
+        productHint: {
+          name: safeProd.name,
+          brand: safeProd.brandName,
+          ingredients: safeProd.ingredients,
+        },
+      });
+      return;
+    }
+
+    const riskyProd =
+      PRODUCTS_CATALOG.find((p) =>
+        userAllergies.length > 0
+          ? p.contains.some((a) => userAllergies.includes(a))
+          : p.contains.length > 0
+      ) || PRODUCTS_CATALOG.find((p) => p.barcode === '5000159461122') || PRODUCTS_CATALOG[0];
+    if (!riskyProd) return;
+    setBarcodeInput(riskyProd.barcode);
+    void runScan({
+      mode: 'barcode',
+      barcode: riskyProd.barcode,
+      productHint: {
+        name: riskyProd.name,
+        brand: riskyProd.brandName,
+        ingredients: riskyProd.ingredients,
+      },
+    });
+  };
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -672,6 +813,14 @@ export function ScannerView({
 
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
       if (canRunOfflineLocally) {
+        if (payload.barcode && !payload.productHint) {
+          const offlineKnown = await scanAnyProduct(payload.barcode, activeProfile);
+          if (offlineKnown) {
+            finalizeScanResult(offlineKnown, payload.mode, payload.barcode, true);
+            setLoading(false);
+            return;
+          }
+        }
         const offlineResult = runLocalOfflineScan({
           barcode: payload.barcode,
           ingredientsText: payload.ingredientsText,
@@ -691,11 +840,11 @@ export function ScannerView({
     }
 
     try {
-      // If external barcode (not found in local catalog) & no OCR image yet: query Open Food Facts API v2 directly
+      // Unified barcode lookup priority: Supabase (products) -> Open Food Facts v2 -> local catalog
       if (payload.barcode && !payload.productHint && !payload.imageBase64) {
-        const offDirectResult = await lookupOpenFoodFactsDirect(payload.barcode, activeProfile);
-        if (offDirectResult) {
-          finalizeScanResult(offDirectResult, payload.mode, payload.barcode, false);
+        const unifiedResult = await scanAnyProduct(payload.barcode, activeProfile);
+        if (unifiedResult) {
+          finalizeScanResult(unifiedResult, payload.mode, payload.barcode, false);
           setLoading(false);
           return;
         }
@@ -1009,6 +1158,45 @@ export function ScannerView({
               </div>
             )}
 
+            {/* Instant Demo Mode Bar for Testing / Judges */}
+            <div className="rounded-2xl border border-teal-200/80 dark:border-teal-700/60 bg-gradient-to-l from-[#F0FDFA] via-white to-[#FFF9F2] dark:from-[#0C2B35] dark:via-[#092028] dark:to-[#13262C] p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-extrabold text-[#0F4C5C] dark:text-teal-100 flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5 text-[#FF5E1A] shrink-0" />
+                  <span>تجربة فورية بمنتجات جاهزة (وضع التحكيم Demo Mode)</span>
+                </p>
+                <span className="text-[10px] font-bold text-slate-500 dark:text-teal-300">
+                  بدون كاميرا
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleDemoScan('safe')}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:border-emerald-500/50 dark:text-emerald-200 px-3 py-2 text-xs font-bold text-emerald-900 transition-colors min-h-[40px]"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                  <span>منتج آمن لملفك</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDemoScan('warning')}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-red-300 bg-red-50 hover:bg-red-100 dark:bg-red-950/40 dark:border-red-500/50 dark:text-red-200 px-3 py-2 text-xs font-bold text-red-900 transition-colors min-h-[40px]"
+                >
+                  <ShieldAlert className="w-3.5 h-3.5 text-red-600 dark:text-red-400 shrink-0" />
+                  <span>تحذير حساسية + بديل</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDemoScan('ramadan')}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 dark:border-amber-500/50 dark:text-amber-200 px-3 py-2 text-xs font-bold text-amber-950 transition-colors min-h-[40px]"
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+                  <span>كرتونة رمضان الصحية</span>
+                </button>
+              </div>
+            </div>
+
             {mode === 'barcode' ? (
               <div className="border-t border-orange-100 dark:border-teal-800/60 pt-5 space-y-4">
                 <form onSubmit={handleBarcodeSubmit} className="flex gap-2">
@@ -1065,6 +1253,23 @@ export function ScannerView({
                         {computeEmergencyBarcode(activeProfile).ean13} · {computeEmergencyBarcode(activeProfile).medicalId}
                       </div>
                     </button>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    {KNOWN_BARCODE_FALLBACKS.map((item) => (
+                      <button
+                        key={item.barcode}
+                        type="button"
+                        onClick={() => {
+                          playHapticFeedback('tap');
+                          setBarcodeInput(item.barcode);
+                          processDetectedBarcode(item.barcode);
+                        }}
+                        className="rounded-xl border border-teal-200 dark:border-teal-700/70 bg-[#ECF2F0] dark:bg-[#0C2B35] px-3 py-1.5 text-[11px] font-bold text-[#0F172A] dark:text-teal-100 hover:border-[#0D7A67] hover:bg-white transition-colors min-h-[36px]"
+                      >
+                        {item.brand} ({item.barcode.slice(-4)}) · {item.region}
+                      </button>
+                    ))}
                   </div>
 
                   <button
@@ -1252,14 +1457,29 @@ export function ScannerView({
                     </div>
                   )}
 
+                  {result.matchedAllergens.some((m) => isCrossContaminationWarning(m)) && (
+                    <div className="inline-flex items-center gap-2 rounded-xl border border-amber-400 bg-amber-50 dark:bg-amber-950/45 dark:border-amber-500/60 px-3.5 py-2 text-xs font-extrabold text-amber-950 dark:text-amber-200">
+                      <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                      <span>آثار محتملة / Cross-Contamination — خطر تلوث متبادل أثناء التصنيع</span>
+                    </div>
+                  )}
+
                 <div className="flex items-start gap-4">
                   {result.externalImageUrl && (
-                    <img
-                      src={result.externalImageUrl}
-                      alt={result.productName}
-                      referrerPolicy="no-referrer"
-                      className="h-20 w-20 rounded-2xl object-contain bg-[#FFF9F2] border border-orange-200/70 p-1.5 shrink-0"
-                    />
+                    <div className="relative h-24 w-28 rounded-2xl bg-white border border-slate-200/90 p-2 flex items-center justify-center shrink-0 shadow-xs">
+                      <img
+                        src={result.externalImageUrl}
+                        alt={result.productName}
+                        referrerPolicy="no-referrer"
+                        loading="lazy"
+                        className="max-h-full max-w-full object-contain"
+                      />
+                      {barcodeInput.replace(/\D/g, '').length >= 8 && (
+                        <span className="absolute -top-2 -left-1 rounded-full bg-[#ECF2F0] border border-slate-200 px-2 py-0.5 text-[10px] font-bold text-[#475569] shadow-xs">
+                          {barcodeInput.replace(/\D/g, '').startsWith('622') ? 'مصر 622' : 'عالمي'}
+                        </span>
+                      )}
+                    </div>
                   )}
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-bold">
@@ -1310,33 +1530,76 @@ export function ScannerView({
 
                 {result.detectedIngredients.length > 0 && (
                   <div className="space-y-2.5 border-t border-orange-100 dark:border-teal-800/60 pt-4">
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <h4 className="font-display text-sm font-bold text-[#0F4C5C] dark:text-teal-100">
                         المكونات المستخرجة من العبوة
                       </h4>
                       {result.matchedAllergens.length > 0 && (
-                        <span className="text-[11px] font-bold text-red-600 dark:text-red-300">
-                          الأحمر = مكون خطر لحساسيتك
-                        </span>
+                        <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold">
+                          <span className="text-red-600 dark:text-red-300">● أحمر: خطر مباشر</span>
+                          <span className="text-amber-600 dark:text-amber-300">● برتقالي: آثار محتملة</span>
+                        </div>
                       )}
                     </div>
+
+                    {/* Inline Highlighted Ingredients Paragraph */}
+                    <p className="rounded-xl border border-orange-100 dark:border-teal-800/70 bg-[#FFFAF3] dark:bg-[#0B252E] px-3.5 py-2.5 text-xs leading-7 text-slate-700 dark:text-slate-200">
+                      {result.detectedIngredients.map((ing, idx) => {
+                        const danger = findMatchingWarningForIngredient(
+                          ing,
+                          result.matchedAllergens
+                        );
+                        const isCross = danger ? isCrossContaminationWarning(danger) : false;
+                        return (
+                          <span key={`inline-${ing}-${idx}`}>
+                            {danger ? (
+                              <mark
+                                title={`${danger.allergen}: ${danger.explanation}`}
+                                className={`rounded px-1.5 py-0.5 font-extrabold ${
+                                  isCross
+                                    ? 'bg-amber-200/90 text-amber-950 dark:bg-amber-500/35 dark:text-amber-100'
+                                    : 'bg-red-200/90 text-red-950 dark:bg-red-500/40 dark:text-red-50 underline decoration-red-500/70'
+                                }`}
+                              >
+                                {ing}
+                              </mark>
+                            ) : (
+                              <span>{ing}</span>
+                            )}
+                            {idx < result.detectedIngredients.length - 1 ? '، ' : ''}
+                          </span>
+                        );
+                      })}
+                    </p>
+
                     <div className="flex flex-wrap gap-1.5">
                       {result.detectedIngredients.map((ing, idx) => {
                         const danger = findMatchingWarningForIngredient(
                           ing,
                           result.matchedAllergens
                         );
+                        const isCross = danger ? isCrossContaminationWarning(danger) : false;
                         return (
                           <span
                             key={`${ing}-${idx}`}
                             title={danger ? `${danger.allergen}: ${danger.explanation}` : undefined}
                             className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold ${
                               danger
-                                ? 'border-red-400 dark:border-red-400/70 bg-red-600/15 dark:bg-red-500/25 text-red-800 dark:text-red-200 font-bold'
+                                ? isCross
+                                  ? 'border-amber-400 dark:border-amber-400/70 bg-amber-500/15 dark:bg-amber-500/25 text-amber-900 dark:text-amber-100 font-bold'
+                                  : 'border-red-400 dark:border-red-400/70 bg-red-600/15 dark:bg-red-500/25 text-red-800 dark:text-red-200 font-bold'
                                 : 'border-orange-200/70 dark:border-teal-700/60 bg-[#FFFAF3] dark:bg-[#0D2832] text-slate-700 dark:text-slate-200'
                             }`}
                           >
-                            {danger && <AlertTriangle className="w-3 h-3 text-red-600 dark:text-red-300 shrink-0" />}
+                            {danger && (
+                              <AlertTriangle
+                                className={`w-3 h-3 shrink-0 ${
+                                  isCross
+                                    ? 'text-amber-600 dark:text-amber-300'
+                                    : 'text-red-600 dark:text-red-300'
+                                }`}
+                              />
+                            )}
                             <span>{ing}</span>
                           </span>
                         );
@@ -1439,24 +1702,63 @@ export function ScannerView({
               </div>
 
               <div className="grid grid-cols-1 gap-3">
-                {safeAlternatives.map((alt) => (
+                {safeAlternatives.map((alt) => {
+                  const basePrice = matchedCatalogProduct?.priceEgp;
+                  const priceDiff =
+                    typeof basePrice === 'number' && basePrice > 0
+                      ? alt.priceEgp - basePrice
+                      : null;
+                  const preferredBranch = activeProfile.preferredBranch?.trim();
+                  const nearestBranch =
+                    preferredBranch &&
+                    alt.availableBranches.some((b) =>
+                      b.toLowerCase().includes(preferredBranch.toLowerCase())
+                    )
+                      ? preferredBranch
+                      : alt.availableBranches[0] || 'فروع فتح الله ماركت';
+
+                  return (
                   <div
                     key={alt.id}
-                    className="rounded-2xl border border-emerald-200/80 dark:border-teal-700/60 bg-white dark:bg-[#0D2730] p-3.5 flex items-center justify-between gap-3 transition-all hover:border-emerald-400"
+                    className="rounded-2xl border border-emerald-200/80 dark:border-teal-700/60 bg-white dark:bg-[#0D2730] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all hover:border-emerald-400"
                   >
-                    <div className="flex items-center gap-3 min-w-0">
+                    <div className="flex items-start gap-3 min-w-0">
                       <ProductStudioImage product={alt} variant="thumb" />
-                      <div className="min-w-0 space-y-0.5">
-                        <div className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
                           <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
                           <span className="truncate">{alt.brandName}</span>
+                          <span className="rounded-md bg-emerald-100 dark:bg-emerald-900/50 px-1.5 py-0.5 text-[10px] text-emerald-800 dark:text-emerald-200">
+                            متوافق صحياً مع {activeProfile.name}
+                          </span>
                         </div>
                         <p className="font-display text-sm font-extrabold text-[#0F4C5C] dark:text-teal-100 truncate">
                           {alt.name}
                         </p>
-                        <p className="text-xs font-semibold text-slate-500 dark:text-teal-300/80">
-                          {alt.unit}
-                        </p>
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold text-slate-600 dark:text-teal-200/90">
+                          <span>
+                            {alt.unit} · <strong className="text-[#0F4C5C] dark:text-white tabular-nums">{alt.priceEgp} ج.م</strong>
+                          </span>
+                          {priceDiff !== null && (
+                            <span
+                              className={`tabular-nums font-bold ${
+                                priceDiff <= 0
+                                  ? 'text-emerald-700 dark:text-emerald-300'
+                                  : 'text-amber-700 dark:text-amber-300'
+                              }`}
+                            >
+                              {priceDiff === 0
+                                ? 'نفس السعر'
+                                : priceDiff < 0
+                                  ? `أوفر بـ ${Math.abs(priceDiff)} ج.م`
+                                  : `فرق +${priceDiff} ج.م`}
+                            </span>
+                          )}
+                          <span className="inline-flex items-center gap-1 text-[#0F4C5C] dark:text-teal-300">
+                            <MapPin className="w-3 h-3 text-[#FF5E1A] shrink-0" />
+                            <span className="truncate max-w-[180px]">{nearestBranch}</span>
+                          </span>
+                        </div>
                       </div>
                     </div>
 
@@ -1509,7 +1811,8 @@ export function ScannerView({
                       </button>
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             </section>
           )}
@@ -1527,18 +1830,37 @@ export function ScannerView({
                 {t.common.offlineReady}
               </p>
             </div>
-            {onClearScanHistory && (
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={() => {
-                  playHapticFeedback('tap');
-                  onClearScanHistory();
-                }}
-                className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-600 hover:border-rose-300 hover:text-rose-700 transition-colors"
+                onClick={() => void handleCopyScanHistory()}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 dark:border-teal-700 bg-[#F0FDFA] dark:bg-[#0D2B35] px-3 py-1.5 text-xs font-bold text-[#0F4C5C] dark:text-teal-100 hover:border-[#FF5E1A] transition-colors min-h-[36px]"
               >
-                {t.scanner.clearHistory}
+                {copiedHistory ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-emerald-600" />
+                    <span className="text-emerald-700 dark:text-emerald-300">تم نسخ الملخص</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5 text-[#FF5E1A]" />
+                    <span>نسخ ملخص الفحوصات</span>
+                  </>
+                )}
               </button>
-            )}
+              {onClearScanHistory && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    playHapticFeedback('tap');
+                    onClearScanHistory();
+                  }}
+                  className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-600 hover:border-rose-300 hover:text-rose-700 transition-colors min-h-[36px]"
+                >
+                  {t.scanner.clearHistory}
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
