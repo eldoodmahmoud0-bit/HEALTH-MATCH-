@@ -151,6 +151,8 @@ export interface Product {
   availableBranches: string[];
   isEgyptian?: boolean;
   lastUpdated?: string;
+  productionDate?: string;
+  expiryDate?: string;
 }
 
 export interface Brand {
@@ -265,7 +267,14 @@ export interface ScanResult {
   benefits: string[];
   summary: string;
   externalImageUrl?: string;
+  externalFallbackImageUrl?: string;
+  externalSvgFallbackUrl?: string;
   externalSource?: string;
+  domain?: 'food' | 'cosmetics';
+  regionLabel?: string;
+  adviceNote?: string;
+  productionDate?: string;
+  expiryDate?: string;
 }
 
 export interface CartItem {

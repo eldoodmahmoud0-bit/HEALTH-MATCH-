@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertCircle,
   ArrowLeft,
+  ArrowRight,
   Calendar,
   Check,
   Egg,
@@ -45,6 +46,7 @@ interface OnboardingViewProps {
   initialProfile: FamilyProfile;
   onComplete: (profile: FamilyProfile) => void;
   onOpenAdmin?: () => void;
+  onBackToWelcome?: () => void;
 }
 
 const GENDERS: GenderOption[] = ['أنثى', 'ذكر', 'أفضل عدم التحديد'];
@@ -82,6 +84,7 @@ export function OnboardingView({
   initialProfile,
   onComplete,
   onOpenAdmin,
+  onBackToWelcome,
 }: OnboardingViewProps) {
   const { lang, dir, t, setLanguage } = useI18n();
   const isAr = lang === 'ar';
@@ -223,6 +226,19 @@ export function OnboardingView({
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            {onBackToWelcome && (
+              <button
+                type="button"
+                onClick={() => {
+                  playHapticFeedback('tap');
+                  onBackToWelcome();
+                }}
+                className="inline-flex items-center gap-1 rounded-xl border border-teal-200 bg-[#F0FDFA] px-2.5 py-1.5 text-[11px] sm:text-xs font-extrabold text-[#0F4C5C] hover:border-[#0D7A67] transition-colors min-h-[38px] whitespace-nowrap"
+              >
+                <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                <span>{isAr ? 'الترحيب' : 'Welcome'}</span>
+              </button>
+            )}
             <label className="inline-flex items-center gap-1 rounded-xl border border-orange-200 bg-[#FFF8F0] px-2 py-1.5 text-xs font-bold text-[#072B35]">
               <Globe className="w-3.5 h-3.5 text-[#FF5E1A] shrink-0" />
               <select

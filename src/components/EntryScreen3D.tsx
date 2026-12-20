@@ -14,6 +14,7 @@ import { useI18n } from '../i18n/I18nContext';
 import type { AppMaintenanceSettings } from '../types/healthMatch';
 import { resolvePlayableAudioUrl } from '../utils/backgroundMusicPlayer';
 import { playHapticFeedback } from '../utils/haptics';
+import { HealthMatchLogo } from './Logo';
 
 declare global {
   interface Window {
@@ -260,16 +261,16 @@ export function EntryScreen3D({
   return (
     <div
       dir={dir}
-      className="relative min-h-[100dvh] w-full overflow-hidden text-white flex items-center justify-center p-5 bg-[radial-gradient(circle_at_20%_20%,#0c3b3a,#061826_70%)]"
+      className="relative min-h-[100dvh] w-full overflow-hidden text-white flex items-center justify-center p-5 bg-[radial-gradient(circle_at_18%_18%,#0BA386_0%,#0B6E75_48%,#0B4F6C_100%)]"
     >
-      {/* طبقات خلفية ثلاثية الأبعاد خفيفة */}
+      {/* طبقات خلفية ثلاثية الأبعاد مبهجة وخفيفة */}
       <div
         aria-hidden="true"
-        className="hm-entry-orb pointer-events-none fixed -top-20 -right-16 h-80 w-80 rounded-full bg-[#18c29c] opacity-45 blur-[60px]"
+        className="hm-entry-orb pointer-events-none fixed -top-20 -right-16 h-80 w-80 rounded-full bg-[#34D399] opacity-50 blur-[65px]"
       />
       <div
         aria-hidden="true"
-        className="hm-entry-orb-delayed pointer-events-none fixed -bottom-24 -left-16 h-72 w-72 rounded-full bg-[#e7c267] opacity-45 blur-[60px]"
+        className="hm-entry-orb-delayed pointer-events-none fixed -bottom-24 -left-16 h-80 w-80 rounded-full bg-[#FF8A4C] opacity-45 blur-[65px]"
       />
 
       {onOpenAdmin && (
@@ -296,8 +297,8 @@ export function EntryScreen3D({
           onPointerLeave={handlePointerLeave}
           className="hm-entry-card rounded-[28px] border border-white/20 bg-white/[0.08] px-6 py-9 text-center backdrop-blur-[18px]"
         >
-          <div className="hm-entry-z-badge mx-auto mb-5 grid h-24 w-24 place-items-center rounded-[26px] bg-gradient-to-br from-[#18c29c] to-[#0b7a6b] text-[2rem] font-extrabold tracking-tight text-white shadow-[0_18px_35px_rgba(24,194,156,0.35),inset_0_1px_1px_rgba(255,255,255,0.5)]">
-            HM
+          <div className="hm-entry-z-badge mx-auto mb-5 grid h-28 w-28 place-items-center rounded-[28px] bg-white/95 p-3 shadow-[0_22px_42px_rgba(11,163,134,0.35),0_0_0_1px_rgba(255,255,255,0.65)]">
+            <HealthMatchLogo className="w-20 h-20" />
           </div>
 
           <h1 className="hm-entry-z-title font-display text-[1.9rem] font-extrabold tracking-wide text-white">
@@ -337,7 +338,11 @@ export function EntryScreen3D({
               className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-br from-[#18c29c] to-[#11998e] px-5 py-3.5 text-base font-extrabold text-[#04201c] shadow-[0_12px_28px_rgba(24,194,156,0.35)] transition-transform duration-150 hover:brightness-105 active:scale-[0.98] min-h-[52px]"
             >
               <ScanLine className="w-5 h-5 shrink-0" />
-              <span>{isAr ? 'دخول التطبيق وبدء الفحص' : 'Enter App & Start Scanning'}</span>
+              <span>
+                {isAr
+                  ? 'التالي: تسجيل الدخول واختيار الحساسية'
+                  : 'Next: Sign In & Choose Allergies'}
+              </span>
             </button>
 
             <button

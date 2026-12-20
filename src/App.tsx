@@ -210,13 +210,8 @@ export default function App() {
       ? storedId
       : DEFAULT_PROFILES[0].id;
   });
-  const [entryDismissed, setEntryDismissed] = useState<boolean>(() => {
-    try {
-      return window.sessionStorage.getItem('health_match_entry_entered_v1') === '1';
-    } catch {
-      return false;
-    }
-  });
+  const [entryDismissed, setEntryDismissed] = useState<boolean>(false);
+  const [sessionLoginDone, setSessionLoginDone] = useState<boolean>(false);
   const [onboardingComplete, setOnboardingComplete] = useState<boolean>(() => {
     const storedId = readStorage(STORAGE_KEYS.activeProfileId, DEFAULT_PROFILES[0].id);
     if (storedId === 'prof-guest') return false;
@@ -289,7 +284,11 @@ export default function App() {
   const bgMusic = useBackgroundMusic();
 
   const isProductsAppVisible =
-    entryDismissed && onboardingComplete && !appSettings.is_maintenance && activeTab !== 'admin';
+    entryDismissed &&
+    sessionLoginDone &&
+    onboardingComplete &&
+    !appSettings.is_maintenance &&
+    activeTab !== 'admin';
 
   useEffect(() => {
     setBackgroundMusicPlaybackAllowed(isProductsAppVisible, isProductsAppVisible);
@@ -304,21 +303,14 @@ export default function App() {
 
   useEffect(() => {
     const handleEnterFrom3D = () => {
-      try {
-        window.sessionStorage.setItem('health_match_entry_entered_v1', '1');
-      } catch {
-        // Ignore sessionStorage restrictions
-      }
       setEntryDismissed(true);
-      if (onboardingComplete) {
-        setActiveTab('scanner');
-      }
+      setSessionLoginDone(false);
     };
     window.addEventListener('healthmatch:enter', handleEnterFrom3D);
     return () => {
       window.removeEventListener('healthmatch:enter', handleEnterFrom3D);
     };
-  }, [onboardingComplete]);
+  }, []);
 
   useEffect(() => {
     try {
@@ -1526,13 +1518,17 @@ export default function App() {
     );
   }
 
-  if (!onboardingComplete) {
+  if ((!sessionLoginDone || !onboardingComplete) && activeTab !== 'admin') {
     return (
       <>
         <OnboardingView
           initialProfile={activeProfile}
+          onBackToWelcome={() => {
+            setEntryDismissed(false);
+          }}
           onComplete={(updatedProfile) => {
             handleSaveProfile(updatedProfile, true);
+            setSessionLoginDone(true);
             setActiveTab('home');
             setFocusAllergySignal((s) => s + 1);
             if (!appSettings.is_maintenance) {

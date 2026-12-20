@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   Award,
   Barcode,
+  CalendarDays,
   Camera,
   Check,
   CheckCircle2,
@@ -45,6 +46,7 @@ import {
   scanAnyProduct,
   type ScanHistoryEntry,
 } from '../utils/offlineSync';
+import { getProductShelfLifeInfo } from '../utils/productDates';
 import { ProductStudioImage } from './ProductStudioImage';
 import { ReportErrorModal } from './ReportErrorModal';
 
@@ -239,6 +241,7 @@ export function ScannerView({
     null
   );
   const [copiedHistory, setCopiedHistory] = useState(false);
+  const [domainFilter, setDomainFilter] = useState<'all' | 'food' | 'cosmetics'>('all');
 
   const handleCopyScanHistory = async () => {
     if (scanHistory.length === 0) return;
@@ -1255,21 +1258,56 @@ export function ScannerView({
                     </button>
                   </div>
 
-                  <div className="flex flex-wrap gap-2">
-                    {KNOWN_BARCODE_FALLBACKS.map((item) => (
-                      <button
-                        key={item.barcode}
-                        type="button"
-                        onClick={() => {
-                          playHapticFeedback('tap');
-                          setBarcodeInput(item.barcode);
-                          processDetectedBarcode(item.barcode);
-                        }}
-                        className="rounded-xl border border-teal-200 dark:border-teal-700/70 bg-[#ECF2F0] dark:bg-[#0C2B35] px-3 py-1.5 text-[11px] font-bold text-[#0F172A] dark:text-teal-100 hover:border-[#0D7A67] hover:bg-white transition-colors min-h-[36px]"
-                      >
-                        {item.brand} ({item.barcode.slice(-4)}) · {item.region}
-                      </button>
-                    ))}
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {(
+                        [
+                          { id: 'all', label: 'الكل (غذاء + تجميل)' },
+                          { id: 'food', label: 'منتجات غذائية' },
+                          { id: 'cosmetics', label: 'تجميل وعناية' },
+                        ] as const
+                      ).map((tab) => (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() => {
+                            playHapticFeedback('tap');
+                            setDomainFilter(tab.id);
+                          }}
+                          className={`rounded-full px-3 py-1 text-[11px] font-bold border transition-colors ${
+                            domainFilter === tab.id
+                              ? 'bg-[#0D7A67]/15 border-[#0D7A67] text-[#0D7A67] dark:bg-emerald-900/50 dark:text-emerald-200 dark:border-emerald-500'
+                              : 'bg-white dark:bg-[#092028] border-slate-200 dark:border-teal-800 text-slate-600 dark:text-teal-200/80 hover:border-[#0D7A67]'
+                          }`}
+                        >
+                          {tab.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="flex flex-wrap gap-2">
+                      {KNOWN_BARCODE_FALLBACKS.filter(
+                        (item) => domainFilter === 'all' || item.domain === domainFilter
+                      ).map((item) => (
+                        <button
+                          key={item.barcode}
+                          type="button"
+                          onClick={() => {
+                            playHapticFeedback('tap');
+                            setBarcodeInput(item.barcode);
+                            processDetectedBarcode(item.barcode);
+                          }}
+                          className={`rounded-xl border px-3 py-1.5 text-[11px] font-bold transition-colors min-h-[36px] ${
+                            item.domain === 'cosmetics'
+                              ? 'border-amber-200 dark:border-amber-700/60 bg-amber-50/80 dark:bg-amber-950/30 text-amber-950 dark:text-amber-100 hover:border-amber-500'
+                              : 'border-teal-200 dark:border-teal-700/70 bg-[#ECF2F0] dark:bg-[#0C2B35] text-[#0F172A] dark:text-teal-100 hover:border-[#0D7A67] hover:bg-white'
+                          }`}
+                        >
+                          {item.domain === 'cosmetics' ? '✨ ' : ''}
+                          {item.brand} ({item.barcode.slice(-4)}) · {item.region}
+                        </button>
+                      ))}
+                    </div>
                   </div>
 
                   <button
@@ -1465,18 +1503,41 @@ export function ScannerView({
                   )}
 
                 <div className="flex items-start gap-4">
-                  {result.externalImageUrl && (
+                  {(result.externalImageUrl || result.externalSvgFallbackUrl) && (
                     <div className="relative h-24 w-28 rounded-2xl bg-white border border-slate-200/90 p-2 flex items-center justify-center shrink-0 shadow-xs">
                       <img
-                        src={result.externalImageUrl}
+                        src={result.externalImageUrl || result.externalSvgFallbackUrl}
                         alt={result.productName}
                         referrerPolicy="no-referrer"
                         loading="lazy"
+                        onError={(e) => {
+                          const img = e.currentTarget;
+                          const stage = img.dataset.fallbackStage || '0';
+                          if (stage === '0' && result.externalFallbackImageUrl) {
+                            img.dataset.fallbackStage = '1';
+                            img.src = result.externalFallbackImageUrl;
+                          } else if (stage !== '2' && result.externalSvgFallbackUrl) {
+                            img.dataset.fallbackStage = '2';
+                            img.src = result.externalSvgFallbackUrl;
+                          }
+                        }}
                         className="max-h-full max-w-full object-contain"
                       />
-                      {barcodeInput.replace(/\D/g, '').length >= 8 && (
+                      {result.domain && (
+                        <span
+                          className={`absolute -top-2 -right-1 rounded-full border px-2 py-0.5 text-[10px] font-bold shadow-xs ${
+                            result.domain === 'cosmetics'
+                              ? 'bg-amber-50 border-amber-200 text-amber-900'
+                              : 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                          }`}
+                        >
+                          {result.domain === 'cosmetics' ? 'تجميل وعناية' : 'غذاء'}
+                        </span>
+                      )}
+                      {(result.regionLabel || barcodeInput.replace(/\D/g, '').length >= 8) && (
                         <span className="absolute -top-2 -left-1 rounded-full bg-[#ECF2F0] border border-slate-200 px-2 py-0.5 text-[10px] font-bold text-[#475569] shadow-xs">
-                          {barcodeInput.replace(/\D/g, '').startsWith('622') ? 'مصر 622' : 'عالمي'}
+                          {result.regionLabel ||
+                            (barcodeInput.replace(/\D/g, '').startsWith('622') ? 'مصر 622' : 'عالمي')}
                         </span>
                       )}
                     </div>
@@ -1497,6 +1558,66 @@ export function ScannerView({
                       {result.productName}
                     </h3>
                     <p className="text-sm text-slate-600 dark:text-slate-300 mt-2 leading-relaxed">{result.summary}</p>
+                    {result.adviceNote && (
+                      <div
+                        className={`mt-2.5 rounded-xl border px-3 py-2 text-xs font-bold ${
+                          result.domain === 'cosmetics'
+                            ? 'border-amber-300 bg-amber-50 text-amber-950 dark:bg-amber-950/40 dark:border-amber-500/50 dark:text-amber-200'
+                            : 'border-emerald-200 bg-emerald-50 text-emerald-900 dark:bg-emerald-950/35 dark:border-emerald-500/40 dark:text-emerald-200'
+                        }`}
+                      >
+                        {result.adviceNote}
+                      </div>
+                    )}
+
+                    {(() => {
+                      const shelf = getProductShelfLifeInfo({
+                        idOrBarcode:
+                          barcodeInput.replace(/\D/g, '') ||
+                          matchedCatalogProduct?.barcode ||
+                          result.productName,
+                        name: result.productName,
+                        category: result.domain || matchedCatalogProduct?.category,
+                        productionDate:
+                          result.productionDate || matchedCatalogProduct?.productionDate,
+                        expiryDate: result.expiryDate || matchedCatalogProduct?.expiryDate,
+                      });
+                      return (
+                        <div className="mt-3 rounded-xl border border-teal-200/80 dark:border-teal-700/70 bg-[#F4FDF9] dark:bg-[#0B2830] px-3.5 py-2.5 space-y-1.5">
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <span className="inline-flex items-center gap-1.5 font-extrabold text-[#0F4C5C] dark:text-teal-100">
+                              <CalendarDays className="w-4 h-4 text-[#0BA386] shrink-0" />
+                              <span>{isAr ? 'تاريخ الإنتاج والانتهاء' : 'MFG & EXP Dates'}</span>
+                            </span>
+                            <span
+                              className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                                shelf.status === 'expired'
+                                  ? 'bg-rose-100 text-rose-700'
+                                  : shelf.status === 'soon'
+                                    ? 'bg-amber-100 text-amber-800'
+                                    : 'bg-emerald-100 text-emerald-800'
+                              }`}
+                            >
+                              {shelf.statusLabel}
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs font-mono text-slate-700 dark:text-teal-200 tabular-nums">
+                            <span>
+                              {isAr ? 'تاريخ الإنتاج:' : 'MFG:'}{' '}
+                              <strong className="text-[#0F2933] dark:text-white">
+                                {shelf.productionDate}
+                              </strong>
+                            </span>
+                            <span>
+                              {isAr ? 'تاريخ الانتهاء:' : 'EXP:'}{' '}
+                              <strong className="text-[#0BA386] dark:text-emerald-300">
+                                {shelf.expiryDate}
+                              </strong>
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })()}
                   </div>
                 </div>
 

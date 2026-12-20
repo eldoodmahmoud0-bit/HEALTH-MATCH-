@@ -15,68 +15,71 @@
 }
 
 :root {
-  /* Core Surfaces */
-  --bg-app: #F6F8F7;
+  /* Core Surfaces — Warm & Cheerful */
+  --bg-app: #FFFDF7;
   --bg-surface: #FFFFFF;
-  --bg-subtle: #ECF2F0;
-  --border-hairline: rgba(15, 23, 42, 0.10);
-  --border-strong: rgba(15, 23, 42, 0.18);
+  --bg-subtle: #ECFCF6;
+  --border-hairline: rgba(11, 163, 134, 0.14);
+  --border-strong: rgba(11, 163, 134, 0.24);
 
   /* Typography */
-  --text-primary: #0F172A;
-  --text-secondary: #475569;
-  --text-muted: #64748B;
+  --text-primary: #0F2933;
+  --text-secondary: #3E5A63;
+  --text-muted: #647F87;
 
-  /* Brand & Actions */
-  --brand-primary: #0D7A67;
-  --brand-primary-hover: #095C4E;
-  --brand-tint: rgba(13, 122, 103, 0.10);
+  /* Brand & Actions — Vibrant Fresh Mint & Sunny Coral */
+  --brand-primary: #0BA386;
+  --brand-primary-hover: #08826B;
+  --brand-accent: #FF6B2B;
+  --brand-tint: rgba(11, 163, 134, 0.12);
 
   /* Semantic Health States */
-  --safe-bg: #ECFDF3;
+  --safe-bg: #DCFCE7;
   --safe-text: #15803D;
   --safe-border: #86EFAC;
 
-  --warn-bg: #FFFBEB;
+  --warn-bg: #FEF3C7;
   --warn-text: #B45309;
   --warn-border: #FCD34D;
 
-  --danger-bg: #FFF1F3;
-  --danger-text: #C81E3A;
+  --danger-bg: #FFE4E6;
+  --danger-text: #BE123C;
   --danger-border: #FDA4AF;
 
   /* Seasonal Accent (Ramadan / Festive) */
-  --season-accent: #B68D3E;
-  --season-bg: #FAF5E8;
-  --season-border: #E5CE9A;
+  --season-accent: #F59E0B;
+  --season-bg: #FFFBEB;
+  --season-border: #FDE68A;
 
   /* Depth */
-  --shadow-card: 0 10px 30px rgba(15, 23, 42, 0.06);
-  --shadow-float: 0 18px 40px rgba(13, 122, 103, 0.16);
+  --shadow-card: 0 12px 32px rgba(11, 163, 134, 0.09);
+  --shadow-float: 0 18px 42px rgba(255, 107, 43, 0.22);
 }
 
 /* وضع موسمي ديناميكي متصل بـ Supabase */
 [data-season="ramadan"] {
-  --brand-primary: #0B6E5C;
-  --season-bg: #F6EFE0;
+  --brand-primary: #0B8A72;
+  --season-accent: #D97706;
+  --season-bg: #FEF9E7;
 }
 
 [data-season="newyear"] {
-  --brand-primary: #164E63;
-  --season-accent: #C2410C;
-  --season-bg: #FFF7ED;
+  --brand-primary: #0E7490;
+  --season-accent: #FF6B2B;
+  --season-bg: #FFF3E8;
 }
 
 @layer base {
   html {
     font-family: var(--font-sans);
-    background-color: #fffcf7;
+    background-color: #fffdf7;
     background-image:
-      radial-gradient(ellipse 75% 420px at 85% 0%, rgba(255, 198, 138, 0.42) 0%, transparent 70%),
-      radial-gradient(ellipse 70% 420px at 15% 4%, rgba(167, 243, 208, 0.36) 0%, transparent 70%),
-      linear-gradient(180deg, #fff5e8 0%, #fffcf7 380px, #fffcf7 100%);
+      radial-gradient(ellipse 80% 460px at 88% 0%, rgba(253, 186, 116, 0.45) 0%, transparent 68%),
+      radial-gradient(ellipse 75% 440px at 12% 2%, rgba(110, 231, 183, 0.44) 0%, transparent 68%),
+      radial-gradient(ellipse 60% 340px at 52% 18%, rgba(125, 211, 252, 0.22) 0%, transparent 72%),
+      linear-gradient(180deg, #fff6e6 0%, #f4fdf9 420px, #fffdf7 100%);
     background-repeat: no-repeat;
-    color: #17252a;
+    color: #0f2933;
     -webkit-font-smoothing: antialiased;
     scroll-behavior: smooth;
   }

@@ -402,6 +402,8 @@ const OFFLINE_ALLERGEN_PATTERNS: Record<
       'بارابين',
       'لانولين',
       'كحول',
+      'preservative',
+      'مواد حافظة',
     ],
     explanation: 'يحتوي على عطور أو مواد كيميائية قد تهيج البشرة الحساسة.',
   },
@@ -1053,6 +1055,7 @@ export async function lookupOpenFoodFactsDirect(
           ? (p as { nutriscore_grade: string }).nutriscore_grade.trim().toUpperCase()
           : null;
 
+      const isCosmeticEndpoint = endpoint.url.includes('openbeautyfacts');
       return {
         productName,
         brand: p.brands?.trim() || (isEgyptianGs1 ? 'علامة مصرية' : 'علامة عالمية'),
@@ -1073,7 +1076,17 @@ export async function lookupOpenFoodFactsDirect(
               ? `يرجى الحذر ومراجعة ظهر العبوة أو استخدام «تصوير المكونات بالكاميرا».`
               : `خالٍ من الحساسيات المحددة في ملف ${profile.name} وفق بيانات المنتج (${regionLabel}).`,
         externalImageUrl: imageUrl,
+        externalSvgFallbackUrl: buildSvgPackDataUri(
+          p.brands?.trim() || (isCosmeticEndpoint ? 'عناية' : 'OFF'),
+          isCosmeticEndpoint ? 'مستحضر عناية' : 'منتج عالمي',
+          isCosmeticEndpoint ? '#B45309' : '#0D7A67'
+        ),
         externalSource: `${endpoint.source} · ${regionLabel}`,
+        domain: isCosmeticEndpoint ? 'cosmetics' : 'food',
+        regionLabel,
+        adviceNote: isCosmeticEndpoint
+          ? 'تنبيه Patch Test: يُنصح باختبار كمية صغيرة على المعصم لمدة 24 ساعة قبل الاستخدام الكامل.'
+          : undefined,
       };
     } catch {
       // Try next source or fallback cleanly
@@ -1266,13 +1279,15 @@ export async function scanAnyProduct(
     });
   }
 
-  // 4) قاموس باركودات مصرية وعالمية جاهزة مع صور SVG فريدة لكل علامة تجارية
-  const knownHit = KNOWN_BARCODE_FALLBACKS.find((item) => item.barcode === cleanCode);
+  // 4) قاموس باركودات غذاء وتجميل مصرية (622) وعالمية مع صور حقيقية + fallback احتياطي + SVG فريد
+  const knownHit = KNOWN_BARCODE_FALLBACKS.find(
+    (item) => item.barcode === cleanCode || item.aliases?.includes(cleanCode)
+  );
   if (knownHit) {
     const { alertLevel, matchedAllergens, detectedIngredients } =
       evaluateIngredientsAndTagsForProfile(
         knownHit.ingredients,
-        [],
+        knownHit.allergenTags || [],
         knownHit.traces,
         profile
       );
@@ -1286,7 +1301,7 @@ export async function scanAnyProduct(
           ? `آثار محتملة / Cross-Contamination: ${matchedAllergens
               .map((m) => m.allergen)
               .join('، ')}`
-          : `آمن بناءً على المكونات المسجلة لملف ${profile.name}`;
+          : `متوافق مع ملف ${profile.name} بناءً على المكونات المسجلة`;
 
     return {
       productName: knownHit.name,
@@ -1296,12 +1311,17 @@ export async function scanAnyProduct(
       detectedIngredients,
       matchedAllergens,
       benefits: [
-        `تم التعرف على المنتج من القاموس السريع · ${knownHit.region}`,
-        knownHit.alt,
+        `تم التعرف على المنتج (${knownHit.domain === 'cosmetics' ? 'تجميل وعناية' : 'غذاء'}) · ${knownHit.region}`,
+        knownHit.advice,
       ],
-      summary: `${knownHit.name} (${knownHit.region}). ${knownHit.alt}`,
+      summary: `${knownHit.name} (${knownHit.brand} · ${knownHit.region}). ${knownHit.advice}`,
       externalImageUrl: knownHit.image,
+      externalFallbackImageUrl: knownHit.fallbackImage,
+      externalSvgFallbackUrl: knownHit.svgFallback,
       externalSource: `HEALTH MATCH · ${knownHit.region}`,
+      domain: knownHit.domain,
+      regionLabel: knownHit.region,
+      adviceNote: knownHit.advice,
     };
   }
 
@@ -1320,45 +1340,139 @@ function buildSvgPackDataUri(brand: string, subtitle: string, colorHex: string):
   return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
 }
 
-export const KNOWN_BARCODE_FALLBACKS = [
+export interface KnownBarcodeFallbackItem {
+  barcode: string;
+  aliases?: string[];
+  domain: 'food' | 'cosmetics';
+  name: string;
+  brand: string;
+  region: string;
+  category: string;
+  ingredients: string;
+  allergenTags?: string[];
+  traces: string[];
+  advice: string;
+  image: string;
+  fallbackImage: string;
+  svgFallback: string;
+}
+
+export const KNOWN_BARCODE_FALLBACKS: KnownBarcodeFallbackItem[] = [
   {
-    barcode: '6223001234561',
+    barcode: '6223001876366',
+    aliases: ['6223001234561'],
+    domain: 'food',
     name: 'حليب المراعي كامل الدسم',
     brand: 'المراعي',
     region: 'مصر (622)',
+    category: 'ألبان',
     ingredients: 'حليب بقري طبيعي كامل الدسم، فيتامين أ، فيتامين د3',
-    traces: [] as string[],
-    alt: 'بديل مقترح: حليب نباتي خالٍ من اللاكتوز في أقرب فرع فتح الله ماركت',
-    image: buildSvgPackDataUri('المراعي', 'حليب كامل الدسم', '#0D7A67'),
+    allergenTags: ['milk', 'ألبان'],
+    traces: [],
+    advice: 'بديل مقترح: حليب نباتي خالٍ من اللاكتوز في أقرب فرع فتح الله ماركت',
+    image:
+      'https://gourmetegypt.com/media/catalog/product/m/i/milk-4_hkgoecbp1qzvb8ye.jpg?optimize=high&bg-color=255,255,255&fit=bounds&height=&width=&canvas=:',
+    fallbackImage:
+      'https://cdn.mafrservices.com/sys-master-root/h55/hca/27727760261150/579692_main.jpg',
+    svgFallback: buildSvgPackDataUri('المراعي', 'حليب كامل الدسم', '#0D7A67'),
   },
   {
     barcode: '6223001234562',
-    name: 'عصير جهينة بيور كوكتيل',
+    domain: 'food',
+    name: 'جهينة بيور كوكتيل بدون سكر',
     brand: 'جهينة',
     region: 'مصر (622)',
-    ingredients: 'عصير فواكه طبيعي، ماء، سكر، فيتامين ج',
-    traces: [] as string[],
-    alt: 'مناسب لمعظم أنواع الحساسية الغذائية الشائعة',
-    image: buildSvgPackDataUri('جهينة', 'عصير كوكتيل', '#D97706'),
+    category: 'مشروبات',
+    ingredients: 'عصير فواكه طبيعي (مانجو، تفاح، عنب، جوافة، برتقال)، ماء',
+    allergenTags: [],
+    traces: [],
+    advice: 'مناسب لمعظم أنواع الحساسية الغذائية الشائعة',
+    image: 'https://talabat.dhmedia.io/image/product-information-management/6a86bbff7aa5bdcb29b33238.jpg',
+    fallbackImage:
+      'https://cdn.mafrservices.com/sys-master-root/hd9/ha2/26751946817566/445692_main.jpg?im=Resize=400',
+    svgFallback: buildSvgPackDataUri('جهينة', 'عصير كوكتيل', '#D97706'),
   },
   {
-    barcode: '6223001234563',
+    barcode: '6221031002120',
+    aliases: ['6223001234563'],
+    domain: 'food',
     name: 'شيبسي بالجبنة المتبلة',
     brand: 'شيبسي',
     region: 'مصر (622)',
+    category: 'سناكس',
     ingredients: 'بطاطس، زيت نباتي، مسحوق مصل اللبن، توابل، قد يحتوي على آثار جلوتين',
+    allergenTags: ['milk', 'ألبان'],
     traces: ['gluten', 'جلوتين'],
-    alt: 'بديل مقترح: مقرمشات ذرة خالية من الألبان والجلوتين',
-    image: buildSvgPackDataUri('شيبسي', 'جبنة متبلة', '#C81E3A'),
+    advice: 'بديل مقترح: مقرمشات ذرة خالية من الألبان والجلوتين',
+    image:
+      'https://mcprod.hyperone.com.eg/media/catalog/product/cache/8d4e6327d79fd11192282459179cc69e/6/2/6221031002120.jpg',
+    fallbackImage:
+      'https://cdn.mafrservices.com/pim-content/EGY/media/product/618172/1795338600/618172_main.jpg?im=Resize=376',
+    svgFallback: buildSvgPackDataUri('شيبسي', 'جبنة متبلة', '#C81E3A'),
+  },
+  {
+    barcode: '6223002000291',
+    domain: 'food',
+    name: 'حلاوة طحينية بالمكسرات',
+    brand: 'محلي',
+    region: 'مصر (622)',
+    category: 'حلويات',
+    ingredients: 'طحينة سمسم، سكر، جلوكوز، مكسرات',
+    allergenTags: ['nuts', 'مكسرات', 'سمسم'],
+    traces: ['soy', 'صويا'],
+    advice: 'بديل مقترح: حلاوة سادة بدون مكسرات (بعد مراجعة الملصق)',
+    image: 'https://cdn.mafrservices.com/sys-master-root/h1f/hfe/51742725865502/19476_main.jpg',
+    fallbackImage: 'https://cdn.mafrservices.com/sys-master-root/h1f/hfe/51742725865502/19476_main.jpg',
+    svgFallback: buildSvgPackDataUri('حلاوة طحينية', 'سمسم ومكسرات', '#92400E'),
+  },
+  {
+    barcode: '6225003000512',
+    domain: 'cosmetics',
+    name: 'شامبو عناية يومية للشعر',
+    brand: 'عناية محلية',
+    region: 'مصر (622)',
+    category: 'شعر',
+    ingredients: 'Aqua, Sodium Laureth Sulfate, Cocamidopropyl Betaine, Parfum, Citric Acid',
+    allergenTags: ['fragrance', 'parfum', 'sulfate', 'عطور', 'سلفات'],
+    traces: ['preservative', 'مواد حافظة'],
+    advice:
+      'تنبيه Patch Test: جرّب كمية صغيرة على المعصم 24 ساعة أو اختر شامبو خالٍ من العطور والسلفات',
+    image: 'https://eg.jumia.is/unsafe/fit-in/500x500/filters:fill(white)/product/84/6039431/1.jpg?1026',
+    fallbackImage:
+      'https://eg.jumia.is/unsafe/fit-in/520x520/filters:fill(white)/product/84/6039431/4.jpg?1026',
+    svgFallback: buildSvgPackDataUri('شامبو عناية', 'فحص بشرة وشعر', '#0369A1'),
+  },
+  {
+    barcode: '6225003000628',
+    domain: 'cosmetics',
+    name: 'كريم ترطيب مكثف للوجه',
+    brand: 'عناية محلية',
+    region: 'مصر (622)',
+    category: 'بشرة',
+    ingredients: 'Aqua, Glycerin, Panthenol, Cetearyl Alcohol, Lanolin',
+    allergenTags: ['lanolin', 'لانولين'],
+    traces: [],
+    advice: 'تنبيه Patch Test: يُنصح باختبار تحسس موضعي قبل الاستخدام الكامل للوجه',
+    image:
+      'https://www.thegreenkiss.com/cdn/shop/files/GlowJarBeautyMoisturizingFaceCreamImage.jpg?v=1768885438&width=1200',
+    fallbackImage:
+      'https://www.evolvebeauty.com/cdn/shop/files/evolve-organic-beauty-moisturizer-daily-renew-facial-cream-travel-size-1153161836.jpg?v=1768017310',
+    svgFallback: buildSvgPackDataUri('كريم مرطب', 'عناية بالبشرة', '#0D9488'),
   },
   {
     barcode: '3017620422003',
+    domain: 'food',
     name: 'نوتيلا بالشوكولاتة والبندق',
     brand: 'نوتيلا',
     region: 'عالمي',
+    category: 'مكسرات',
     ingredients: 'سكر، زيت نخيل، بندق 13%، كاكاو، حليب خالي الدسم، ليسيثين الصويا',
-    traces: ['nuts', 'milk', 'مكسرات', 'ألبان'],
-    alt: 'بديل مقترح: كريمة كاكاو نباتية خالية من البندق والألبان',
-    image: buildSvgPackDataUri('Nutella', 'بندق وشوكولاتة', '#5C2D16'),
+    allergenTags: ['nuts', 'milk', 'مكسرات', 'ألبان'],
+    traces: ['soy', 'صويا'],
+    advice: 'بديل مقترح: كريمة كاكاو نباتية خالية من البندق والألبان',
+    image:
+      'https://i5.walmartimages.com/seo/Nutella-Hazelnut-Spread-with-Cocoa-for-Breakfast-33-5-oz-Jar_09afcbe9-0d75-429c-bcdc-dae4f117164a.cf5e2fe4ba88f7946b4218c1540aaa6e.jpeg',
+    fallbackImage: buildSvgPackDataUri('Nutella', 'بندق وشوكولاتة', '#5C2D16'),
+    svgFallback: buildSvgPackDataUri('Nutella', 'بندق وشوكولاتة', '#5C2D16'),
   },
 ];

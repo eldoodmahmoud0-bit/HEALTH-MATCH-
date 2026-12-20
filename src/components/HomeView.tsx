@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertTriangle,
   Barcode,
+  CalendarDays,
   Camera,
   Flag,
   HeartPulse,
@@ -32,6 +33,7 @@ import {
   PRODUCT_DATA_LAST_UPDATED,
   formatAllergyLabel,
 } from '../data/catalog';
+import { getProductShelfLifeInfo } from '../utils/productDates';
 import type {
   AllergyKey,
   AppTab,
@@ -1336,6 +1338,51 @@ export function HomeView({
                             </button>
                           </div>
                         </div>
+
+                        {(() => {
+                          const shelf = getProductShelfLifeInfo({
+                            idOrBarcode: product.barcode || product.id,
+                            name: product.name,
+                            category: product.category,
+                            productionDate: product.productionDate,
+                            expiryDate: product.expiryDate,
+                          });
+                          return (
+                            <div className="rounded-xl border border-teal-100 dark:border-teal-800/70 bg-[#F4FDF9] dark:bg-[#0B2830] px-3 py-2 space-y-1">
+                              <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
+                                <span className="inline-flex items-center gap-1 font-bold text-[#0F4C5C] dark:text-teal-100">
+                                  <CalendarDays className="w-3.5 h-3.5 text-[#0BA386] shrink-0" />
+                                  <span>{isAr ? 'الصلاحية' : 'Shelf Life'}</span>
+                                </span>
+                                <span
+                                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                    shelf.status === 'expired'
+                                      ? 'bg-rose-100 text-rose-700'
+                                      : shelf.status === 'soon'
+                                        ? 'bg-amber-100 text-amber-800'
+                                        : 'bg-emerald-100 text-emerald-800'
+                                  }`}
+                                >
+                                  {shelf.statusLabel}
+                                </span>
+                              </div>
+                              <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono text-slate-600 dark:text-teal-200/90 tabular-nums">
+                                <span>
+                                  {isAr ? 'الإنتاج:' : 'MFG:'}{' '}
+                                  <strong className="text-[#0F2933] dark:text-white">
+                                    {shelf.productionDate}
+                                  </strong>
+                                </span>
+                                <span>
+                                  {isAr ? 'الانتهاء:' : 'EXP:'}{' '}
+                                  <strong className="text-[#0BA386] dark:text-emerald-300">
+                                    {shelf.expiryDate}
+                                  </strong>
+                                </span>
+                              </div>
+                            </div>
+                          );
+                        })()}
                       </div>
                     </div>
 
