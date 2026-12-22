@@ -433,9 +433,15 @@ export function AdminDashboardView({
     }
   };
 
+  const normalizePasscodeDigits = (raw: string) =>
+    raw
+      .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+      .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+      .trim();
+
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const pass = passcodeInput.trim();
+    const pass = normalizePasscodeDigits(passcodeInput);
     if (!pass) return;
     playHapticFeedback('tap');
     setAuthError(null);

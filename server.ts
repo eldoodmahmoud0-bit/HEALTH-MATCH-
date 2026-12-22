@@ -996,7 +996,11 @@ app.post('/api/admin/claim', (req, res) => {
 });
 
 app.post('/api/admin/login', (req, res) => {
-  const passcode = typeof req.body?.passcode === 'string' ? req.body.passcode.trim() : '';
+  const raw = typeof req.body?.passcode === 'string' ? req.body.passcode : '';
+  const passcode = raw
+    .replace(/[٠-٩]/g, (d: string) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[۰-۹]/g, (d: string) => String(d.charCodeAt(0) - 0x06f0))
+    .trim();
   if (!passcode || !verifyPasscodeAgainstServer(passcode)) {
     res.status(401).json({ error: 'كلمة السر غير صحيحة، حاول مرة أخرى.' });
     return;
