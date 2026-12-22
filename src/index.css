@@ -5,81 +5,82 @@
   --font-display: "Cairo", "Plus Jakarta Sans", system-ui, sans-serif;
   --font-sans: "IBM Plex Sans Arabic", "Plus Jakarta Sans", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
-  --color-royal-orange: #ff5e1a;
-  --color-royal-orange-hover: #e64d0d;
-  --color-royal-orange-soft: #fff5ea;
-  --color-citrus-gold: #ff8a00;
+  --color-royal-orange: #0891b2;
+  --color-royal-orange-hover: #0e7490;
+  --color-royal-orange-soft: #ecfeff;
+  --color-citrus-gold: #f59e0b;
   --color-shield-gold: #d4af37;
-  --color-med-teal: #0f4c5c;
-  --color-fresh-mint: #059669;
+  --color-med-teal: #0f2f4f;
+  --color-fresh-mint: #10b981;
 }
 
 :root {
-  /* Core Surfaces — Warm & Cheerful */
-  --bg-app: #FFFDF7;
-  --bg-surface: #FFFFFF;
-  --bg-subtle: #ECFCF6;
-  --border-hairline: rgba(11, 163, 134, 0.14);
-  --border-strong: rgba(11, 163, 134, 0.24);
+  /* Core Surfaces — Sunlit Pearl Aqua & Mint */
+  --bg-app: #f7fcff;
+  --bg-surface: #ffffff;
+  --bg-subtle: #e0f7fa;
+  --border-hairline: rgba(8, 145, 178, 0.14);
+  --border-strong: rgba(15, 47, 79, 0.22);
 
-  /* Typography */
-  --text-primary: #0F2933;
-  --text-secondary: #3E5A63;
-  --text-muted: #647F87;
+  /* Typography — Ultra-Crisp Legibility */
+  --text-primary: #0f2f4f;
+  --text-secondary: #334e68;
+  --text-muted: #5b7288;
 
-  /* Brand & Actions — Vibrant Fresh Mint & Sunny Coral */
-  --brand-primary: #0BA386;
-  --brand-primary-hover: #08826B;
-  --brand-accent: #FF6B2B;
-  --brand-tint: rgba(11, 163, 134, 0.12);
+  /* Brand & Actions — Joyful Tropical Aqua, Fresh Mint & Sunburst Gold */
+  --brand-primary: #0891b2;
+  --brand-primary-hover: #0e7490;
+  --brand-accent: #10b981;
+  --brand-sun: #f59e0b;
+  --brand-tint: rgba(8, 145, 178, 0.12);
 
   /* Semantic Health States */
-  --safe-bg: #DCFCE7;
-  --safe-text: #15803D;
-  --safe-border: #86EFAC;
+  --safe-bg: #dcfce7;
+  --safe-text: #15803d;
+  --safe-border: #86efac;
 
-  --warn-bg: #FEF3C7;
-  --warn-text: #B45309;
-  --warn-border: #FCD34D;
+  --warn-bg: #fef3c7;
+  --warn-text: #b45309;
+  --warn-border: #fcd34d;
 
-  --danger-bg: #FFE4E6;
-  --danger-text: #BE123C;
-  --danger-border: #FDA4AF;
+  --danger-bg: #ffe4e6;
+  --danger-text: #be123c;
+  --danger-border: #fda4af;
 
   /* Seasonal Accent (Ramadan / Festive) */
-  --season-accent: #F59E0B;
-  --season-bg: #FFFBEB;
-  --season-border: #FDE68A;
+  --season-accent: #f59e0b;
+  --season-bg: #fffbeb;
+  --season-border: #fde68a;
 
   /* Depth */
-  --shadow-card: 0 12px 32px rgba(11, 163, 134, 0.09);
-  --shadow-float: 0 18px 42px rgba(255, 107, 43, 0.22);
+  --shadow-card: 0 12px 32px rgba(15, 47, 79, 0.08);
+  --shadow-float: 0 18px 42px rgba(8, 145, 178, 0.24);
 }
 
 /* وضع موسمي ديناميكي متصل بـ Supabase */
 [data-season="ramadan"] {
-  --brand-primary: #0B8A72;
+  --brand-primary: #0891b2;
   --season-accent: #D97706;
   --season-bg: #FEF9E7;
 }
 
 [data-season="newyear"] {
-  --brand-primary: #0E7490;
-  --season-accent: #FF6B2B;
-  --season-bg: #FFF3E8;
+  --brand-primary: #0d9488;
+  --season-accent: #0ea5e9;
+  --season-bg: #ecfeff;
 }
 
 @layer base {
   html {
     font-family: var(--font-sans);
-    background-color: #fffdf7;
+    background-color: #f7fcff;
     background-image:
-      radial-gradient(ellipse 80% 460px at 88% 0%, rgba(253, 186, 116, 0.45) 0%, transparent 68%),
-      radial-gradient(ellipse 75% 440px at 12% 2%, rgba(110, 231, 183, 0.44) 0%, transparent 68%),
-      radial-gradient(ellipse 60% 340px at 52% 18%, rgba(125, 211, 252, 0.22) 0%, transparent 72%),
-      linear-gradient(180deg, #fff6e6 0%, #f4fdf9 420px, #fffdf7 100%);
+      radial-gradient(ellipse 80% 460px at 88% 0%, rgba(34, 211, 238, 0.34) 0%, transparent 66%),
+      radial-gradient(ellipse 72% 430px at 12% 2%, rgba(52, 211, 153, 0.28) 0%, transparent 66%),
+      radial-gradient(ellipse 56% 320px at 50% 8%, rgba(253, 224, 71, 0.22) 0%, transparent 72%),
+      linear-gradient(180deg, #e0f9ff 0%, #f0fdfb 380px, #f7fcff 100%);
     background-repeat: no-repeat;
-    color: #0f2933;
+    color: #0f2f4f;
     -webkit-font-smoothing: antialiased;
     scroll-behavior: smooth;
   }
@@ -91,12 +92,13 @@
 
   html.dark {
     color-scheme: dark;
-    background-color: #06151b;
+    background-color: #0a1120;
     background-image:
-      radial-gradient(ellipse 75% 440px at 85% 0%, rgba(15, 118, 110, 0.28) 0%, transparent 72%),
-      radial-gradient(ellipse 70% 420px at 15% 4%, rgba(212, 175, 55, 0.16) 0%, transparent 70%),
-      linear-gradient(180deg, #071e26 0%, #06151b 420px, #051116 100%);
-    color: #e6f4f6;
+      radial-gradient(ellipse 78% 450px at 85% 0%, rgba(6, 182, 212, 0.28) 0%, transparent 70%),
+      radial-gradient(ellipse 72% 420px at 14% 4%, rgba(16, 185, 129, 0.2) 0%, transparent 68%),
+      radial-gradient(ellipse 50% 300px at 50% 6%, rgba(245, 158, 11, 0.12) 0%, transparent 72%),
+      linear-gradient(180deg, #0f1b33 0%, #0a1120 420px, #070c17 100%);
+    color: #e2e8f0;
   }
 
   h1, h2, h3, h4, .font-display {
@@ -104,17 +106,17 @@
   }
 
   button, a, select, input, textarea {
-    outline-color: #ff5e1a;
+    outline-color: #0891b2;
   }
 
   ::selection {
-    background-color: #ffedd5;
-    color: #9a3412;
+    background-color: #a5f3fc;
+    color: #0f2f4f;
   }
 
   html.dark ::selection {
-    background-color: rgba(212, 175, 55, 0.28);
-    color: #fef3c7;
+    background-color: rgba(34, 211, 238, 0.3);
+    color: #ecfeff;
   }
 }
 
@@ -225,20 +227,20 @@
 
 .hm-shadow-card {
   box-shadow:
-    0 10px 28px -12px rgba(15, 76, 92, 0.14),
-    0 4px 12px -6px rgba(255, 94, 26, 0.12);
+    0 10px 28px -12px rgba(30, 58, 138, 0.14),
+    0 4px 12px -6px rgba(2, 132, 199, 0.12);
 }
 
 .hm-shadow-card-hover {
   box-shadow:
-    0 20px 42px -14px rgba(15, 76, 92, 0.2),
-    0 10px 24px -10px rgba(255, 94, 26, 0.22);
+    0 20px 42px -14px rgba(30, 58, 138, 0.22),
+    0 10px 24px -10px rgba(2, 132, 199, 0.2);
 }
 
 .hm-shadow-hero {
   box-shadow:
-    0 24px 52px -16px rgba(15, 76, 92, 0.36),
-    0 10px 28px -12px rgba(255, 94, 26, 0.24);
+    0 24px 52px -16px rgba(30, 58, 138, 0.36),
+    0 10px 28px -12px rgba(2, 132, 199, 0.26);
 }
 
 @keyframes hm-entry-orb-float {

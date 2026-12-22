@@ -427,6 +427,10 @@ export interface AppMaintenanceSettings {
   ramadan_section_enabled?: boolean;
   new_year_section_enabled?: boolean;
   welcome_audio_url?: string;
+  logo_url?: string;
+  brand_name?: string;
+  app_slogan_ar?: string;
+  app_slogan_en?: string;
   storageSource?: 'supabase' | 'local';
   supabaseConfigured?: boolean;
   missingMusicTrackIds?: string[];

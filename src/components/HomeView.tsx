@@ -3,8 +3,9 @@ import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertTriangle,
   Barcode,
-  CalendarDays,
   Camera,
+  CheckCircle2,
+  Clock,
   Flag,
   HeartPulse,
   Loader2,
@@ -33,7 +34,12 @@ import {
   PRODUCT_DATA_LAST_UPDATED,
   formatAllergyLabel,
 } from '../data/catalog';
-import { getProductShelfLifeInfo } from '../utils/productDates';
+import {
+  getProductShelfLifeInfo,
+  type ShelfLifeInfo,
+  type ShelfLifeStatus,
+} from '../utils/productDates';
+import { ShelfLifeOverlayBadge, ShelfLifeTrackerBox } from './ShelfLifeBadge';
 import type {
   AllergyKey,
   AppTab,
@@ -88,30 +94,30 @@ interface HomeViewProps {
 function CategoryArtwork({ categoryId }: { categoryId: AllergyKey }) {
   if (categoryId === 'soy') {
     return (
-      <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#EDF9F1] via-[#F7FCF8] to-[#FFF6EA] text-[#0F4C5C]">
+      <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#EDF9F1] via-[#F7FCF8] to-[#FFF6EA] text-[#0f2f4f]">
         <svg viewBox="0 0 120 90" className="w-24 h-20 hm-float-slow" fill="none" aria-hidden="true">
           <circle cx="60" cy="45" r="32" fill="#D9F4E5" />
           <path
             d="M44 52C44 37 56 26 74 26C74 44 62 56 44 56V52Z"
-            stroke="#0F4C5C"
+            stroke="#0f2f4f"
             strokeWidth="2.4"
             strokeLinejoin="round"
           />
-          <path d="M35 63L85 27" stroke="#FF5E1A" strokeWidth="2.6" strokeLinecap="round" />
+          <path d="M35 63L85 27" stroke="#0891b2" strokeWidth="2.6" strokeLinecap="round" />
         </svg>
       </div>
     );
   }
   return (
-    <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#FFF2E3] via-[#FFF9F2] to-[#ECFDF5] text-[#0F4C5C]">
+    <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#e0f7fa] via-[#f0fdfa] to-[#ECFDF5] text-[#0f2f4f]">
       <svg viewBox="0 0 120 90" className="w-24 h-20 hm-float-slow" fill="none" aria-hidden="true">
         <circle cx="60" cy="45" r="32" fill="#FFE3C8" />
         <path
           d="M60 22C50 22 43 37 43 50C43 60 50.6 67 60 67C69.4 67 77 60 77 50C77 37 70 22 60 22Z"
-          stroke="#0F4C5C"
+          stroke="#0f2f4f"
           strokeWidth="2.4"
         />
-        <path d="M35 63L85 27" stroke="#FF5E1A" strokeWidth="2.6" strokeLinecap="round" />
+        <path d="M35 63L85 27" stroke="#0891b2" strokeWidth="2.6" strokeLinecap="round" />
       </svg>
     </div>
   );
@@ -147,6 +153,7 @@ export function HomeView({
         : 'all'
   );
   const [selectedBrandId, setSelectedBrandId] = useState<string>('all');
+  const [shelfFilter, setShelfFilter] = useState<'all' | ShelfLifeStatus>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [emergencyModalOpen, setEmergencyModalOpen] = useState(false);
@@ -168,6 +175,7 @@ export function HomeView({
       setSelectedCategory('all');
     }
     setSelectedBrandId('all');
+    setShelfFilter('all');
     setSearchQuery('');
     setVisibleCount(PAGE_SIZE);
     if (focusAllergySignal > 0) {
@@ -201,7 +209,7 @@ export function HomeView({
     return counts;
   }, []);
 
-  const filteredProducts = useMemo(() => {
+  const baseFilteredProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return PRODUCTS_CATALOG.filter((p) => {
       if (selectedCategory === 'my_allergies') {
@@ -226,6 +234,28 @@ export function HomeView({
       );
     });
   }, [selectedCategory, selectedBrandId, searchQuery, activeProfile.allergies]);
+
+  const { shelfLifeMap, shelfCounts } = useMemo(() => {
+    const map = new Map<string, ShelfLifeInfo>();
+    const counts = { all: baseFilteredProducts.length, fresh: 0, soon: 0, expired: 0 };
+    for (const p of baseFilteredProducts) {
+      const info = getProductShelfLifeInfo({
+        idOrBarcode: p.barcode || p.id,
+        name: p.name,
+        category: p.category,
+        productionDate: p.productionDate,
+        expiryDate: p.expiryDate,
+      });
+      map.set(p.id, info);
+      counts[info.status] += 1;
+    }
+    return { shelfLifeMap: map, shelfCounts: counts };
+  }, [baseFilteredProducts]);
+
+  const filteredProducts = useMemo(() => {
+    if (shelfFilter === 'all') return baseFilteredProducts;
+    return baseFilteredProducts.filter((p) => shelfLifeMap.get(p.id)?.status === shelfFilter);
+  }, [baseFilteredProducts, shelfFilter, shelfLifeMap]);
 
   const activeCategoryFixedAd =
     selectedCategory !== 'all' && selectedCategory !== 'my_allergies'
@@ -303,7 +333,7 @@ export function HomeView({
   const protectionStatsSection = (
     <section
       aria-label="إحصائيات الحماية الذكية"
-      className="relative overflow-hidden rounded-3xl border border-teal-200/80 dark:border-[#D4AF37]/30 bg-gradient-to-l from-[#072B35] via-[#0B3C49] to-[#0F4C5C] text-white p-5 md:p-6 hm-shadow-hero"
+      className="relative overflow-hidden rounded-3xl border border-sky-200/80 dark:border-[#D4AF37]/30 bg-gradient-to-l from-[#0b2440] via-[#163557] to-[#0f2f4f] text-white p-5 md:p-6 hm-shadow-hero"
     >
       <div
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_15%_15%,rgba(212,175,55,0.22),transparent_45%),radial-gradient(circle_at_85%_85%,rgba(16,185,129,0.22),transparent_45%)]"
@@ -320,14 +350,14 @@ export function HomeView({
               ? `إحصائيات الحماية الشخصية لـ ${activeProfile.name}`
               : `${t.header.safetyTitle} — ${activeProfile.name}`}
           </h2>
-          <p className="text-xs text-teal-100/90">
+          <p className="text-xs text-slate-100/90">
             {t.hero.subtitle}
           </p>
         </div>
 
         <div className="grid grid-cols-3 gap-2.5 sm:gap-3.5 shrink-0">
           <div className="rounded-2xl border border-white/15 bg-white/10 backdrop-blur-xs px-3.5 py-2.5 text-center min-w-[92px]">
-            <p className="text-[11px] font-bold text-teal-100">{isAr ? 'منتجات مفحوصة' : 'Scanned'}</p>
+            <p className="text-[11px] font-bold text-slate-100">{isAr ? 'منتجات مفحوصة' : 'Scanned'}</p>
             <p className="font-display text-2xl font-extrabold text-white tabular-nums mt-0.5">
               {totalScannedCount}
             </p>
@@ -353,7 +383,7 @@ export function HomeView({
               playHapticFeedback('tap');
               onNavigate('scanner');
             }}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-4 py-2.5 text-xs font-extrabold text-white shadow-md hover:-translate-y-0.5 active:scale-[0.97] transition-all min-h-[42px] whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#0891b2] to-[#0d9488] px-4 py-2.5 text-xs font-extrabold text-white shadow-md hover:-translate-y-0.5 active:scale-[0.97] transition-all min-h-[42px] whitespace-nowrap"
           >
             <Camera className="w-4 h-4" />
             <span>{t.hero.scanCta}</span>
@@ -382,14 +412,14 @@ export function HomeView({
   const profileStripSection = (
     <section
       aria-label={t.header.safetyTitle}
-      className="rounded-3xl border border-orange-200/80 dark:border-teal-800/60 bg-gradient-to-l from-[#FFEDD6] via-[#FFF9F0] to-[#DFF9EE] dark:from-[#0B2933] dark:via-[#091F26] dark:to-[#0A2B26] p-5 md:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 hm-shadow-card"
+      className="rounded-3xl border border-sky-200/80 dark:border-slate-700/60 bg-gradient-to-l from-[#bae6fd] via-[#f0fdfa] to-[#ccfbf1] dark:from-[#162544] dark:via-[#101b33] dark:to-[#12223d] p-5 md:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 hm-shadow-card"
     >
       <div className="space-y-1">
-        <div className="flex items-center gap-2 text-xs font-extrabold text-[#FF5E1A]">
+        <div className="flex items-center gap-2 text-xs font-extrabold text-[#0891b2]">
           <UserCheck className="w-4 h-4" />
           <span>{t.header.safetyTitle}</span>
         </div>
-        <h2 className="font-display text-lg md:text-xl font-extrabold text-[#0F4C5C] dark:text-teal-100">
+        <h2 className="font-display text-lg md:text-xl font-extrabold text-[#0f2f4f] dark:text-slate-100">
           {activeProfile.name} · {activeProfile.age} {isAr ? 'سنة' : 'yrs'} · {translateGender(activeProfile.gender, language)}
         </h2>
         <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300">
@@ -410,7 +440,7 @@ export function HomeView({
             playHapticFeedback('tap');
             onNavigate('delivery');
           }}
-          className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-[#FF5E1A] via-[#FF7715] to-[#FF9800] px-4 py-2.5 text-xs sm:text-sm font-bold text-white shadow-[0_10px_22px_-8px_rgba(255,94,26,0.48)] hover:-translate-y-0.5 active:scale-[0.97] transition-all min-h-[44px] whitespace-nowrap shrink-0"
+          className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-[#0891b2] via-[#0ea5e9] to-[#38bdf8] px-4 py-2.5 text-xs sm:text-sm font-bold text-white shadow-[0_10px_22px_-8px_rgba(8,145,178,0.48)] hover:-translate-y-0.5 active:scale-[0.97] transition-all min-h-[44px] whitespace-nowrap shrink-0"
         >
           <Truck className="w-4 h-4 shrink-0" />
           <span>{t.nav.delivery} · 15260</span>
@@ -438,7 +468,7 @@ export function HomeView({
             playHapticFeedback('tap');
             onNavigate('profile');
           }}
-          className="rounded-xl bg-gradient-to-l from-[#0F4C5C] to-[#13697A] px-5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-[0_8px_20px_-8px_rgba(15,76,92,0.4)] hover:-translate-y-0.5 active:scale-[0.97] transition-all min-h-[44px] whitespace-nowrap shrink-0"
+          className="rounded-xl bg-gradient-to-l from-[#0f2f4f] to-[#0891b2] px-5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-[0_8px_20px_-8px_rgba(15,47,79,0.4)] hover:-translate-y-0.5 active:scale-[0.97] transition-all min-h-[44px] whitespace-nowrap shrink-0"
         >
           {t.nav.profile}
         </button>
@@ -464,11 +494,11 @@ export function HomeView({
       >
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div>
-            <div className="flex items-center gap-2 text-xs font-extrabold text-[#FF5E1A]">
+            <div className="flex items-center gap-2 text-xs font-extrabold text-[#0891b2]">
               <Megaphone className="w-4 h-4" />
               <span>حملات وإعلانات الشركات المعتمدة</span>
             </div>
-            <h2 className="font-display text-2xl md:text-3xl font-extrabold text-[#0F4C5C] mt-0.5">
+            <h2 className="font-display text-2xl md:text-3xl font-extrabold text-[#0f2f4f] mt-0.5">
               إعلانات كبرى الشركات المصرية والعالمية
             </h2>
           </div>
@@ -482,7 +512,7 @@ export function HomeView({
                 playHapticFeedback('tap');
                 onNavigate('admin');
               }}
-              className="rounded-xl border border-orange-200 bg-white px-3.5 py-2 text-xs font-bold text-[#0F4C5C] shadow-xs hover:border-[#FF5E1A] hover:text-[#FF5E1A] active:scale-[0.97] transition-all min-h-[38px] whitespace-nowrap"
+              className="rounded-xl border border-sky-200 bg-white px-3.5 py-2 text-xs font-bold text-[#0f2f4f] shadow-xs hover:border-[#0891b2] hover:text-[#0891b2] active:scale-[0.97] transition-all min-h-[38px] whitespace-nowrap"
             >
               إدارة الإعلانات (الإدارة)
             </button>
@@ -507,10 +537,10 @@ export function HomeView({
             return (
               <article
                 key={ad.id}
-                className="group rounded-2xl border border-orange-200/70 bg-gradient-to-b from-white via-white to-[#FFF9F2] overflow-hidden flex flex-col justify-between hm-shadow-card transition-all duration-300 hover:-translate-y-1.5 hover:border-orange-300 hover:hm-shadow-card-hover"
+                className="group rounded-2xl border border-sky-200/70 bg-gradient-to-b from-white via-white to-[#f0fdfa] overflow-hidden flex flex-col justify-between hm-shadow-card transition-all duration-300 hover:-translate-y-1.5 hover:border-sky-300 hover:hm-shadow-card-hover"
               >
                 <div>
-                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-gradient-to-br from-[#FFF1DF] to-[#ECFDF5]">
+                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-gradient-to-br from-[#cffafe] to-[#ECFDF5]">
                     <img
                       src={ad.image}
                       alt={ad.companyName}
@@ -520,7 +550,7 @@ export function HomeView({
                       }`}
                     />
                     <div
-                      className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#093642]/60 to-transparent"
+                      className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#0f2f4f]/60 to-transparent"
                       aria-hidden="true"
                     />
                     <span className="pointer-events-none absolute bottom-2.5 right-3 text-[11px] font-extrabold text-amber-200 drop-shadow-xs">
@@ -543,8 +573,8 @@ export function HomeView({
                       aria-label={isPlaying ? `إيقاف صوت إعلان ${ad.companyName}` : `تشغيل صوت إعلان ${ad.companyName}`}
                       className={`absolute top-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[11px] font-bold backdrop-blur-md transition-all shadow-sm ${
                         isPlaying
-                          ? 'bg-[#059669] text-white'
-                          : 'bg-[#093642]/75 text-amber-100 hover:bg-[#FF5E1A] hover:text-white'
+                          ? 'bg-[#10b981] text-white'
+                          : 'bg-[#0f2f4f]/75 text-amber-100 hover:bg-[#0891b2] hover:text-white'
                       }`}
                     >
                       {isLoading ? (
@@ -559,24 +589,24 @@ export function HomeView({
                   </div>
                   <div className="p-4 space-y-2">
                     <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="font-extrabold text-[#FF5E1A]">{ad.companyName}</span>
+                      <span className="font-extrabold text-[#0891b2]">{ad.companyName}</span>
                       <span className="text-slate-400">{ad.sponsorTag}</span>
                     </div>
-                    <h3 className="font-display text-base font-extrabold text-[#0F4C5C] leading-snug">
+                    <h3 className="font-display text-base font-extrabold text-[#0f2f4f] leading-snug">
                       {ad.headline}
                     </h3>
                     <p className="text-xs text-slate-600 leading-relaxed">{ad.offerText}</p>
-                    <p className="text-xs font-mono font-bold text-[#059669] pt-1">
+                    <p className="text-xs font-mono font-bold text-[#10b981] pt-1">
                       كود العرض: {ad.promoCode}
                     </p>
                   </div>
                 </div>
 
-                <div className="px-4 pb-4 pt-2 border-t border-orange-100/80 flex items-center gap-2">
+                <div className="px-4 pb-4 pt-2 border-t border-sky-100/80 flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => handleBrandAdClick(ad.brandId)}
-                    className="flex-1 rounded-xl bg-gradient-to-l from-[#FFF1DF] to-[#FFF9F0] border border-orange-300/70 py-2.5 text-xs font-bold text-[#FF5E1A] hover:from-[#FF5E1A] hover:to-[#FF8A00] hover:text-white hover:border-transparent active:scale-[0.97] transition-all min-h-[40px]"
+                    className="flex-1 rounded-xl bg-gradient-to-l from-[#cffafe] to-[#f0fdfa] border border-sky-300/70 py-2.5 text-xs font-bold text-[#0891b2] hover:from-[#0891b2] hover:to-[#0d9488] hover:text-white hover:border-transparent active:scale-[0.97] transition-all min-h-[40px]"
                   >
                     {ad.ctaText}
                   </button>
@@ -595,8 +625,8 @@ export function HomeView({
                     aria-label={isPlaying ? 'إيقاف الصوت' : 'استمع للإعلان'}
                     className={`inline-flex items-center justify-center rounded-xl border px-3 py-2.5 text-xs font-bold transition-all min-h-[40px] shrink-0 ${
                       isPlaying
-                        ? 'border-[#059669] bg-[#ECFDF5] text-[#059669]'
-                        : 'border-teal-200 bg-white text-[#0F4C5C] hover:border-[#FF5E1A] hover:text-[#FF5E1A]'
+                        ? 'border-[#10b981] bg-[#ECFDF5] text-[#10b981]'
+                        : 'border-sky-200 bg-white text-[#0f2f4f] hover:border-[#0891b2] hover:text-[#0891b2]'
                     }`}
                   >
                     {isLoading ? (
@@ -623,7 +653,7 @@ export function HomeView({
       <section aria-label={t.home.allCategories} className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
-            <h2 className="font-display text-2xl md:text-3xl font-extrabold text-[#0F4C5C] dark:text-teal-100">
+            <h2 className="font-display text-2xl md:text-3xl font-extrabold text-[#0f2f4f] dark:text-slate-100">
               {isAr ? 'تصفح حسب نوع الحساسية' : 'Browse by Allergy Type'}
             </h2>
             <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">
@@ -640,7 +670,7 @@ export function HomeView({
                 playHapticFeedback('tap');
                 setSelectedCategory('all');
               }}
-              className="text-sm font-bold text-[#FF5E1A] hover:underline whitespace-nowrap self-start sm:self-auto min-h-[44px] flex items-center"
+              className="text-sm font-bold text-[#0891b2] hover:underline whitespace-nowrap self-start sm:self-auto min-h-[44px] flex items-center"
             >
               {t.home.allCategories}
             </button>
@@ -676,8 +706,8 @@ export function HomeView({
                 }}
                 className={`group text-start rounded-2xl overflow-hidden border transition-all duration-300 flex flex-col active:scale-[0.98] ${
                   isSelected
-                    ? 'border-[#FF5E1A] ring-2 ring-[#FF5E1A]/30 -translate-y-1.5 hm-shadow-card-hover'
-                    : 'border-white/90 hm-shadow-card hover:border-[#FF5E1A]/60 hover:-translate-y-1.5 hover:hm-shadow-card-hover'
+                    ? 'border-[#0891b2] ring-2 ring-[#0891b2]/30 -translate-y-1.5 hm-shadow-card-hover'
+                    : 'border-white/90 hm-shadow-card hover:border-[#0891b2]/60 hover:-translate-y-1.5 hover:hm-shadow-card-hover'
                 }`}
               >
                 <div className="aspect-[4/3] w-full overflow-hidden bg-white/70">
@@ -695,11 +725,11 @@ export function HomeView({
                 <div className="p-4 flex-1 flex flex-col justify-between space-y-2">
                   <div>
                     <div className="flex items-center justify-between gap-2">
-                      <h3 className="font-display text-base font-extrabold text-[#0F4C5C]">
+                      <h3 className="font-display text-base font-extrabold text-[#0f2f4f]">
                         {localizedLabel}
                       </h3>
                       {isUserAllergy && (
-                        <span className="text-xs font-extrabold text-[#FF5E1A]">
+                        <span className="text-xs font-extrabold text-[#0891b2]">
                           {isAr ? 'يطابق ملفك' : 'Matches Profile'}
                         </span>
                       )}
@@ -707,10 +737,10 @@ export function HomeView({
                     <p className="text-xs text-slate-700 mt-1 line-clamp-2 leading-relaxed">
                       {localizedDesc}
                     </p>
-                    <p className="text-[11px] font-bold text-[#FF5E1A] mt-2 truncate">
+                    <p className="text-[11px] font-bold text-[#0891b2] mt-2 truncate">
                       {isAr ? `إعلان ثابت: ${catAd.companyName}` : `Featured: ${catAd.companyName}`}
                     </p>
-                    <p className="text-xs font-extrabold text-[#059669] mt-0.5 tabular-nums">
+                    <p className="text-xs font-extrabold text-[#10b981] mt-0.5 tabular-nums">
                       {isAr ? `${catCount} منتج بالصور جاهز فوراً` : `${catCount} verified items`}
                     </p>
                   </div>
@@ -737,27 +767,27 @@ export function HomeView({
                 }}
                 className={`text-right rounded-2xl border p-5 transition-all duration-200 active:scale-[0.98] ${
                   active
-                    ? 'border-[#FF5E1A] bg-gradient-to-l from-[#FFEDD6] via-[#FFF9F0] to-[#E6FBF3] hm-shadow-card-hover'
-                    : 'border-orange-100 bg-gradient-to-br from-white to-[#FFFDF9] hm-shadow-card hover:border-orange-300 hover:-translate-y-1'
+                    ? 'border-[#0891b2] bg-gradient-to-l from-[#bae6fd] via-[#f0fdfa] to-[#d1fae5] hm-shadow-card-hover'
+                    : 'border-sky-100 bg-gradient-to-br from-white to-[#f8fcff] hm-shadow-card hover:border-sky-300 hover:-translate-y-1'
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <h3 className="font-display text-base font-extrabold text-[#0F4C5C]">
+                    <h3 className="font-display text-base font-extrabold text-[#0f2f4f]">
                       {brand.name}
                     </h3>
                     <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
                       {brand.origin} · تقييم {brand.rating.toFixed(1)} ({brand.reviewCount} تقييم)
                     </p>
                   </div>
-                  <span className="text-xs font-extrabold text-[#FF5E1A] whitespace-nowrap">
+                  <span className="text-xs font-extrabold text-[#0891b2] whitespace-nowrap">
                     {active ? 'منتجات الشركة' : 'عرض المنتجات'}
                   </span>
                 </div>
                 <p className="text-xs text-slate-600 mt-3 leading-relaxed">
                   {brand.specialty}
                 </p>
-                <p className="text-xs text-[#059669] font-semibold mt-3">
+                <p className="text-xs text-[#10b981] font-semibold mt-3">
                   خالي من: {brand.certifications.map(formatAllergyLabel).join(' · ')}
                 </p>
               </button>
@@ -772,9 +802,9 @@ export function HomeView({
         aria-label="المنتجات والإعلانات الثابتة لكل فئة حساسية"
         className="space-y-6"
       >
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-orange-200/70 pb-5">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-sky-200/70 pb-5">
           <div className="space-y-2">
-            <h2 className="font-display text-2xl md:text-3xl font-extrabold text-[#0F4C5C] dark:text-teal-100">
+            <h2 className="font-display text-2xl md:text-3xl font-extrabold text-[#0f2f4f] dark:text-slate-100">
               {selectedCategory === 'all'
                 ? t.home.productsHeading
                 : selectedCategory === 'my_allergies'
@@ -809,8 +839,8 @@ export function HomeView({
                     }}
                     className={`rounded-xl px-3 py-1.5 text-xs font-bold transition-all min-h-[34px] ${
                       selectedCategory === 'my_allergies'
-                        ? 'bg-[#FF5E1A] text-white'
-                        : 'border border-orange-200 bg-white text-[#0F4C5C] hover:border-[#FF5E1A]'
+                        ? 'bg-[#0891b2] text-white'
+                        : 'border border-sky-200 bg-white text-[#0f2f4f] hover:border-[#0891b2]'
                     }`}
                   >
                     {t.home.safeOnlyToggle}
@@ -828,8 +858,8 @@ export function HomeView({
                     }}
                     className={`rounded-xl px-3 py-1.5 text-xs font-bold transition-all min-h-[34px] ${
                       selectedCategory === allergyKey
-                        ? 'bg-[#0F4C5C] text-white'
-                        : 'border border-orange-200 bg-white text-[#0F4C5C] hover:border-[#0F4C5C]'
+                        ? 'bg-[#0f2f4f] text-white'
+                        : 'border border-sky-200 bg-white text-[#0f2f4f] hover:border-[#0f2f4f]'
                     }`}
                   >
                     {translateAllergyLabel(allergyKey, language, formatAllergyLabel(allergyKey))}
@@ -844,7 +874,7 @@ export function HomeView({
                       setSelectedBrandId('all');
                       setVisibleCount(PAGE_SIZE);
                     }}
-                    className="text-xs font-bold text-[#FF5E1A] hover:underline px-2 py-1.5"
+                    className="text-xs font-bold text-[#0891b2] hover:underline px-2 py-1.5"
                   >
                     {t.home.allCategories}
                   </button>
@@ -854,7 +884,7 @@ export function HomeView({
           </div>
 
           <div className="relative w-full md:w-80">
-            <Search className="w-4 h-4 text-orange-400 absolute start-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-sky-400 absolute start-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="search"
               value={searchQuery}
@@ -863,15 +893,15 @@ export function HomeView({
                 setVisibleCount(PAGE_SIZE);
               }}
               placeholder={t.home.searchPlaceholder}
-              className="w-full rounded-xl border border-orange-200 dark:border-teal-700/70 bg-white dark:bg-[#071920] dark:text-white ps-10 pe-4 py-2.5 text-sm text-slate-900 focus:border-[#FF5E1A] focus:outline-none min-h-[44px]"
+              className="w-full rounded-xl border border-sky-200 dark:border-slate-600/70 bg-white dark:bg-[#0a1122] dark:text-white ps-10 pe-4 py-2.5 text-sm text-slate-900 focus:border-[#0891b2] focus:outline-none min-h-[44px]"
             />
           </div>
         </div>
 
         {/* Fixed Ad for Selected Allergy Category OR All-Categories Fixed Ads Strip */}
         {activeCategoryFixedAd ? (
-          <div className="rounded-3xl overflow-hidden border border-orange-300/80 bg-gradient-to-l from-[#093D4A] via-[#0F4C5C] to-[#FF6A1A] text-white grid grid-cols-1 md:grid-cols-12 items-center hm-shadow-hero">
-            <div className="md:col-span-5 aspect-[16/10] md:aspect-auto md:h-full overflow-hidden bg-[#093642]">
+          <div className="rounded-3xl overflow-hidden border border-sky-300/80 bg-gradient-to-l from-[#0b2440] via-[#0f2f4f] to-[#0ea5e9] text-white grid grid-cols-1 md:grid-cols-12 items-center hm-shadow-hero">
+            <div className="md:col-span-5 aspect-[16/10] md:aspect-auto md:h-full overflow-hidden bg-[#0f2f4f]">
               <img
                 src={activeCategoryFixedAd.image}
                 alt={activeCategoryFixedAd.companyName}
@@ -885,13 +915,13 @@ export function HomeView({
                   <Megaphone className="w-4 h-4" />
                   <span>{activeCategoryFixedAd.sponsorTag}</span>
                 </span>
-                <span className="font-mono text-teal-100">كود: {activeCategoryFixedAd.promoCode}</span>
+                <span className="font-mono text-slate-100">كود: {activeCategoryFixedAd.promoCode}</span>
               </div>
-              <p className="text-xs font-bold text-teal-100">{activeCategoryFixedAd.companyName}</p>
+              <p className="text-xs font-bold text-slate-100">{activeCategoryFixedAd.companyName}</p>
               <h3 className="font-display text-xl sm:text-2xl font-extrabold leading-snug">
                 {activeCategoryFixedAd.headline}
               </h3>
-              <p className="text-xs sm:text-sm text-teal-50/95 leading-relaxed">
+              <p className="text-xs sm:text-sm text-sky-50/95 leading-relaxed">
                 {activeCategoryFixedAd.offerText}
               </p>
               <div className="pt-2 flex flex-wrap items-center gap-3">
@@ -916,8 +946,8 @@ export function HomeView({
                       }}
                       className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-all min-h-[40px] ${
                         isPlaying
-                          ? 'bg-[#059669] text-white'
-                          : 'bg-white text-[#0F4C5C] hover:bg-amber-100'
+                          ? 'bg-[#10b981] text-white'
+                          : 'bg-white text-[#0f2f4f] hover:bg-amber-100'
                       }`}
                     >
                       {isLoading ? (
@@ -925,7 +955,7 @@ export function HomeView({
                       ) : isPlaying ? (
                         <Square className="w-3.5 h-3.5 fill-current" />
                       ) : (
-                        <Volume2 className="w-4 h-4 text-[#FF5E1A]" />
+                        <Volume2 className="w-4 h-4 text-[#0891b2]" />
                       )}
                       <span>{isLoading ? 'جاري التحميل...' : isPlaying ? 'إيقاف الصوت' : 'اسمع إعلان القسم'}</span>
                     </button>
@@ -936,7 +966,7 @@ export function HomeView({
           </div>
         ) : (
           <div className="space-y-3">
-            <div className="flex items-center gap-2 text-xs font-extrabold text-[#FF5E1A]">
+            <div className="flex items-center gap-2 text-xs font-extrabold text-[#0891b2]">
               <Megaphone className="w-4 h-4" />
               <span>إعلانات ثابتة لكل فئة حساسية</span>
             </div>
@@ -951,7 +981,7 @@ export function HomeView({
                 return (
                   <div
                     key={cat.id}
-                    className="rounded-2xl border border-orange-200/80 bg-white overflow-hidden flex flex-col justify-between hm-shadow-card"
+                    className="rounded-2xl border border-sky-200/80 bg-white overflow-hidden flex flex-col justify-between hm-shadow-card"
                   >
                     <button
                       type="button"
@@ -963,29 +993,29 @@ export function HomeView({
                       }}
                       className="text-right block w-full group"
                     >
-                      <div className="relative aspect-[16/10] w-full overflow-hidden bg-orange-50">
+                      <div className="relative aspect-[16/10] w-full overflow-hidden bg-sky-50">
                         <img
                           src={fixedAd.image}
                           alt={fixedAd.companyName}
                           referrerPolicy="no-referrer"
                           className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                         />
-                        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-[#093642]/75 to-transparent" />
+                        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-[#0f2f4f]/75 to-transparent" />
                         <span className="pointer-events-none absolute bottom-2 right-2.5 text-[11px] font-extrabold text-amber-200">
                           {fixedAd.sponsorTag}
                         </span>
                       </div>
                       <div className="p-3.5 space-y-1">
-                        <p className="text-[11px] font-extrabold text-[#FF5E1A] truncate">
+                        <p className="text-[11px] font-extrabold text-[#0891b2] truncate">
                           {fixedAd.companyName}
                         </p>
-                        <h3 className="font-display text-xs font-extrabold text-[#0F4C5C] line-clamp-2 leading-snug">
+                        <h3 className="font-display text-xs font-extrabold text-[#0f2f4f] line-clamp-2 leading-snug">
                           {fixedAd.headline}
                         </h3>
                       </div>
                     </button>
-                    <div className="px-3.5 pb-3 pt-2 border-t border-orange-100 flex items-center justify-between gap-2">
-                      <span className="font-mono text-[10px] font-bold text-[#059669]">
+                    <div className="px-3.5 pb-3 pt-2 border-t border-sky-100 flex items-center justify-between gap-2">
+                      <span className="font-mono text-[10px] font-bold text-[#10b981]">
                         {fixedAd.promoCode}
                       </span>
                       <button
@@ -1000,14 +1030,14 @@ export function HomeView({
                             script: fixedAd.voiceScript,
                           });
                         }}
-                        className="inline-flex items-center gap-1 rounded-lg border border-teal-200 bg-[#F0FDFA] px-2.5 py-1 text-[11px] font-bold text-[#0F4C5C] hover:border-[#FF5E1A]"
+                        className="inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-[#ecfeff] px-2.5 py-1 text-[11px] font-bold text-[#0f2f4f] hover:border-[#0891b2]"
                       >
                         {isLoading ? (
                           <Loader2 className="w-3 h-3 animate-spin" />
                         ) : isPlaying ? (
-                          <Square className="w-3 h-3 fill-current text-[#059669]" />
+                          <Square className="w-3 h-3 fill-current text-[#10b981]" />
                         ) : (
-                          <Volume2 className="w-3 h-3 text-[#FF5E1A]" />
+                          <Volume2 className="w-3 h-3 text-[#0891b2]" />
                         )}
                         <span>{isPlaying ? 'إيقاف' : 'صوت'}</span>
                       </button>
@@ -1021,14 +1051,14 @@ export function HomeView({
 
         {/* Professional Ads Showcase for Companies Available Inside This Allergy Section */}
         {activeCategoryBrandAds.length > 0 && (
-          <div className="space-y-4 rounded-3xl border border-orange-200/80 bg-gradient-to-br from-[#FFF9F2] via-white to-[#F2FBF8] p-5 sm:p-6 hm-shadow-card">
+          <div className="space-y-4 rounded-3xl border border-sky-200/80 bg-gradient-to-br from-[#f0fdfa] via-white to-[#ecfdf9] p-5 sm:p-6 hm-shadow-card">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <div className="flex items-center gap-2 text-xs font-extrabold text-[#FF5E1A]">
+                <div className="flex items-center gap-2 text-xs font-extrabold text-[#0891b2]">
                   <Megaphone className="w-4 h-4" />
                   <span>إعلانات الشركات الموجودة داخل القسم</span>
                 </div>
-                <h3 className="font-display text-lg sm:text-xl font-extrabold text-[#0F4C5C] mt-0.5">
+                <h3 className="font-display text-lg sm:text-xl font-extrabold text-[#0f2f4f] mt-0.5">
                   عروض وحملات الشركات المعتمدة في هذا القسم
                 </h3>
               </div>
@@ -1040,7 +1070,7 @@ export function HomeView({
                     setSelectedBrandId('all');
                     setVisibleCount(PAGE_SIZE);
                   }}
-                  className="rounded-xl border border-orange-200 bg-white px-3.5 py-2 text-xs font-bold text-[#FF5E1A] hover:border-[#FF5E1A] transition-colors min-h-[38px]"
+                  className="rounded-xl border border-sky-200 bg-white px-3.5 py-2 text-xs font-bold text-[#0891b2] hover:border-[#0891b2] transition-colors min-h-[38px]"
                 >
                   عرض كل شركات القسم
                 </button>
@@ -1061,19 +1091,19 @@ export function HomeView({
                     key={brandAd.id}
                     className={`group rounded-2xl border overflow-hidden flex flex-col justify-between bg-white transition-all duration-300 ${
                       isBrandActive
-                        ? 'border-[#FF5E1A] ring-2 ring-[#FF5E1A]/25 hm-shadow-card-hover'
-                        : 'border-orange-100/90 hm-shadow-card hover:-translate-y-1 hover:border-orange-300'
+                        ? 'border-[#0891b2] ring-2 ring-[#0891b2]/25 hm-shadow-card-hover'
+                        : 'border-sky-100/90 hm-shadow-card hover:-translate-y-1 hover:border-sky-300'
                     }`}
                   >
                     <div>
-                      <div className="relative aspect-[16/10] w-full overflow-hidden bg-orange-50">
+                      <div className="relative aspect-[16/10] w-full overflow-hidden bg-sky-50">
                         <img
                           src={brandAd.image}
                           alt={brandAd.companyName}
                           referrerPolicy="no-referrer"
                           className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
                         />
-                        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#093642]/80 to-transparent" />
+                        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#0f2f4f]/80 to-transparent" />
                         <span className="pointer-events-none absolute bottom-2.5 right-3 text-[11px] font-extrabold text-amber-200">
                           {brandAd.sponsorTag}
                         </span>
@@ -1092,8 +1122,8 @@ export function HomeView({
                           aria-label={isPlaying ? `إيقاف صوت إعلان ${brandAd.companyName}` : `استمع لإعلان ${brandAd.companyName}`}
                           className={`absolute top-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[11px] font-bold backdrop-blur-md transition-all shadow-sm ${
                             isPlaying
-                              ? 'bg-[#059669] text-white'
-                              : 'bg-[#093642]/75 text-amber-100 hover:bg-[#FF5E1A] hover:text-white'
+                              ? 'bg-[#10b981] text-white'
+                              : 'bg-[#0f2f4f]/75 text-amber-100 hover:bg-[#0891b2] hover:text-white'
                           }`}
                         >
                           {isLoading ? (
@@ -1109,14 +1139,14 @@ export function HomeView({
 
                       <div className="p-4 space-y-1.5">
                         <div className="flex items-center justify-between gap-2 text-[11px]">
-                          <span className="font-extrabold text-[#FF5E1A] truncate">
+                          <span className="font-extrabold text-[#0891b2] truncate">
                             {brandAd.companyName}
                           </span>
-                          <span className="font-mono font-bold text-[#059669] shrink-0">
+                          <span className="font-mono font-bold text-[#10b981] shrink-0">
                             {brandAd.promoCode}
                           </span>
                         </div>
-                        <h4 className="font-display text-sm font-extrabold text-[#0F4C5C] leading-snug line-clamp-2">
+                        <h4 className="font-display text-sm font-extrabold text-[#0f2f4f] leading-snug line-clamp-2">
                           {brandAd.headline}
                         </h4>
                         <p className="text-xs text-slate-600 leading-relaxed line-clamp-2">
@@ -1125,7 +1155,7 @@ export function HomeView({
                       </div>
                     </div>
 
-                    <div className="px-4 pb-3.5 pt-2 border-t border-orange-50">
+                    <div className="px-4 pb-3.5 pt-2 border-t border-sky-50">
                       <button
                         type="button"
                         onClick={() => {
@@ -1137,8 +1167,8 @@ export function HomeView({
                         }}
                         className={`w-full rounded-xl py-2 text-xs font-bold transition-all min-h-[38px] ${
                           isBrandActive
-                            ? 'bg-[#FF5E1A] text-white'
-                            : 'bg-[#FFF5EA] border border-orange-200 text-[#0F4C5C] hover:bg-[#0F4C5C] hover:text-white hover:border-transparent'
+                            ? 'bg-[#0891b2] text-white'
+                            : 'bg-[#ecfeff] border border-sky-200 text-[#0f2f4f] hover:bg-[#0f2f4f] hover:text-white hover:border-transparent'
                         }`}
                       >
                         {isBrandActive ? 'عرض كل منتجات القسم' : 'عرض منتجات هذه الشركة'}
@@ -1155,17 +1185,17 @@ export function HomeView({
         {!isFocusedAllergyMode && brandsDirectoryBlock}
 
         {/* Medical Guidance, Packaging Check & Scanner Callout Banner */}
-        <div className="rounded-2xl border border-amber-300 bg-gradient-to-l from-amber-50 via-[#FFFDF7] to-[#F0FDFA] p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs font-bold text-amber-950">
+        <div className="rounded-2xl border border-amber-300 bg-gradient-to-l from-amber-50 via-[#f8fafc] to-[#ecfeff] p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 text-xs font-bold text-amber-950">
           <div className="space-y-1.5">
             <div className="flex items-start sm:items-center gap-2">
-              <ShieldAlert className="w-4 h-4 text-[#FF5E1A] shrink-0 mt-0.5 sm:mt-0" />
+              <ShieldAlert className="w-4 h-4 text-[#0891b2] shrink-0 mt-0.5 sm:mt-0" />
               <span>
                 النتيجة دي إرشاد بس، اقري العبوة واسألي دكتور · أي منتج مكتوب «خالي من المكسرات مثلاً» لازم تتأكدي من العبوة بنفسك.
               </span>
             </div>
-            <div className="flex flex-wrap items-center gap-3 text-[#0F4C5C]">
+            <div className="flex flex-wrap items-center gap-3 text-[#0f2f4f]">
               <span className="inline-flex items-center gap-1.5 font-extrabold">
-                <ScanBarcode className="w-4 h-4 text-[#059669] shrink-0" />
+                <ScanBarcode className="w-4 h-4 text-[#10b981] shrink-0" />
                 <span>لو مش متأكد من المنتج افحص بالاسكنر قبل الشراء أو الاستخدام.</span>
               </span>
               <span className="text-[11px] font-semibold text-slate-500 whitespace-nowrap">
@@ -1180,7 +1210,7 @@ export function HomeView({
               playHapticFeedback('tap');
               onNavigate('scanner');
             }}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#0F4C5C] to-[#059669] px-4 py-2.5 text-xs font-bold text-white shadow-xs hover:-translate-y-0.5 active:scale-[0.97] transition-all min-h-[40px] whitespace-nowrap shrink-0 self-start lg:self-auto"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#0f2f4f] to-[#10b981] px-4 py-2.5 text-xs font-bold text-white shadow-xs hover:-translate-y-0.5 active:scale-[0.97] transition-all min-h-[40px] whitespace-nowrap shrink-0 self-start lg:self-auto"
           >
             <ScanBarcode className="w-4 h-4" />
             <span>افحص بالاسكنر الآن</span>
@@ -1190,31 +1220,130 @@ export function HomeView({
         {/* Product Grid */}
         <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="font-display text-lg font-extrabold text-[#0F4C5C] dark:text-teal-100">
+            <h3 className="font-display text-lg font-extrabold text-[#0f2f4f] dark:text-slate-100">
               {t.home.productsHeading}
               <span className="ms-2 text-sm font-normal text-slate-500 tabular-nums">
                 ({displayedProducts.length} / {filteredProducts.length})
               </span>
             </h3>
-            {(selectedBrandId !== 'all' || selectedCategory !== 'all') && (
+            {(selectedBrandId !== 'all' || selectedCategory !== 'all' || shelfFilter !== 'all') && (
               <button
                 type="button"
                 onClick={() => {
                   playHapticFeedback('tap');
                   setSelectedBrandId('all');
                   setSelectedCategory('all');
+                  setShelfFilter('all');
                   setVisibleCount(PAGE_SIZE);
                 }}
-                className="text-xs font-bold text-[#FF5E1A] hover:underline"
+                className="text-xs font-bold text-[#0891b2] hover:underline"
               >
                 {t.common.viewAll}
               </button>
             )}
           </div>
 
+          {/* Shelf-Life Expiry Alert Banner & Filter Strip */}
+          {shelfCounts.all > 0 && (
+            <div
+              className={`rounded-2xl border p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 ${
+                shelfCounts.expired > 0
+                  ? 'border-rose-300 dark:border-rose-500/45 bg-gradient-to-l from-rose-50 via-white to-amber-50/60 dark:from-rose-950/35 dark:via-[#101b33] dark:to-amber-950/25'
+                  : shelfCounts.soon > 0
+                    ? 'border-amber-300 dark:border-amber-500/45 bg-gradient-to-l from-amber-50 via-white to-[#f0fdfa] dark:from-amber-950/35 dark:via-[#101b33] dark:to-[#0f243a]'
+                    : 'border-emerald-200 dark:border-emerald-700/50 bg-gradient-to-l from-emerald-50 via-white to-[#f0fdfa] dark:from-emerald-950/30 dark:via-[#101b33] dark:to-[#0f243a]'
+              }`}
+            >
+              <div className="flex items-start sm:items-center gap-2.5 text-xs font-bold text-[#0f2f4f] dark:text-slate-100">
+                {shelfCounts.expired > 0 ? (
+                  <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5 sm:mt-0" />
+                ) : shelfCounts.soon > 0 ? (
+                  <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5 sm:mt-0" />
+                ) : (
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5 sm:mt-0" />
+                )}
+                <div className="leading-relaxed">
+                  {shelfCounts.expired > 0 ? (
+                    <span>
+                      {isAr
+                        ? `تنبيه صلاحية: يوجد ${shelfCounts.expired} منتج منتهي الصلاحية و${shelfCounts.soon} قارب على الانتهاء (خلال 30 يوم).`
+                        : `Shelf-life alert: ${shelfCounts.expired} expired and ${shelfCounts.soon} expiring within 30 days.`}
+                    </span>
+                  ) : shelfCounts.soon > 0 ? (
+                    <span>
+                      {isAr
+                        ? `متابعة الصلاحية: ${shelfCounts.soon} منتج قارب على الانتهاء (خلال 30 يوم) — راجع تاريخ العبوة.`
+                        : `Shelf-life tracker: ${shelfCounts.soon} catalog item${shelfCounts.soon === 1 ? '' : 's'} expiring within 30 days.`}
+                    </span>
+                  ) : (
+                    <span>
+                      {isAr
+                        ? 'كل المنتجات المعروضة حالياً بصلاحية سارية.'
+                        : 'All displayed catalog items are within fresh shelf life.'}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                {(
+                  [
+                    {
+                      key: 'all' as const,
+                      label: isAr ? 'الكل' : 'All',
+                      count: shelfCounts.all,
+                      activeCls: 'bg-[#0f2f4f] text-white border-[#0f2f4f] dark:bg-cyan-600 dark:border-cyan-500',
+                      idleCls: 'bg-white dark:bg-[#0b1326] text-slate-700 dark:text-slate-200 border-sky-200 dark:border-slate-600 hover:border-[#0891b2]',
+                    },
+                    {
+                      key: 'soon' as const,
+                      label: isAr ? 'قارب على الانتهاء' : 'Expiring Soon',
+                      count: shelfCounts.soon,
+                      activeCls: 'bg-amber-600 text-white border-amber-600',
+                      idleCls: 'bg-amber-50/80 dark:bg-amber-950/35 text-amber-900 dark:text-amber-200 border-amber-300/80 dark:border-amber-600/50 hover:bg-amber-100',
+                    },
+                    {
+                      key: 'expired' as const,
+                      label: isAr ? 'منتهي' : 'Expired',
+                      count: shelfCounts.expired,
+                      activeCls: 'bg-rose-600 text-white border-rose-600',
+                      idleCls: 'bg-rose-50/80 dark:bg-rose-950/35 text-rose-800 dark:text-rose-200 border-rose-300/80 dark:border-rose-600/50 hover:bg-rose-100',
+                    },
+                    {
+                      key: 'fresh' as const,
+                      label: isAr ? 'ساري' : 'Fresh',
+                      count: shelfCounts.fresh,
+                      activeCls: 'bg-emerald-600 text-white border-emerald-600',
+                      idleCls: 'bg-emerald-50/80 dark:bg-emerald-950/35 text-emerald-800 dark:text-emerald-200 border-emerald-300/80 dark:border-emerald-600/50 hover:bg-emerald-100',
+                    },
+                  ] as const
+                ).map((item) => {
+                  const active = shelfFilter === item.key;
+                  return (
+                    <button
+                      key={item.key}
+                      type="button"
+                      onClick={() => {
+                        playHapticFeedback('tap');
+                        setShelfFilter(item.key);
+                        setVisibleCount(PAGE_SIZE);
+                      }}
+                      className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-[11px] font-bold transition-all min-h-[34px] whitespace-nowrap ${
+                        active ? item.activeCls : item.idleCls
+                      }`}
+                    >
+                      <span>{item.label}</span>
+                      <span className="font-mono tabular-nums opacity-85">({item.count})</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {filteredProducts.length === 0 ? (
-            <div className="rounded-2xl border border-orange-200/80 bg-gradient-to-br from-[#FFF4E6] via-white to-[#ECFDF5] p-10 text-center space-y-3 hm-shadow-card">
-              <p className="text-sm font-bold text-[#0F4C5C]">
+            <div className="rounded-2xl border border-sky-200/80 dark:border-slate-700 bg-gradient-to-br from-[#ecfeff] via-white to-[#ECFDF5] dark:from-[#0f243a] dark:via-[#101b33] dark:to-[#0f243a] p-10 text-center space-y-3 hm-shadow-card">
+              <p className="text-sm font-bold text-[#0f2f4f] dark:text-slate-100">
                 {t.home.noProductsFound}
               </p>
               <button
@@ -1224,9 +1353,10 @@ export function HomeView({
                   setSearchQuery('');
                   setSelectedBrandId('all');
                   setSelectedCategory('all');
+                  setShelfFilter('all');
                   setVisibleCount(PAGE_SIZE);
                 }}
-                className="rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-5 py-2.5 text-xs font-bold text-white shadow-sm hover:from-[#E64D0D] hover:to-[#F57C00] active:scale-[0.97] transition-all"
+                className="rounded-xl bg-gradient-to-l from-[#0891b2] to-[#0d9488] px-5 py-2.5 text-xs font-bold text-white shadow-sm hover:from-[#0e7490] hover:to-[#0891b2] active:scale-[0.97] transition-all"
               >
                 {t.common.viewAll}
               </button>
@@ -1236,6 +1366,15 @@ export function HomeView({
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {displayedProducts.map((product, idx) => {
                 const safety = getProductSafety(product);
+                const shelf =
+                  shelfLifeMap.get(product.id) ||
+                  getProductShelfLifeInfo({
+                    idOrBarcode: product.barcode || product.id,
+                    name: product.name,
+                    category: product.category,
+                    productionDate: product.productionDate,
+                    expiryDate: product.expiryDate,
+                  });
                 const updatedDate = product.lastUpdated || PRODUCT_DATA_LAST_UPDATED;
                 const matchedReviews = reviews.filter(
                   (r) =>
@@ -1251,26 +1390,37 @@ export function HomeView({
                 return (
                   <article
                     key={product.id}
-                    className="group rounded-2xl border border-orange-100/90 dark:border-teal-800/60 bg-white dark:bg-[#091F26] overflow-hidden flex flex-col justify-between hm-shadow-card transition-all duration-300 hover:-translate-y-1.5 hover:border-orange-300 dark:hover:border-amber-400/50 hover:hm-shadow-card-hover"
+                    className={`group rounded-2xl border bg-white dark:bg-[#101b33] overflow-hidden flex flex-col justify-between hm-shadow-card transition-all duration-300 hover:-translate-y-1.5 hover:hm-shadow-card-hover ${
+                      shelf.status === 'expired'
+                        ? 'border-rose-300 dark:border-rose-500/60 hover:border-rose-400'
+                        : shelf.status === 'soon'
+                          ? 'border-amber-300 dark:border-amber-500/55 hover:border-amber-400'
+                          : 'border-sky-100/90 dark:border-slate-700/60 hover:border-sky-300 dark:hover:border-amber-400/50'
+                    }`}
                   >
                     <div>
-                      <ProductStudioImage
-                        product={product}
-                        listIndex={idx}
-                        resolvedImageOverride={resolvedMediaMap.get(product.id)}
-                        priority={idx < 3}
-                        onPreviewClick={(p) => {
-                          playHapticFeedback('tap');
-                          setPreviewProduct(p);
-                        }}
-                      />
+                      <div className="relative">
+                        <ProductStudioImage
+                          product={product}
+                          listIndex={idx}
+                          resolvedImageOverride={resolvedMediaMap.get(product.id)}
+                          priority={idx < 3}
+                          onPreviewClick={(p) => {
+                            playHapticFeedback('tap');
+                            setPreviewProduct(p);
+                          }}
+                        />
+                        <div className="pointer-events-none absolute top-2.5 start-2.5 z-10">
+                          <ShelfLifeOverlayBadge shelf={shelf} isAr={isAr} />
+                        </div>
+                      </div>
 
                       <div className="p-5 space-y-2.5">
                         <div className="text-xs text-slate-500 dark:text-slate-400">
                           {product.brandName}
                           {product.isEgyptian ? (isAr ? ' · صنع في مصر' : ' · Made in Egypt') : ''} · {product.unit}
                         </div>
-                        <h4 className="font-display text-lg font-extrabold text-[#0F4C5C] dark:text-teal-100 leading-snug">
+                        <h4 className="font-display text-lg font-extrabold text-[#0f2f4f] dark:text-slate-100 leading-snug">
                           {product.name}
                         </h4>
 
@@ -1305,7 +1455,7 @@ export function HomeView({
                           {product.benefits[0]}
                         </p>
 
-                        <div className="pt-1 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 border-t border-orange-50">
+                        <div className="pt-1 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 border-t border-sky-50">
                           <span>{isAr ? `تأكدي من العبوة بنفسك · ${updatedDate}` : `Verify pack label · ${updatedDate}`}</span>
                           <div className="flex items-center gap-2.5 shrink-0">
                             {onAddReview && (
@@ -1315,9 +1465,9 @@ export function HomeView({
                                   playHapticFeedback('tap');
                                   setReviewProduct(product);
                                 }}
-                                className="inline-flex items-center gap-1 font-bold text-[#0F4C5C] hover:text-[#FF5E1A] transition-colors active:scale-[0.96]"
+                                className="inline-flex items-center gap-1 font-bold text-[#0f2f4f] hover:text-[#0891b2] transition-colors active:scale-[0.96]"
                               >
-                                <Star className="w-3 h-3 text-[#FF8A00] fill-[#FF8A00]" />
+                                <Star className="w-3 h-3 text-[#0d9488] fill-[#0d9488]" />
                                 <span className="tabular-nums">
                                   {avgRating
                                     ? `${avgRating} (${matchedReviews.length}) · ${t.home.reviewsBtn}`
@@ -1339,55 +1489,12 @@ export function HomeView({
                           </div>
                         </div>
 
-                        {(() => {
-                          const shelf = getProductShelfLifeInfo({
-                            idOrBarcode: product.barcode || product.id,
-                            name: product.name,
-                            category: product.category,
-                            productionDate: product.productionDate,
-                            expiryDate: product.expiryDate,
-                          });
-                          return (
-                            <div className="rounded-xl border border-teal-100 dark:border-teal-800/70 bg-[#F4FDF9] dark:bg-[#0B2830] px-3 py-2 space-y-1">
-                              <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
-                                <span className="inline-flex items-center gap-1 font-bold text-[#0F4C5C] dark:text-teal-100">
-                                  <CalendarDays className="w-3.5 h-3.5 text-[#0BA386] shrink-0" />
-                                  <span>{isAr ? 'الصلاحية' : 'Shelf Life'}</span>
-                                </span>
-                                <span
-                                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                                    shelf.status === 'expired'
-                                      ? 'bg-rose-100 text-rose-700'
-                                      : shelf.status === 'soon'
-                                        ? 'bg-amber-100 text-amber-800'
-                                        : 'bg-emerald-100 text-emerald-800'
-                                  }`}
-                                >
-                                  {shelf.statusLabel}
-                                </span>
-                              </div>
-                              <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono text-slate-600 dark:text-teal-200/90 tabular-nums">
-                                <span>
-                                  {isAr ? 'الإنتاج:' : 'MFG:'}{' '}
-                                  <strong className="text-[#0F2933] dark:text-white">
-                                    {shelf.productionDate}
-                                  </strong>
-                                </span>
-                                <span>
-                                  {isAr ? 'الانتهاء:' : 'EXP:'}{' '}
-                                  <strong className="text-[#0BA386] dark:text-emerald-300">
-                                    {shelf.expiryDate}
-                                  </strong>
-                                </span>
-                              </div>
-                            </div>
-                          );
-                        })()}
+                        <ShelfLifeTrackerBox shelf={shelf} isAr={isAr} compact />
                       </div>
                     </div>
 
-                    <div className="px-5 pb-5 pt-3 flex items-center justify-between gap-3 border-t border-orange-100/80 dark:border-teal-800/60 bg-gradient-to-l from-[#FFF8EE] via-[#FFFDF9] to-[#F3FCF9] dark:from-[#0C262F] dark:via-[#091F26] dark:to-[#0A2624]">
-                      <span className="text-xs font-bold text-[#0F4C5C] dark:text-teal-200 truncate">
+                    <div className="px-5 pb-5 pt-3 flex items-center justify-between gap-3 border-t border-sky-100/80 dark:border-slate-700/60 bg-gradient-to-l from-[#e6f9f8] via-[#f8fcff] to-[#ecfdf9] dark:from-[#0C262F] dark:via-[#101b33] dark:to-[#0A2624]">
+                      <span className="text-xs font-bold text-[#0f2f4f] dark:text-slate-300 truncate">
                         {product.unit}
                       </span>
 
@@ -1398,7 +1505,7 @@ export function HomeView({
                             playHapticFeedback('tap');
                             onQuickScanProduct(product);
                           }}
-                          className="rounded-xl border border-teal-200 dark:border-teal-700/70 bg-white dark:bg-[#0D2A33] px-3 py-2 text-xs font-bold text-[#0F4C5C] dark:text-teal-100 hover:border-teal-400 hover:bg-[#F0FDFA] dark:hover:bg-[#113540] active:scale-[0.97] transition-all min-h-[40px]"
+                          className="rounded-xl border border-sky-200 dark:border-slate-600/70 bg-white dark:bg-[#142645] px-3 py-2 text-xs font-bold text-[#0f2f4f] dark:text-slate-100 hover:border-sky-400 hover:bg-[#ecfeff] dark:hover:bg-[#113540] active:scale-[0.97] transition-all min-h-[40px]"
                         >
                           {t.common.scanNow}
                         </button>
@@ -1408,7 +1515,7 @@ export function HomeView({
                             playHapticFeedback(safety.status === 'red' ? 'alert' : 'success');
                             onAddToCart(product);
                           }}
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#FF5E1A] via-[#FF7715] to-[#FF9800] px-4 py-2 text-xs font-bold text-white shadow-[0_8px_18px_-6px_rgba(255,94,26,0.42)] hover:from-[#E64D0D] hover:to-[#F57C00] active:scale-[0.96] transition-all min-h-[40px] whitespace-nowrap"
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#0891b2] via-[#0ea5e9] to-[#38bdf8] px-4 py-2 text-xs font-bold text-white shadow-[0_8px_18px_-6px_rgba(8,145,178,0.42)] hover:from-[#0e7490] hover:to-[#0891b2] active:scale-[0.96] transition-all min-h-[40px] whitespace-nowrap"
                         >
                           <Plus className="w-3.5 h-3.5" />
                           <span>{t.common.addToCart}</span>
@@ -1428,7 +1535,7 @@ export function HomeView({
                       playHapticFeedback('tap');
                       setVisibleCount((prev) => prev + PAGE_SIZE);
                     }}
-                    className="rounded-xl border border-[#FF5E1A]/60 bg-gradient-to-l from-white to-[#FFF5EA] px-7 py-3 text-sm font-bold text-[#FF5E1A] hm-shadow-card hover:from-[#FF5E1A] hover:to-[#FF8A00] hover:text-white active:scale-[0.97] transition-all min-h-[44px]"
+                    className="rounded-xl border border-[#0891b2]/60 bg-gradient-to-l from-white to-[#ecfeff] px-7 py-3 text-sm font-bold text-[#0891b2] hm-shadow-card hover:from-[#0891b2] hover:to-[#0d9488] hover:text-white active:scale-[0.97] transition-all min-h-[44px]"
                   >
                     {t.common.viewAll} ({filteredProducts.length - displayedProducts.length})
                   </button>
@@ -1487,7 +1594,7 @@ export function HomeView({
           {promotionalSection}
           {partnerAdsSection}
           <section aria-label="دليل الشركات المعتمدة" className="space-y-4">
-            <h3 className="font-display text-xl font-extrabold text-[#0F4C5C] dark:text-teal-100">
+            <h3 className="font-display text-xl font-extrabold text-[#0f2f4f] dark:text-slate-100">
               دليل الشركات المصرية والعالمية المعتمدة
             </h3>
             {brandsDirectoryBlock}
@@ -1515,11 +1622,11 @@ export function HomeView({
         />
         {/* RTL Dark Overlay Scrim for High White-Text Contrast */}
         <div
-          className="pointer-events-none absolute inset-0 bg-gradient-to-l from-[#041D24]/92 via-[#062933]/78 to-[#062933]/40"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-l from-[#091124]/92 via-[#101e3b]/78 to-[#101e3b]/40"
           aria-hidden="true"
         />
         <div
-          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#041D24]/55 via-transparent to-[#041D24]/30"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#091124]/55 via-transparent to-[#091124]/30"
           aria-hidden="true"
         />
 
@@ -1530,7 +1637,7 @@ export function HomeView({
           <h3 className="font-display text-xl md:text-2xl font-extrabold text-white">
             {t.delivery.title}
           </h3>
-          <p className="text-sm text-teal-50/95">
+          <p className="text-sm text-sky-50/95">
             {t.delivery.subtitle}
           </p>
         </div>
@@ -1542,7 +1649,7 @@ export function HomeView({
               playHapticFeedback('tap');
               onNavigate('delivery');
             }}
-            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-[#FF5E1A] via-[#FF7715] to-[#FF9800] px-5 py-3 text-sm font-bold text-white shadow-[0_10px_24px_-8px_rgba(255,94,26,0.55)] hover:-translate-y-0.5 active:scale-[0.97] transition-all min-h-[44px] whitespace-nowrap"
+            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-[#0891b2] via-[#0ea5e9] to-[#38bdf8] px-5 py-3 text-sm font-bold text-white shadow-[0_10px_24px_-8px_rgba(8,145,178,0.55)] hover:-translate-y-0.5 active:scale-[0.97] transition-all min-h-[44px] whitespace-nowrap"
           >
             <Truck className="w-4 h-4" />
             <span>{t.nav.delivery}</span>
@@ -1575,7 +1682,7 @@ export function HomeView({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-[#093642]/55 backdrop-blur-xs p-4 overflow-y-auto"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#0f2f4f]/55 backdrop-blur-xs p-4 overflow-y-auto"
             role="dialog"
             aria-modal="true"
             aria-label="بطاقة الطوارئ الطبية بالباركود"
@@ -1587,10 +1694,10 @@ export function HomeView({
               exit={{ opacity: 0, scale: 0.96, y: 8 }}
               transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-2xl bg-white rounded-3xl hm-shadow-hero relative my-auto max-h-[92vh] overflow-y-auto p-4 sm:p-6 space-y-4 border border-orange-200/70"
+              className="w-full max-w-2xl bg-white rounded-3xl hm-shadow-hero relative my-auto max-h-[92vh] overflow-y-auto p-4 sm:p-6 space-y-4 border border-sky-200/70"
             >
-              <div className="flex items-center justify-between gap-4 border-b border-orange-100 pb-3">
-                <span className="font-display text-sm font-extrabold text-[#0F4C5C]">
+              <div className="flex items-center justify-between gap-4 border-b border-sky-100 pb-3">
+                <span className="font-display text-sm font-extrabold text-[#0f2f4f]">
                   بطاقة الطوارئ الرقمية · {activeProfile.name}
                 </span>
                 <button
@@ -1600,7 +1707,7 @@ export function HomeView({
                     setEmergencyModalOpen(false);
                   }}
                   aria-label="إغلاق بطاقة الطوارئ"
-                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-orange-200 text-[#0F4C5C] hover:bg-[#FFF5EA] active:scale-[0.95]"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-sky-200 text-[#0f2f4f] hover:bg-[#ecfeff] active:scale-[0.95]"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1630,7 +1737,7 @@ export function HomeView({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-[#093642]/60 backdrop-blur-xs p-4 overflow-y-auto"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#0f2f4f]/60 backdrop-blur-xs p-4 overflow-y-auto"
             role="dialog"
             aria-modal="true"
             aria-label={`معاينة ${previewProduct.name}`}
@@ -1641,11 +1748,11 @@ export function HomeView({
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 8 }}
               transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-              className="w-full max-w-xl bg-white rounded-3xl hm-shadow-hero relative my-auto max-h-[92vh] overflow-y-auto overflow-hidden border border-orange-200/70"
+              className="w-full max-w-xl bg-white rounded-3xl hm-shadow-hero relative my-auto max-h-[92vh] overflow-y-auto overflow-hidden border border-sky-200/70"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex items-center justify-between gap-4 border-b border-orange-100 bg-gradient-to-l from-[#FFF8EE] to-white px-5 py-3.5">
-                <span className="font-display text-sm font-extrabold text-[#0F4C5C] truncate">
+              <div className="flex items-center justify-between gap-4 border-b border-sky-100 bg-gradient-to-l from-[#e6f9f8] to-white px-5 py-3.5">
+                <span className="font-display text-sm font-extrabold text-[#0f2f4f] truncate">
                   {previewProduct.brandName}
                 </span>
                 <button
@@ -1655,7 +1762,7 @@ export function HomeView({
                     setPreviewProduct(null);
                   }}
                   aria-label="إغلاق معاينة المنتج"
-                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-orange-200 text-[#0F4C5C] hover:bg-[#FFF5EA] active:scale-[0.95] shrink-0"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-sky-200 text-[#0f2f4f] hover:bg-[#ecfeff] active:scale-[0.95] shrink-0"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1677,15 +1784,15 @@ export function HomeView({
                         {previewProduct.barcode}
                       </span>
                     </p>
-                    <h3 className="font-display text-xl font-extrabold text-[#0F4C5C] mt-1">
+                    <h3 className="font-display text-xl font-extrabold text-[#0f2f4f] mt-1">
                       {previewProduct.name}
                     </h3>
                   </div>
                 </div>
 
                 {previewProduct.ingredients.length > 0 && (
-                  <div className="border-t border-orange-100 pt-3 space-y-1">
-                    <p className="text-xs font-bold text-[#0F4C5C]">{t.wellness.ingredientsLabel}</p>
+                  <div className="border-t border-sky-100 pt-3 space-y-1">
+                    <p className="text-xs font-bold text-[#0f2f4f]">{t.wellness.ingredientsLabel}</p>
                     <p className="text-xs text-slate-600 leading-relaxed">
                       {previewProduct.ingredients.join(' · ')}
                     </p>
@@ -1693,24 +1800,37 @@ export function HomeView({
                 )}
 
                 {previewProduct.benefits.length > 0 && (
-                  <div className="border-t border-orange-100 pt-3 space-y-1">
-                    <p className="text-xs font-bold text-[#0F4C5C]">{isAr ? 'المزايا والفوائد' : 'Benefits & Highlights'}</p>
+                  <div className="border-t border-sky-100 pt-3 space-y-1">
+                    <p className="text-xs font-bold text-[#0f2f4f]">{isAr ? 'المزايا والفوائد' : 'Benefits & Highlights'}</p>
                     <p className="text-xs text-slate-600 leading-relaxed">
                       {previewProduct.benefits.join(' · ')}
                     </p>
                   </div>
                 )}
 
-                <div className="rounded-2xl border border-amber-300 bg-amber-50/85 px-3.5 py-2.5 text-[11px] font-bold text-amber-950 leading-relaxed space-y-1">
+                <ShelfLifeTrackerBox
+                  shelf={getProductShelfLifeInfo({
+                    idOrBarcode: previewProduct.barcode || previewProduct.id,
+                    name: previewProduct.name,
+                    category: previewProduct.category,
+                    productionDate: previewProduct.productionDate,
+                    expiryDate: previewProduct.expiryDate,
+                  })}
+                  isAr={isAr}
+                  titleAr="متابعة الصلاحية وتواريخ الإنتاج والانتهاء"
+                  titleEn="Shelf-Life & MFG/EXP Tracking"
+                />
+
+                <div className="rounded-2xl border border-amber-300 dark:border-amber-600/50 bg-amber-50/85 dark:bg-amber-950/35 px-3.5 py-2.5 text-[11px] font-bold text-amber-950 dark:text-amber-100 leading-relaxed space-y-1">
                   <p>
                     {isAr
                       ? 'النتيجة دي إرشاد بس، اقري العبوة واسألي دكتور · لازم تتأكدي من العبوة بنفسك قبل الاستخدام · آخر تحديث:'
                       : 'Guidance only — always inspect product packaging & consult your physician · Last updated:'}{' '}
-                    <span className="text-[#0F4C5C]">{previewProduct.lastUpdated || PRODUCT_DATA_LAST_UPDATED}</span>
+                    <span className="text-[#0f2f4f] dark:text-white">{previewProduct.lastUpdated || PRODUCT_DATA_LAST_UPDATED}</span>
                   </p>
                 </div>
 
-                <div className="border-t border-orange-100 pt-4 flex flex-wrap items-center justify-between gap-2.5">
+                <div className="border-t border-sky-100 pt-4 flex flex-wrap items-center justify-between gap-2.5">
                   <div className="flex flex-wrap items-center gap-2">
                     {onAddReview && (
                       <button
@@ -1721,9 +1841,9 @@ export function HomeView({
                           setPreviewProduct(null);
                           setReviewProduct(target);
                         }}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs font-bold text-[#0F4C5C] hover:border-[#FF5E1A] hover:bg-[#FFF5EA] active:scale-[0.97] transition-all min-h-[42px] whitespace-nowrap"
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs font-bold text-[#0f2f4f] hover:border-[#0891b2] hover:bg-[#ecfeff] active:scale-[0.97] transition-all min-h-[42px] whitespace-nowrap"
                       >
-                        <Star className="w-3.5 h-3.5 text-[#FF8A00] fill-[#FF8A00]" />
+                        <Star className="w-3.5 h-3.5 text-[#0d9488] fill-[#0d9488]" />
                         <span>{t.home.reviewsBtn}</span>
                       </button>
                     )}
@@ -1751,7 +1871,7 @@ export function HomeView({
                         setPreviewProduct(null);
                         onQuickScanProduct(target);
                       }}
-                      className="rounded-xl border border-teal-200 bg-[#F0FDFA] px-4 py-2.5 text-xs font-bold text-[#0F4C5C] hover:border-teal-400 active:scale-[0.97] transition-all min-h-[42px] whitespace-nowrap"
+                      className="rounded-xl border border-sky-200 bg-[#ecfeff] px-4 py-2.5 text-xs font-bold text-[#0f2f4f] hover:border-sky-400 active:scale-[0.97] transition-all min-h-[42px] whitespace-nowrap"
                     >
                       {t.common.scanNow}
                     </button>
@@ -1762,7 +1882,7 @@ export function HomeView({
                         onAddToCart(previewProduct);
                         setPreviewProduct(null);
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-5 py-2.5 text-xs font-bold text-white shadow-[0_8px_18px_-6px_rgba(255,94,26,0.42)] hover:from-[#E64D0D] hover:to-[#F57C00] active:scale-[0.97] transition-all min-h-[42px] whitespace-nowrap"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#0891b2] to-[#0d9488] px-5 py-2.5 text-xs font-bold text-white shadow-[0_8px_18px_-6px_rgba(8,145,178,0.42)] hover:from-[#0e7490] hover:to-[#0891b2] active:scale-[0.97] transition-all min-h-[42px] whitespace-nowrap"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>{t.common.addToCart}</span>

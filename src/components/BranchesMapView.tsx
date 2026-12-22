@@ -141,7 +141,7 @@ function BranchMarker({ branch, isSelected, zIndex, onSelect }: BranchMarkerProp
       }}
     >
       <Pin
-        background={isSelected ? '#0F4C5C' : '#FF5E1A'}
+        background={isSelected ? '#0f2f4f' : '#0891b2'}
         borderColor="#FFFFFF"
         glyphColor="#FFFFFF"
         scale={isSelected ? 1.25 : 1.0}
@@ -276,7 +276,7 @@ function MapWorkspace({
         const lines = primary.createPolylines();
         lines.forEach((line) => {
           line.setOptions({
-            strokeColor: '#FF5E1A',
+            strokeColor: '#0891b2',
             strokeWeight: 5,
             strokeOpacity: 0.92,
           });
@@ -324,7 +324,7 @@ function MapWorkspace({
     const query = getEmbedQuery(selectedBranch);
     return (
       <div className="space-y-3">
-        <div className="relative h-[360px] sm:h-[460px] md:h-[520px] w-full overflow-hidden rounded-2xl border border-orange-200/70 dark:border-teal-800/70 bg-[#FFF9F2] dark:bg-[#081F26] shadow-[0_8px_28px_-12px_rgba(15,76,92,0.14)]">
+        <div className="relative h-[360px] sm:h-[460px] md:h-[520px] w-full overflow-hidden rounded-2xl border border-sky-200/70 dark:border-slate-700/70 bg-[#f0fdfa] dark:bg-[#0f172a] shadow-[0_8px_28px_-12px_rgba(15,47,79,0.14)]">
           <iframe
             title={`خريطة ${formatBranchName(selectedBranch?.name || 'طوسون')}`}
             src={`https://maps.google.com/maps?q=${query}&hl=ar&z=14&output=embed`}
@@ -333,15 +333,15 @@ function MapWorkspace({
             referrerPolicy="no-referrer-when-downgrade"
           />
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-orange-200/80 dark:border-teal-800/70 bg-[#FFF9F2] dark:bg-[#0A252D] px-3.5 py-2.5 text-xs">
-          <span className="font-bold text-[#0F4C5C] dark:text-teal-100">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-200/80 dark:border-slate-700/70 bg-[#f0fdfa] dark:bg-[#12203b] px-3.5 py-2.5 text-xs">
+          <span className="font-bold text-[#0f2f4f] dark:text-slate-100">
             {formatBranchName(selectedBranch?.name || '')} · {selectedBranch?.formattedAddress}
           </span>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => openGoogleMapsForBranch(selectedBranch)}
-              className="inline-flex items-center gap-1 rounded-lg bg-[#0F4C5C] px-3 py-1.5 text-[11px] font-bold text-white"
+              className="inline-flex items-center gap-1 rounded-lg bg-[#0f2f4f] px-3 py-1.5 text-[11px] font-bold text-white"
             >
               <ExternalLink className="w-3.5 h-3.5" />
               <span>{t.branches.directionsBtn}</span>
@@ -350,7 +350,7 @@ function MapWorkspace({
               href={`https://www.google.com/maps/dir/?api=1&destination=${query}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 rounded-lg bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-3 py-1.5 text-[11px] font-bold text-white"
+              className="inline-flex items-center gap-1 rounded-lg bg-gradient-to-l from-[#0891b2] to-[#0d9488] px-3 py-1.5 text-[11px] font-bold text-white"
             >
               <Navigation className="w-3.5 h-3.5" />
               <span>GPS</span>
@@ -364,12 +364,12 @@ function MapWorkspace({
   return (
     <div
       ref={mapWrapperRef}
-      className="relative h-[360px] sm:h-[460px] md:h-[560px] w-full overflow-hidden rounded-2xl border border-orange-200/70 dark:border-teal-800/70 shadow-[0_8px_28px_-12px_rgba(15,76,92,0.14)] touch-pan-y"
+      className="relative h-[360px] sm:h-[460px] md:h-[560px] w-full overflow-hidden rounded-2xl border border-sky-200/70 dark:border-slate-700/70 shadow-[0_8px_28px_-12px_rgba(15,47,79,0.14)] touch-pan-y"
     >
       {!isLoaded && (
-        <div className="absolute inset-0 z-10 flex items-center justify-center bg-[#FFF9F2] dark:bg-[#081F26]">
-          <div className="flex items-center gap-2 text-sm font-semibold text-[#0F4C5C] dark:text-teal-100">
-            <Loader2 className="w-4 h-4 animate-spin text-[#FF5E1A]" />
+        <div className="absolute inset-0 z-10 flex items-center justify-center bg-[#f0fdfa] dark:bg-[#0f172a]">
+          <div className="flex items-center gap-2 text-sm font-semibold text-[#0f2f4f] dark:text-slate-100">
+            <Loader2 className="w-4 h-4 animate-spin text-[#0891b2]" />
             <span>جارٍ تحميل خريطة فروع HEALTH MATCH...</span>
           </div>
         </div>
@@ -406,8 +406,8 @@ function MapWorkspace({
 
         {infoOpen && activeMarker && selectedBranch && (
           <InfoWindow anchor={activeMarker} onCloseClick={() => setInfoOpen(false)}>
-            <div className="p-1 max-w-[240px] space-y-2 text-[#17252A]" dir={dir}>
-              <div className="font-display text-sm font-extrabold text-[#0F4C5C]">
+            <div className="p-1 max-w-[240px] space-y-2 text-[#0f172a]" dir={dir}>
+              <div className="font-display text-sm font-extrabold text-[#0f2f4f]">
                 HEALTH MATCH · {formatBranchName(selectedBranch.name)}
               </div>
               <p className="text-xs text-slate-600">{selectedBranch.formattedAddress}</p>
@@ -420,7 +420,7 @@ function MapWorkspace({
                   playHapticFeedback('success');
                   onSelectBranchForOrder(selectedBranch.name);
                 }}
-                className="w-full rounded-lg bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-3 py-1.5 text-xs font-bold text-white hover:from-[#E64D0D] hover:to-[#F57C00]"
+                className="w-full rounded-lg bg-gradient-to-l from-[#0891b2] to-[#0d9488] px-3 py-1.5 text-xs font-bold text-white hover:from-[#0e7490] hover:to-[#0891b2]"
               >
                 {t.branches.selectForDelivery}
               </button>
@@ -742,13 +742,13 @@ export function BranchesMapView({
   return (
     <div className="space-y-7 pb-16">
       {/* Header */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-orange-200/70 dark:border-teal-800/70 pb-6">
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-sky-200/70 dark:border-slate-700/70 pb-6">
         <div>
-          <div className="inline-flex items-center gap-2 text-xs font-extrabold text-[#FF5E1A]">
+          <div className="inline-flex items-center gap-2 text-xs font-extrabold text-[#0891b2]">
             <MapPin className="w-4 h-4" />
             <span>{t.common.branchCountLabel}</span>
           </div>
-          <h1 className="font-display text-2xl md:text-3xl font-extrabold text-[#0F4C5C] dark:text-teal-100 mt-1">
+          <h1 className="font-display text-2xl md:text-3xl font-extrabold text-[#0f2f4f] dark:text-slate-100 mt-1">
             {t.branches.title}
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">
@@ -761,7 +761,7 @@ export function BranchesMapView({
             type="button"
             onClick={findNearestBranch}
             disabled={locatingNearest}
-            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-4 py-2.5 text-sm font-bold text-white shadow-sm shadow-orange-500/20 hover:from-[#E64D0D] hover:to-[#F57C00] disabled:opacity-60 transition-all min-h-[44px]"
+            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-[#0891b2] to-[#0d9488] px-4 py-2.5 text-sm font-bold text-white shadow-sm shadow-sky-500/20 hover:from-[#0e7490] hover:to-[#0891b2] disabled:opacity-60 transition-all min-h-[44px]"
           >
             {locatingNearest ? (
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -776,8 +776,8 @@ export function BranchesMapView({
             onClick={toggleGeofencing}
             className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-colors min-h-[44px] ${
               geoEnabled
-                ? 'bg-[#0F4C5C] text-white'
-                : 'border border-teal-200 dark:border-teal-700 bg-[#F0FDFA] dark:bg-[#0A252D] text-[#0F4C5C] dark:text-teal-100 hover:border-[#FF5E1A]'
+                ? 'bg-[#0f2f4f] text-white'
+                : 'border border-sky-200 dark:border-slate-600 bg-[#ecfeff] dark:bg-[#12203b] text-[#0f2f4f] dark:text-slate-100 hover:border-[#0891b2]'
             }`}
           >
             {geoEnabled ? <Bell className="w-4 h-4 text-amber-300" /> : <BellOff className="w-4 h-4" />}
@@ -787,7 +787,7 @@ export function BranchesMapView({
           <button
             type="button"
             onClick={simulateProximityNearSelected}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#FF5E1A]/40 bg-[#FFF5EA] dark:bg-[#19282F] px-4 py-2.5 text-sm font-bold text-[#FF5E1A] hover:bg-orange-100/70 dark:hover:bg-[#22353E] transition-colors min-h-[44px]"
+            className="inline-flex items-center gap-2 rounded-xl border border-[#0891b2]/40 bg-[#ecfeff] dark:bg-[#1e293b] px-4 py-2.5 text-sm font-bold text-[#0891b2] hover:bg-sky-100/70 dark:hover:bg-[#22353E] transition-colors min-h-[44px]"
           >
             <Compass className="w-4 h-4" />
             <span>{isAr ? 'تجربة تنبيه القرب' : 'Test Nearby Alert'}</span>
@@ -798,16 +798,16 @@ export function BranchesMapView({
       {nearestBranchBanner && (
         <div
           role="status"
-          className="rounded-2xl border border-emerald-300 dark:border-emerald-600/50 bg-gradient-to-l from-emerald-50 via-white to-[#FFF7ED] dark:from-[#0C2B27] dark:via-[#0B232B] dark:to-[#18272D] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm"
+          className="rounded-2xl border border-emerald-300 dark:border-emerald-600/50 bg-gradient-to-l from-emerald-50 via-white to-[#FFF7ED] dark:from-[#122942] dark:via-[#0B232B] dark:to-[#18272D] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm"
         >
           <div className="flex items-start gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-white shrink-0">
               <LocateFixed className="w-5 h-5" />
             </div>
             <div>
-              <p className="font-display text-sm sm:text-base font-extrabold text-[#0F4C5C] dark:text-teal-50">
+              <p className="font-display text-sm sm:text-base font-extrabold text-[#0f2f4f] dark:text-sky-50">
                 أقرب فرع لك: {formatBranchName(nearestBranchBanner.branch.name)}{' '}
-                <span className="text-[#FF5E1A] tabular-nums">
+                <span className="text-[#0891b2] tabular-nums">
                   (يبعد {nearestBranchBanner.distanceKm} كم)
                 </span>
               </p>
@@ -821,7 +821,7 @@ export function BranchesMapView({
             <button
               type="button"
               onClick={() => openGoogleMapsForBranch(nearestBranchBanner.branch)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F4C5C] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#0B3B49] min-h-[40px]"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0f2f4f] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#0c4a6e] min-h-[40px]"
             >
               <ExternalLink className="w-3.5 h-3.5" />
               <span>افتح الخريطة</span>
@@ -832,7 +832,7 @@ export function BranchesMapView({
                 playHapticFeedback('success');
                 onSelectBranchForOrder(nearestBranchBanner.branch.name);
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-3.5 py-2 text-xs font-bold text-white min-h-[40px]"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#0891b2] to-[#0d9488] px-3.5 py-2 text-xs font-bold text-white min-h-[40px]"
             >
               <ShoppingBag className="w-3.5 h-3.5" />
               <span>اطلب من الفرع</span>
@@ -844,12 +844,12 @@ export function BranchesMapView({
       {nearbyBranchAlert && (
         <div
           role="status"
-          className="rounded-2xl border border-[#FF5E1A]/40 bg-gradient-to-l from-[#FFF3E3] via-[#FFF9F0] to-[#ECFDF5] dark:from-[#1A2A2F] dark:via-[#11252C] dark:to-[#0C2926] p-4 md:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+          className="rounded-2xl border border-[#0891b2]/40 bg-gradient-to-l from-[#cffafe] via-[#f0fdfa] to-[#ECFDF5] dark:from-[#1A2A2F] dark:via-[#11252C] dark:to-[#0C2926] p-4 md:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
         >
           <div className="flex items-start gap-3">
-            <Bell className="w-5 h-5 text-[#FF5E1A] shrink-0 mt-0.5" />
+            <Bell className="w-5 h-5 text-[#0891b2] shrink-0 mt-0.5" />
             <div>
-              <p className="font-display text-sm font-extrabold text-[#0F4C5C] dark:text-teal-100">
+              <p className="font-display text-sm font-extrabold text-[#0f2f4f] dark:text-slate-100">
                 تنبيه النطاق الجغرافي: أنت على بُعد {nearbyBranchAlert.distanceKm} كم من {formatBranchName(nearbyBranchAlert.branchName)}
               </p>
               <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
@@ -863,7 +863,7 @@ export function BranchesMapView({
               playHapticFeedback('success');
               onSelectBranchForOrder(nearbyBranchAlert.branchName);
             }}
-            className="rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-4 py-2 text-xs font-bold text-white shadow-sm hover:from-[#E64D0D] hover:to-[#F57C00] whitespace-nowrap min-h-[40px]"
+            className="rounded-xl bg-gradient-to-l from-[#0891b2] to-[#0d9488] px-4 py-2 text-xs font-bold text-white shadow-sm hover:from-[#0e7490] hover:to-[#0891b2] whitespace-nowrap min-h-[40px]"
           >
             اطلب للاستلام السريع
           </button>
@@ -884,8 +884,8 @@ export function BranchesMapView({
             onClick={() => handleRegionChange('all')}
             className={`rounded-xl px-4 py-2 text-xs sm:text-sm font-bold transition-all min-h-[40px] ${
               activeRegion === 'all'
-                ? 'bg-[#0F4C5C] text-white shadow-sm'
-                : 'border border-orange-200/80 dark:border-teal-800/80 bg-white dark:bg-[#0A2229] text-[#0F4C5C] dark:text-teal-100 hover:border-[#FF5E1A]'
+                ? 'bg-[#0f2f4f] text-white shadow-sm'
+                : 'border border-sky-200/80 dark:border-slate-700/80 bg-white dark:bg-[#111e38] text-[#0f2f4f] dark:text-slate-100 hover:border-[#0891b2]'
             }`}
           >
             {t.branches.allRegions} ({branches.length})
@@ -897,8 +897,8 @@ export function BranchesMapView({
               onClick={() => handleRegionChange(region)}
               className={`rounded-xl px-4 py-2 text-xs sm:text-sm font-bold transition-all min-h-[40px] ${
                 activeRegion === region
-                  ? 'bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] text-white shadow-sm'
-                  : 'border border-orange-200/80 dark:border-teal-800/80 bg-white dark:bg-[#0A2229] text-[#0F4C5C] dark:text-teal-100 hover:border-[#FF5E1A]'
+                  ? 'bg-gradient-to-l from-[#0891b2] to-[#0d9488] text-white shadow-sm'
+                  : 'border border-sky-200/80 dark:border-slate-700/80 bg-white dark:bg-[#111e38] text-[#0f2f4f] dark:text-slate-100 hover:border-[#0891b2]'
               }`}
             >
               {translateBranchRegion(region, language)} ({regionCounts[region]})
@@ -913,7 +913,7 @@ export function BranchesMapView({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={t.common.search}
-            className="w-full rounded-xl border border-orange-200/80 dark:border-teal-800 bg-white dark:bg-[#0A2229] ps-10 pe-3.5 py-2 text-xs sm:text-sm text-[#0F4C5C] dark:text-teal-100 placeholder:text-slate-400 min-h-[40px] focus:border-[#FF5E1A] focus:outline-none"
+            className="w-full rounded-xl border border-sky-200/80 dark:border-slate-700 bg-white dark:bg-[#111e38] ps-10 pe-3.5 py-2 text-xs sm:text-sm text-[#0f2f4f] dark:text-slate-100 placeholder:text-slate-400 min-h-[40px] focus:border-[#0891b2] focus:outline-none"
           />
         </div>
       </div>
@@ -934,8 +934,8 @@ export function BranchesMapView({
               }}
               className={`rounded-xl px-3.5 py-2 text-xs font-extrabold whitespace-nowrap shrink-0 min-h-[38px] transition-all ${
                 active
-                  ? 'bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] text-white shadow-xs'
-                  : 'border border-orange-200 dark:border-teal-800 bg-white dark:bg-[#0A2229] text-[#0F4C5C] dark:text-teal-100'
+                  ? 'bg-gradient-to-l from-[#0891b2] to-[#0d9488] text-white shadow-xs'
+                  : 'border border-sky-200 dark:border-slate-700 bg-white dark:bg-[#111e38] text-[#0f2f4f] dark:text-slate-100'
               }`}
             >
               {formatBranchName(branch.name)}
@@ -948,7 +948,7 @@ export function BranchesMapView({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         <div className="order-2 lg:order-1 lg:col-span-5 space-y-3 lg:max-h-[600px] lg:overflow-y-auto lg:pl-1.5">
           {filteredBranches.length === 0 ? (
-            <div className="rounded-2xl border border-orange-200/70 dark:border-teal-800/70 bg-white dark:bg-[#0A2229] p-6 text-center text-sm text-slate-600 dark:text-slate-300">
+            <div className="rounded-2xl border border-sky-200/70 dark:border-slate-700/70 bg-white dark:bg-[#111e38] p-6 text-center text-sm text-slate-600 dark:text-slate-300">
               لا توجد فروع مطابقة لبحثك. جرّب اختيار «الكل» أو كتابة اسم منطقة أخرى.
             </div>
           ) : (
@@ -967,8 +967,8 @@ export function BranchesMapView({
                   key={branch.id}
                   className={`rounded-2xl border overflow-hidden transition-all ${
                     isSelected
-                      ? 'border-[#FF5E1A] bg-gradient-to-l from-[#FFF3E3] via-[#FFF9F0] to-[#ECFDF5] dark:from-[#1B2B30] dark:via-[#0F262E] dark:to-[#0C2B27] shadow-sm'
-                      : 'border-orange-200/70 dark:border-teal-800/70 bg-white dark:bg-[#0A2229] hover:border-[#FF8A00]'
+                      ? 'border-[#0891b2] bg-gradient-to-l from-[#cffafe] via-[#f0fdfa] to-[#ECFDF5] dark:from-[#1B2B30] dark:via-[#0F262E] dark:to-[#122942] shadow-sm'
+                      : 'border-sky-200/70 dark:border-slate-700/70 bg-white dark:bg-[#111e38] hover:border-[#0d9488]'
                   }`}
                 >
                   {/* Branch Cover Photo + Gallery Trigger */}
@@ -976,7 +976,7 @@ export function BranchesMapView({
                     type="button"
                     onClick={() => openBranchGallery(branch.id)}
                     aria-label={`عرض صور وتفاصيل ${formatBranchName(branch.name)}`}
-                    className="group relative block w-full aspect-[16/9] overflow-hidden bg-gradient-to-br from-[#0F4C5C] to-[#137868]"
+                    className="group relative block w-full aspect-[16/9] overflow-hidden bg-gradient-to-br from-[#0f2f4f] to-[#0891b2]"
                   >
                     {!coverFailed ? (
                       <img
@@ -1026,10 +1026,10 @@ export function BranchesMapView({
                       className="w-full text-start space-y-1.5"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <h2 className="font-display text-base font-extrabold text-[#0F4C5C] dark:text-teal-100">
+                        <h2 className="font-display text-base font-extrabold text-[#0f2f4f] dark:text-slate-100">
                           {formatBranchName(branch.name)}
                         </h2>
-                        <span className="text-xs font-semibold text-[#FF5E1A] tabular-nums shrink-0">
+                        <span className="text-xs font-semibold text-[#0891b2] tabular-nums shrink-0">
                           {translateBranchRegion(branch.region, language)} · {branch.deliveryEta}
                         </span>
                       </div>
@@ -1042,11 +1042,11 @@ export function BranchesMapView({
                       </p>
                     </button>
 
-                    <div className="mt-3 pt-3 border-t border-orange-200/60 dark:border-teal-800/60 flex flex-wrap items-center gap-2">
+                    <div className="mt-3 pt-3 border-t border-sky-200/60 dark:border-slate-700/60 flex flex-wrap items-center gap-2">
                       <button
                         type="button"
                         onClick={() => openGoogleMapsForBranch(branch)}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F4C5C] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#0B3B49] min-h-[40px]"
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#0f2f4f] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#0c4a6e] min-h-[40px]"
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
                         <span>{t.branches.directionsBtn}</span>
@@ -1055,7 +1055,7 @@ export function BranchesMapView({
                       <button
                         type="button"
                         onClick={() => openBranchGallery(branch.id)}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300/80 dark:border-amber-600/50 bg-[#FFF7EB] dark:bg-[#19282F] px-3.5 py-2 text-xs font-bold text-[#B45309] dark:text-amber-200 hover:border-[#FF5E1A] min-h-[40px]"
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300/80 dark:border-amber-600/50 bg-[#FFF7EB] dark:bg-[#1e293b] px-3.5 py-2 text-xs font-bold text-[#B45309] dark:text-amber-200 hover:border-[#0891b2] min-h-[40px]"
                       >
                         <Images className="w-3.5 h-3.5" />
                         <span>{isAr ? 'صور وتفاصيل الفرع' : 'Photos & Info'}</span>
@@ -1069,7 +1069,7 @@ export function BranchesMapView({
                               playHapticFeedback('success');
                               onSelectBranchForOrder(branch.name);
                             }}
-                            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-4 py-2 text-xs font-bold text-white shadow-sm shadow-orange-500/20 hover:from-[#E64D0D] hover:to-[#F57C00] min-h-[40px]"
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#0891b2] to-[#0d9488] px-4 py-2 text-xs font-bold text-white shadow-sm shadow-sky-500/20 hover:from-[#0e7490] hover:to-[#0891b2] min-h-[40px]"
                           >
                             <ShoppingBag className="w-3.5 h-3.5" />
                             <span>{t.branches.selectForDelivery}</span>
@@ -1087,18 +1087,18 @@ export function BranchesMapView({
                               }
                               setRouteTargetId(branch.id);
                             }}
-                            className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 dark:border-teal-700 bg-[#F0FDFA] dark:bg-[#0D2E36] px-3.5 py-2 text-xs font-bold text-[#0F4C5C] dark:text-teal-100 hover:border-[#FF5E1A] min-h-[40px]"
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 dark:border-slate-600 bg-[#ecfeff] dark:bg-[#0D2E36] px-3.5 py-2 text-xs font-bold text-[#0f2f4f] dark:text-slate-100 hover:border-[#0891b2] min-h-[40px]"
                           >
-                            <Navigation className="w-3.5 h-3.5 text-[#FF5E1A]" />
+                            <Navigation className="w-3.5 h-3.5 text-[#0891b2]" />
                             <span>رسم المسار</span>
                           </button>
 
                           <a
                             href={`tel:${branch.phone || '15260'}`}
                             onClick={() => playHapticFeedback('tap')}
-                            className="inline-flex items-center gap-1.5 rounded-xl border border-orange-200 dark:border-teal-700 bg-white dark:bg-[#0A2229] px-3.5 py-2 text-xs font-mono font-bold text-[#0F4C5C] dark:text-teal-100 hover:border-[#FF5E1A] min-h-[40px]"
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 dark:border-slate-600 bg-white dark:bg-[#111e38] px-3.5 py-2 text-xs font-mono font-bold text-[#0f2f4f] dark:text-slate-100 hover:border-[#0891b2] min-h-[40px]"
                           >
-                            <Phone className="w-3.5 h-3.5 text-[#FF5E1A]" />
+                            <Phone className="w-3.5 h-3.5 text-[#0891b2]" />
                             <span>{branch.phone || '15260'}</span>
                           </a>
                         </>
@@ -1132,7 +1132,7 @@ export function BranchesMapView({
             </APIProvider>
           ) : (
             <div className="space-y-3">
-              <div className="h-[360px] sm:h-[460px] md:h-[520px] w-full overflow-hidden rounded-2xl border border-orange-200/70 dark:border-teal-800/70 bg-[#FFF9F2] dark:bg-[#081F26]">
+              <div className="h-[360px] sm:h-[460px] md:h-[520px] w-full overflow-hidden rounded-2xl border border-sky-200/70 dark:border-slate-700/70 bg-[#f0fdfa] dark:bg-[#0f172a]">
                 <iframe
                   title={`خريطة ${formatBranchName(selectedBranch.name)}`}
                   src={`https://maps.google.com/maps?q=${getEmbedQuery(selectedBranch)}&hl=ar&z=14&output=embed`}
@@ -1141,14 +1141,14 @@ export function BranchesMapView({
                   referrerPolicy="no-referrer-when-downgrade"
                 />
               </div>
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-orange-200/70 dark:border-teal-800/70 bg-[#FFF9F2] dark:bg-[#0A252D] px-3.5 py-2.5 text-xs">
-                <span className="font-bold text-[#0F4C5C] dark:text-teal-100">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-200/70 dark:border-slate-700/70 bg-[#f0fdfa] dark:bg-[#12203b] px-3.5 py-2.5 text-xs">
+                <span className="font-bold text-[#0f2f4f] dark:text-slate-100">
                   {formatBranchName(selectedBranch.name)} · {selectedBranch.formattedAddress}
                 </span>
                 <button
                   type="button"
                   onClick={() => openGoogleMapsForBranch(selectedBranch)}
-                  className="inline-flex items-center gap-1 rounded-lg bg-[#0F4C5C] px-3 py-1.5 text-[11px] font-bold text-white"
+                  className="inline-flex items-center gap-1 rounded-lg bg-[#0f2f4f] px-3 py-1.5 text-[11px] font-bold text-white"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
                   <span>افتح الخريطة</span>
@@ -1158,11 +1158,11 @@ export function BranchesMapView({
           )}
 
           {routeSummary && (
-            <div className="rounded-xl border border-orange-200 dark:border-teal-800 bg-[#FFF5EA] dark:bg-[#102930] px-4 py-3 flex items-center justify-between text-sm">
-              <span className="font-semibold text-[#0F4C5C] dark:text-teal-100">
+            <div className="rounded-xl border border-sky-200 dark:border-slate-700 bg-[#ecfeff] dark:bg-[#102930] px-4 py-3 flex items-center justify-between text-sm">
+              <span className="font-semibold text-[#0f2f4f] dark:text-slate-100">
                 المسار إلى {formatBranchName(selectedBranch.name)}:{' '}
-                <strong className="tabular-nums text-[#FF5E1A]">{routeSummary.distanceKm} كم</strong> ·{' '}
-                <strong className="tabular-nums text-[#FF5E1A]">{routeSummary.durationMin} دقيقة</strong>
+                <strong className="tabular-nums text-[#0891b2]">{routeSummary.distanceKm} كم</strong> ·{' '}
+                <strong className="tabular-nums text-[#0891b2]">{routeSummary.durationMin} دقيقة</strong>
               </span>
               <button
                 type="button"
@@ -1170,7 +1170,7 @@ export function BranchesMapView({
                   setRouteTargetId(null);
                   setRouteSummary(null);
                 }}
-                className="text-xs font-bold text-[#FF5E1A] hover:underline"
+                className="text-xs font-bold text-[#0891b2] hover:underline"
               >
                 مسح المسار
               </button>
@@ -1208,20 +1208,20 @@ export function BranchesMapView({
             aria-modal="true"
             aria-label={`معرض صور وتفاصيل ${formatBranchName(galleryBranch.name)}`}
             onClick={() => setGalleryBranchId(null)}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-[#06181F]/75 backdrop-blur-xs p-3 sm:p-5 overflow-y-auto"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#0c1429]/75 backdrop-blur-xs p-3 sm:p-5 overflow-y-auto"
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-3xl rounded-3xl border border-orange-200/80 dark:border-teal-700/70 bg-white dark:bg-[#091F26] overflow-hidden my-auto max-h-[92vh] overflow-y-auto hm-shadow-hero"
+              className="w-full max-w-3xl rounded-3xl border border-sky-200/80 dark:border-slate-600/70 bg-white dark:bg-[#101b33] overflow-hidden my-auto max-h-[92vh] overflow-y-auto hm-shadow-hero"
             >
               {/* Modal Header */}
-              <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-orange-100 dark:border-teal-800/70">
+              <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-sky-100 dark:border-slate-700/70">
                 <div className="min-w-0">
-                  <div className="text-xs font-extrabold text-[#FF5E1A]">
+                  <div className="text-xs font-extrabold text-[#0891b2]">
                     {galleryBranch.region} · التوصيل {galleryBranch.deliveryEta}
                     {modalDist ? ` · يبعد ${modalDist} كم` : ''}
                   </div>
-                  <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#0F4C5C] dark:text-teal-50 truncate">
+                  <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#0f2f4f] dark:text-sky-50 truncate">
                     {formatBranchName(galleryBranch.name)}
                   </h2>
                 </div>
@@ -1229,7 +1229,7 @@ export function BranchesMapView({
                   type="button"
                   onClick={() => setGalleryBranchId(null)}
                   aria-label="إغلاق تفاصيل الفرع"
-                  className="flex h-10 w-10 items-center justify-center rounded-xl border border-orange-200 dark:border-teal-700 text-[#0F4C5C] dark:text-teal-100 hover:bg-[#FFF5EA] dark:hover:bg-[#0F2F39] shrink-0"
+                  className="flex h-10 w-10 items-center justify-center rounded-xl border border-sky-200 dark:border-slate-600 text-[#0f2f4f] dark:text-slate-100 hover:bg-[#ecfeff] dark:hover:bg-[#172e4f] shrink-0"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -1244,9 +1244,9 @@ export function BranchesMapView({
                 />
 
                 {/* Branch Address, Services & Direct Actions */}
-                <div className="pt-2 border-t border-orange-100 dark:border-teal-800/70 space-y-3">
+                <div className="pt-2 border-t border-sky-100 dark:border-slate-700/70 space-y-3">
                   <div className="space-y-1">
-                    <p className="text-xs sm:text-sm font-bold text-[#0F4C5C] dark:text-teal-100">
+                    <p className="text-xs sm:text-sm font-bold text-[#0f2f4f] dark:text-slate-100">
                       {galleryBranch.formattedAddress}
                     </p>
                     <p className="text-xs text-slate-600 dark:text-slate-300">
@@ -1258,7 +1258,7 @@ export function BranchesMapView({
                     <button
                       type="button"
                       onClick={() => openGoogleMapsForBranch(galleryBranch)}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F4C5C] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#0B3B49] min-h-[42px]"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#0f2f4f] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#0c4a6e] min-h-[42px]"
                     >
                       <ExternalLink className="w-4 h-4" />
                       <span>افتح الخريطة</span>
@@ -1272,7 +1272,7 @@ export function BranchesMapView({
                         setGalleryBranchId(null);
                         onSelectBranchForOrder(galleryBranch.name);
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-4 py-2.5 text-xs font-bold text-white shadow-sm min-h-[42px]"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#0891b2] to-[#0d9488] px-4 py-2.5 text-xs font-bold text-white shadow-sm min-h-[42px]"
                     >
                       <ShoppingBag className="w-4 h-4" />
                       <span>اطلب من هذا الفرع</span>
@@ -1281,9 +1281,9 @@ export function BranchesMapView({
                     <a
                       href={`tel:${galleryBranch.phone || '15260'}`}
                       onClick={() => playHapticFeedback('tap')}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-orange-200 dark:border-teal-700 bg-white dark:bg-[#0A2229] px-4 py-2.5 text-xs font-mono font-bold text-[#0F4C5C] dark:text-teal-100 hover:border-[#FF5E1A] min-h-[42px]"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 dark:border-slate-600 bg-white dark:bg-[#111e38] px-4 py-2.5 text-xs font-mono font-bold text-[#0f2f4f] dark:text-slate-100 hover:border-[#0891b2] min-h-[42px]"
                     >
-                      <Phone className="w-4 h-4 text-[#FF5E1A]" />
+                      <Phone className="w-4 h-4 text-[#0891b2]" />
                       <span>اتصال {galleryBranch.phone || '15260'}</span>
                     </a>
                   </div>

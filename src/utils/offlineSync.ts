@@ -1079,7 +1079,7 @@ export async function lookupOpenFoodFactsDirect(
         externalSvgFallbackUrl: buildSvgPackDataUri(
           p.brands?.trim() || (isCosmeticEndpoint ? 'عناية' : 'OFF'),
           isCosmeticEndpoint ? 'مستحضر عناية' : 'منتج عالمي',
-          isCosmeticEndpoint ? '#B45309' : '#0D7A67'
+          isCosmeticEndpoint ? '#B45309' : '#0891b2'
         ),
         externalSource: `${endpoint.source} · ${regionLabel}`,
         domain: isCosmeticEndpoint ? 'cosmetics' : 'food',
@@ -1164,7 +1164,8 @@ function evaluateIngredientsAndTagsForProfile(
  */
 export async function scanAnyProduct(
   rawBarcode: string,
-  profile: FamilyProfile
+  profile: FamilyProfile,
+  options?: { forceLocalMode?: boolean }
 ): Promise<ScanResult | null> {
   const cleanCode = String(rawBarcode || '').replace(/\D/g, '');
   if (!/^\d{8,14}$/.test(cleanCode)) {
@@ -1173,9 +1174,12 @@ export async function scanAnyProduct(
 
   const isEgyptianGs1 = cleanCode.startsWith('622');
   const regionLabel = isEgyptianGs1 ? 'مصر (GS1 622)' : 'عالمي';
+  const allowRemote =
+    !options?.forceLocalMode &&
+    (typeof navigator === 'undefined' || navigator.onLine);
 
   // 1) البحث أولاً في قاعدة بيانات HEALTH MATCH (Supabase - products table)
-  if (typeof navigator === 'undefined' || navigator.onLine) {
+  if (allowRemote) {
     try {
       const supabase = getPublicSupabaseClient();
       if (supabase) {
@@ -1374,7 +1378,7 @@ export const KNOWN_BARCODE_FALLBACKS: KnownBarcodeFallbackItem[] = [
       'https://gourmetegypt.com/media/catalog/product/m/i/milk-4_hkgoecbp1qzvb8ye.jpg?optimize=high&bg-color=255,255,255&fit=bounds&height=&width=&canvas=:',
     fallbackImage:
       'https://cdn.mafrservices.com/sys-master-root/h55/hca/27727760261150/579692_main.jpg',
-    svgFallback: buildSvgPackDataUri('المراعي', 'حليب كامل الدسم', '#0D7A67'),
+    svgFallback: buildSvgPackDataUri('المراعي', 'حليب كامل الدسم', '#0891b2'),
   },
   {
     barcode: '6223001234562',
@@ -1440,7 +1444,7 @@ export const KNOWN_BARCODE_FALLBACKS: KnownBarcodeFallbackItem[] = [
     image: 'https://eg.jumia.is/unsafe/fit-in/500x500/filters:fill(white)/product/84/6039431/1.jpg?1026',
     fallbackImage:
       'https://eg.jumia.is/unsafe/fit-in/520x520/filters:fill(white)/product/84/6039431/4.jpg?1026',
-    svgFallback: buildSvgPackDataUri('شامبو عناية', 'فحص بشرة وشعر', '#0369A1'),
+    svgFallback: buildSvgPackDataUri('شامبو عناية', 'فحص بشرة وشعر', '#0e7490'),
   },
   {
     barcode: '6225003000628',
@@ -1457,7 +1461,7 @@ export const KNOWN_BARCODE_FALLBACKS: KnownBarcodeFallbackItem[] = [
       'https://www.thegreenkiss.com/cdn/shop/files/GlowJarBeautyMoisturizingFaceCreamImage.jpg?v=1768885438&width=1200',
     fallbackImage:
       'https://www.evolvebeauty.com/cdn/shop/files/evolve-organic-beauty-moisturizer-daily-renew-facial-cream-travel-size-1153161836.jpg?v=1768017310',
-    svgFallback: buildSvgPackDataUri('كريم مرطب', 'عناية بالبشرة', '#0D9488'),
+    svgFallback: buildSvgPackDataUri('كريم مرطب', 'عناية بالبشرة', '#0ea5e9'),
   },
   {
     barcode: '3017620422003',
@@ -1470,6 +1474,22 @@ export const KNOWN_BARCODE_FALLBACKS: KnownBarcodeFallbackItem[] = [
     allergenTags: ['nuts', 'milk', 'مكسرات', 'ألبان'],
     traces: ['soy', 'صويا'],
     advice: 'بديل مقترح: كريمة كاكاو نباتية خالية من البندق والألبان',
+    image:
+      'https://i5.walmartimages.com/seo/Nutella-Hazelnut-Spread-with-Cocoa-for-Breakfast-33-5-oz-Jar_09afcbe9-0d75-429c-bcdc-dae4f117164a.cf5e2fe4ba88f7946b4218c1540aaa6e.jpeg',
+    fallbackImage: buildSvgPackDataUri('Nutella', 'بندق وشوكولاتة', '#5C2D16'),
+    svgFallback: buildSvgPackDataUri('Nutella', 'بندق وشوكولاتة', '#5C2D16'),
+  },
+  {
+    barcode: '8000500179864',
+    domain: 'food',
+    name: 'نوتيلا بالشوكولاتة والبندق (عبوة عالمية)',
+    brand: 'Nutella',
+    region: 'عالمي',
+    category: 'مكسرات',
+    ingredients: 'سكر، زيت نخيل، بندق 13%، مسحوق حليب خالي الدسم 8.7%، كاكاو قليل الدسم 7.4%، ليسيثين الصويا، فانيلين',
+    allergenTags: ['nuts', 'milk', 'soy', 'مكسرات', 'ألبان', 'صويا'],
+    traces: ['gluten'],
+    advice: 'بديل مقترح: كريمة كاكاو نباتية خالية من البندق والألبان والصويا',
     image:
       'https://i5.walmartimages.com/seo/Nutella-Hazelnut-Spread-with-Cocoa-for-Breakfast-33-5-oz-Jar_09afcbe9-0d75-429c-bcdc-dae4f117164a.cf5e2fe4ba88f7946b4218c1540aaa6e.jpeg',
     fallbackImage: buildSvgPackDataUri('Nutella', 'بندق وشوكولاتة', '#5C2D16'),

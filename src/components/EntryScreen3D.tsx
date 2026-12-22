@@ -14,7 +14,12 @@ import { useI18n } from '../i18n/I18nContext';
 import type { AppMaintenanceSettings } from '../types/healthMatch';
 import { resolvePlayableAudioUrl } from '../utils/backgroundMusicPlayer';
 import { playHapticFeedback } from '../utils/haptics';
-import { HealthMatchLogo } from './Logo';
+import {
+  DEFAULT_BRAND_NAME,
+  DEFAULT_SLOGAN_AR,
+  DEFAULT_SLOGAN_EN,
+  HealthMatchLogo,
+} from './Logo';
 
 declare global {
   interface Window {
@@ -80,7 +85,7 @@ export function EntryScreen3D({
       label: isAr
         ? 'الوضع العادي — تسوق وفحص آمن يومياً'
         : 'Standard Mode — Daily Safe Scanning',
-      tone: 'border-[#18c29c]/45 bg-[#18c29c]/15 text-emerald-100',
+      tone: 'border-[#22d3ee]/45 bg-[#22d3ee]/15 text-emerald-100',
       icon: 'normal' as const,
     };
   }, [isAr, newYearOn, ramadanOn]);
@@ -261,16 +266,16 @@ export function EntryScreen3D({
   return (
     <div
       dir={dir}
-      className="relative min-h-[100dvh] w-full overflow-hidden text-white flex items-center justify-center p-5 bg-[radial-gradient(circle_at_18%_18%,#0BA386_0%,#0B6E75_48%,#0B4F6C_100%)]"
+      className="relative min-h-[100dvh] w-full overflow-hidden text-white flex items-center justify-center p-5 bg-[radial-gradient(circle_at_15%_18%,#06b6d4_0%,#0891b2_40%,#0f2f4f_100%)]"
     >
       {/* طبقات خلفية ثلاثية الأبعاد مبهجة وخفيفة */}
       <div
         aria-hidden="true"
-        className="hm-entry-orb pointer-events-none fixed -top-20 -right-16 h-80 w-80 rounded-full bg-[#34D399] opacity-50 blur-[65px]"
+        className="hm-entry-orb pointer-events-none fixed -top-20 -right-16 h-80 w-80 rounded-full bg-[#34d399] opacity-55 blur-[65px]"
       />
       <div
         aria-hidden="true"
-        className="hm-entry-orb-delayed pointer-events-none fixed -bottom-24 -left-16 h-80 w-80 rounded-full bg-[#FF8A4C] opacity-45 blur-[65px]"
+        className="hm-entry-orb-delayed pointer-events-none fixed -bottom-24 -left-16 h-80 w-80 rounded-full bg-[#fbbf24] opacity-40 blur-[65px]"
       />
 
       {onOpenAdmin && (
@@ -282,7 +287,7 @@ export function EntryScreen3D({
             onOpenAdmin();
           }}
           aria-label={isAr ? 'لوحة الإدارة' : 'Admin Panel'}
-          className="fixed top-4 left-4 z-20 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-bold text-white/90 backdrop-blur-md hover:bg-white/20 transition-colors min-h-[38px]"
+          className="fixed top-4 left-4 z-20 inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/12 px-3.5 py-2 text-xs font-bold text-white/95 backdrop-blur-md hover:bg-white/22 transition-colors min-h-[38px]"
         >
           <Lock className="w-3.5 h-3.5" />
           <span>{isAr ? 'الإدارة' : 'Admin'}</span>
@@ -295,20 +300,24 @@ export function EntryScreen3D({
           id="card3d"
           onPointerMove={handlePointerMove}
           onPointerLeave={handlePointerLeave}
-          className="hm-entry-card rounded-[28px] border border-white/20 bg-white/[0.08] px-6 py-9 text-center backdrop-blur-[18px]"
+          className="hm-entry-card rounded-[28px] border border-white/25 bg-white/[0.11] px-6 py-9 text-center backdrop-blur-[18px]"
         >
-          <div className="hm-entry-z-badge mx-auto mb-5 grid h-28 w-28 place-items-center rounded-[28px] bg-white/95 p-3 shadow-[0_22px_42px_rgba(11,163,134,0.35),0_0_0_1px_rgba(255,255,255,0.65)]">
-            <HealthMatchLogo className="w-20 h-20" />
+          <div className="hm-entry-z-badge mx-auto mb-5 grid h-28 w-28 place-items-center rounded-[28px] bg-white/95 p-3 shadow-[0_22px_42px_rgba(6,182,212,0.45),0_0_0_1px_rgba(255,255,255,0.75)]">
+            <HealthMatchLogo
+              className="w-20 h-20"
+              srcOverride={appSettings.logo_url}
+              altOverride={appSettings.brand_name || DEFAULT_BRAND_NAME}
+            />
           </div>
 
           <h1 className="hm-entry-z-title font-display text-[1.9rem] font-extrabold tracking-wide text-white">
-            HEALTH MATCH
+            {appSettings.brand_name?.trim() || DEFAULT_BRAND_NAME}
           </h1>
 
-          <p className="hm-entry-z-subtitle mt-2 text-[0.98rem] text-white/80 leading-relaxed">
+          <p className="hm-entry-z-subtitle mt-2 text-[0.98rem] text-white/90 leading-relaxed">
             {isAr
-              ? 'صحتك أمانتنا — مطابقة ذكية للحساسية والعروض'
-              : 'Your health is our priority — smart allergy matching & safe offers'}
+              ? appSettings.app_slogan_ar?.trim() || DEFAULT_SLOGAN_AR
+              : appSettings.app_slogan_en?.trim() || DEFAULT_SLOGAN_EN}
           </p>
 
           <div
@@ -335,7 +344,7 @@ export function EntryScreen3D({
               id="enterBtn"
               type="button"
               onClick={handleEnterApp}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-br from-[#18c29c] to-[#11998e] px-5 py-3.5 text-base font-extrabold text-[#04201c] shadow-[0_12px_28px_rgba(24,194,156,0.35)] transition-transform duration-150 hover:brightness-105 active:scale-[0.98] min-h-[52px]"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-br from-[#34d399] via-[#22d3ee] to-[#38bdf8] px-5 py-3.5 text-base font-extrabold text-[#062630] shadow-[0_12px_28px_rgba(52,211,153,0.42)] transition-transform duration-150 hover:brightness-105 active:scale-[0.98] min-h-[52px]"
             >
               <ScanLine className="w-5 h-5 shrink-0" />
               <span>
@@ -351,7 +360,7 @@ export function EntryScreen3D({
               onClick={() => void handleToggleWelcomeSound()}
               className={`inline-flex w-full items-center justify-center gap-2 rounded-2xl border px-5 py-3.5 text-[0.95rem] font-bold transition-all duration-150 active:scale-[0.98] min-h-[50px] ${
                 audioStatus === 'playing'
-                  ? 'border-[#18c29c]/60 bg-[#18c29c]/25 text-emerald-100'
+                  ? 'border-[#38BDF8]/65 bg-[#38BDF8]/25 text-sky-50'
                   : audioStatus === 'error'
                     ? 'border-amber-300/50 bg-amber-500/20 text-amber-100'
                     : 'border-white/20 bg-white/10 text-white hover:bg-white/15'

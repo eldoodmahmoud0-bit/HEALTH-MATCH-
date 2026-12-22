@@ -4,7 +4,6 @@ import {
   AlertTriangle,
   Award,
   Barcode,
-  CalendarDays,
   Camera,
   Check,
   CheckCircle2,
@@ -49,6 +48,7 @@ import {
 import { getProductShelfLifeInfo } from '../utils/productDates';
 import { ProductStudioImage } from './ProductStudioImage';
 import { ReportErrorModal } from './ReportErrorModal';
+import { ShelfLifeTrackerBox } from './ShelfLifeBadge';
 
 interface ScannerViewProps {
   activeProfile: FamilyProfile;
@@ -242,6 +242,27 @@ export function ScannerView({
   );
   const [copiedHistory, setCopiedHistory] = useState(false);
   const [domainFilter, setDomainFilter] = useState<'all' | 'food' | 'cosmetics'>('all');
+  const [localDemoOnly, setLocalDemoOnly] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem('hm_app_mode') === 'demo';
+    } catch {
+      return false;
+    }
+  });
+  const [isOnline, setIsOnline] = useState<boolean>(() =>
+    typeof navigator !== 'undefined' ? navigator.onLine : true
+  );
+
+  useEffect(() => {
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, []);
 
   const handleCopyScanHistory = async () => {
     if (scanHistory.length === 0) return;
@@ -814,10 +835,12 @@ export function ScannerView({
       !payload.imageBase64 ||
       Boolean(payload.ingredientsText || payload.productHint || payload.barcode);
 
-    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    if (localDemoOnly || (typeof navigator !== 'undefined' && !navigator.onLine)) {
       if (canRunOfflineLocally) {
         if (payload.barcode && !payload.productHint) {
-          const offlineKnown = await scanAnyProduct(payload.barcode, activeProfile);
+          const offlineKnown = await scanAnyProduct(payload.barcode, activeProfile, {
+            forceLocalMode: true,
+          });
           if (offlineKnown) {
             finalizeScanResult(offlineKnown, payload.mode, payload.barcode, true);
             setLoading(false);
@@ -837,7 +860,9 @@ export function ScannerView({
       setLoading(false);
       playHapticFeedback('alert');
       setError(
-        'أنت في وضع عدم الاتصال الآن — يمكنك فحص الباركود أو لصق نص المكونات للتحليل الفوري محلياً بدون إنترنت.'
+        localDemoOnly
+          ? 'وضع العرض المحلي مفعّل — اختر أحد أزرار الاختبار السريعة أو أدخل الباركود للتحليل الفوري بدون إنترنت.'
+          : 'أنت في وضع عدم الاتصال الآن — يمكنك فحص الباركود أو لصق نص المكونات للتحليل الفوري محلياً بدون إنترنت.'
       );
       return;
     }
@@ -845,7 +870,9 @@ export function ScannerView({
     try {
       // Unified barcode lookup priority: Supabase (products) -> Open Food Facts v2 -> local catalog
       if (payload.barcode && !payload.productHint && !payload.imageBase64) {
-        const unifiedResult = await scanAnyProduct(payload.barcode, activeProfile);
+        const unifiedResult = await scanAnyProduct(payload.barcode, activeProfile, {
+          forceLocalMode: localDemoOnly,
+        });
         if (unifiedResult) {
           finalizeScanResult(unifiedResult, payload.mode, payload.barcode, false);
           setLoading(false);
@@ -955,14 +982,14 @@ export function ScannerView({
 
   return (
     <div className="space-y-8 pb-16">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-orange-200/70 dark:border-teal-800/60 pb-6">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-sky-200/70 dark:border-slate-700/60 pb-6">
         <div>
-          <h1 className="font-display text-2xl md:text-3xl font-extrabold text-[#0F4C5C] dark:text-teal-100">
+          <h1 className="font-display text-2xl md:text-3xl font-extrabold text-[#0f2f4f] dark:text-slate-100">
             {t.scanner.title}
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">
             {t.home.showingSafeFor}{' '}
-            <span className="font-bold text-[#0F4C5C] dark:text-teal-200">{activeProfile.name}</span>{' '}
+            <span className="font-bold text-[#0f2f4f] dark:text-slate-300">{activeProfile.name}</span>{' '}
             {activeProfile.allergies.length > 0
               ? `(${activeProfile.allergies
                   .map((a) => translateAllergyLabel(a, language, formatAllergyLabel(a)))
@@ -971,7 +998,7 @@ export function ScannerView({
           </p>
         </div>
 
-        <div className="inline-flex items-center gap-1 rounded-2xl bg-gradient-to-l from-[#FFF0DC] to-[#E6FBF3] dark:from-[#0C2B36] dark:to-[#0B2E2B] border border-orange-200/80 dark:border-teal-700/60 p-1.5 self-start hm-shadow-card">
+        <div className="inline-flex items-center gap-1 rounded-2xl bg-gradient-to-l from-[#e0f2fe] to-[#d1fae5] dark:from-[#0C2B36] dark:to-[#0B2E2B] border border-sky-200/80 dark:border-slate-600/60 p-1.5 self-start hm-shadow-card">
           <button
             type="button"
             onClick={() => {
@@ -981,15 +1008,15 @@ export function ScannerView({
             }}
             className={`relative inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition-colors min-h-[40px] whitespace-nowrap shrink-0 ${
               mode === 'ocr'
-                ? 'text-[#FF5E1A] dark:text-amber-300'
-                : 'text-slate-600 dark:text-slate-300 hover:text-[#0F4C5C] dark:hover:text-white'
+                ? 'text-[#0891b2] dark:text-amber-300'
+                : 'text-slate-600 dark:text-slate-300 hover:text-[#0f2f4f] dark:hover:text-white'
             }`}
           >
             {mode === 'ocr' && (
               <motion.span
                 layoutId="scanner-mode-pill"
                 transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                className="absolute inset-0 rounded-xl bg-white dark:bg-[#0F4C5C] shadow-sm"
+                className="absolute inset-0 rounded-xl bg-white dark:bg-[#0f2f4f] shadow-sm"
               />
             )}
             <Camera className="w-4 h-4 relative z-10" />
@@ -1004,15 +1031,15 @@ export function ScannerView({
             }}
             className={`relative inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition-colors min-h-[40px] whitespace-nowrap shrink-0 ${
               mode === 'barcode'
-                ? 'text-[#FF5E1A] dark:text-amber-300'
-                : 'text-slate-600 dark:text-slate-300 hover:text-[#0F4C5C] dark:hover:text-white'
+                ? 'text-[#0891b2] dark:text-amber-300'
+                : 'text-slate-600 dark:text-slate-300 hover:text-[#0f2f4f] dark:hover:text-white'
             }`}
           >
             {mode === 'barcode' && (
               <motion.span
                 layoutId="scanner-mode-pill"
                 transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                className="absolute inset-0 rounded-xl bg-white dark:bg-[#0F4C5C] shadow-sm"
+                className="absolute inset-0 rounded-xl bg-white dark:bg-[#0f2f4f] shadow-sm"
               />
             )}
             <Barcode className="w-4 h-4 relative z-10" />
@@ -1022,14 +1049,14 @@ export function ScannerView({
       </div>
 
       {/* Prominent Medical Advisory & Packaging Check Banner */}
-      <div className="rounded-2xl border border-amber-300 dark:border-amber-500/40 bg-gradient-to-l from-amber-50 via-[#FFFBF0] to-white dark:from-amber-950/35 dark:via-[#091F26] dark:to-[#091F26] px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs font-bold text-amber-950 dark:text-amber-100">
+      <div className="rounded-2xl border border-amber-300 dark:border-amber-500/40 bg-gradient-to-l from-amber-50 via-[#FFFBF0] to-white dark:from-amber-950/35 dark:via-[#101b33] dark:to-[#101b33] px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs font-bold text-amber-950 dark:text-amber-100">
         <div className="flex items-start sm:items-center gap-2">
-          <ShieldAlert className="w-4 h-4 text-[#FF5E1A] shrink-0 mt-0.5 sm:mt-0" />
+          <ShieldAlert className="w-4 h-4 text-[#0891b2] shrink-0 mt-0.5 sm:mt-0" />
           <span>
             النتيجة دي إرشاد بس، اقري العبوة واسألي دكتور · أي منتج مكتوب عليه «خالي من...» لازم تتأكدي من العبوة بنفسك قبل الاستخدام.
           </span>
         </div>
-        <span className="text-[11px] font-semibold text-[#0F4C5C] dark:text-teal-200 whitespace-nowrap shrink-0">
+        <span className="text-[11px] font-semibold text-[#0f2f4f] dark:text-slate-300 whitespace-nowrap shrink-0">
           آخر تحديث: {PRODUCT_DATA_LAST_UPDATED}
         </span>
       </div>
@@ -1037,10 +1064,10 @@ export function ScannerView({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Input / Camera Surface */}
         <div className="lg:col-span-6 space-y-6">
-          <div className="rounded-3xl border border-orange-200/80 dark:border-teal-800/60 bg-white dark:bg-[#091F26] p-6 space-y-5 hm-shadow-card">
+          <div className="rounded-3xl border border-sky-200/80 dark:border-slate-700/60 bg-white dark:bg-[#101b33] p-6 space-y-5 hm-shadow-card">
             {cameraActive ? (
               <div className="space-y-4">
-                <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-[#0B3B49]">
+                <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-[#0c4a6e]">
                   <video
                     ref={videoRef}
                     autoPlay
@@ -1048,15 +1075,15 @@ export function ScannerView({
                     muted
                     className="h-full w-full object-cover"
                   />
-                  <div className="pointer-events-none absolute inset-6 border-2 border-[#FF8A00]/90 rounded-xl overflow-hidden">
-                    <div className="hm-scan-line h-1 w-full bg-gradient-to-r from-transparent via-[#FF8A00] to-transparent shadow-[0_0_16px_rgba(255,138,0,0.9)]" />
+                  <div className="pointer-events-none absolute inset-6 border-2 border-[#0d9488]/90 rounded-xl overflow-hidden">
+                    <div className="hm-scan-line h-1 w-full bg-gradient-to-r from-transparent via-[#0d9488] to-transparent shadow-[0_0_16px_rgba(13,148,136,0.9)]" />
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <button
                     type="button"
                     onClick={capturePhotoFromCamera}
-                    className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-[#FF5E1A] via-[#FF7715] to-[#FF9800] px-5 py-2.5 text-sm font-bold text-white shadow-[0_10px_22px_-8px_rgba(255,94,26,0.48)] hover:-translate-y-0.5 active:scale-[0.97] transition-all min-h-[44px]"
+                    className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-[#0891b2] via-[#0ea5e9] to-[#38bdf8] px-5 py-2.5 text-sm font-bold text-white shadow-[0_10px_22px_-8px_rgba(8,145,178,0.48)] hover:-translate-y-0.5 active:scale-[0.97] transition-all min-h-[44px]"
                   >
                     <ScanLine className="w-4 h-4" />
                     <span>
@@ -1071,7 +1098,7 @@ export function ScannerView({
                       playHapticFeedback('tap');
                       stopCamera();
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-orange-200 px-4 py-2.5 text-sm font-semibold text-[#0F4C5C] hover:bg-[#FFF5EA] active:scale-[0.97] min-h-[44px]"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 px-4 py-2.5 text-sm font-semibold text-[#0f2f4f] hover:bg-[#ecfeff] active:scale-[0.97] min-h-[44px]"
                   >
                     <X className="w-4 h-4" />
                     <span>إغلاق الكاميرا</span>
@@ -1081,36 +1108,36 @@ export function ScannerView({
             ) : (
               <div className="space-y-4">
                 {previewImage ? (
-                  <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-orange-200/70 bg-gradient-to-br from-[#FFF9F2] to-[#F0FDFA]">
+                  <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-sky-200/70 bg-gradient-to-br from-[#f0fdfa] to-[#ecfeff]">
                     <img
                       src={previewImage}
                       alt={mode === 'ocr' ? 'صورة ملصق المكونات' : 'صورة الباركود'}
                       className="h-full w-full object-contain"
                     />
                     {loading && (
-                      <div className="pointer-events-none absolute inset-4 rounded-xl overflow-hidden border border-[#FF8A00]/60">
-                        <div className="hm-scan-line h-1 w-full bg-gradient-to-r from-transparent via-[#FF8A00] to-transparent shadow-[0_0_16px_rgba(255,138,0,0.9)]" />
+                      <div className="pointer-events-none absolute inset-4 rounded-xl overflow-hidden border border-[#0d9488]/60">
+                        <div className="hm-scan-line h-1 w-full bg-gradient-to-r from-transparent via-[#0d9488] to-transparent shadow-[0_0_16px_rgba(13,148,136,0.9)]" />
                       </div>
                     )}
                     <button
                       type="button"
                       onClick={() => setPreviewImage(null)}
                       aria-label="حذف الصورة"
-                      className="absolute top-3 left-3 flex h-9 w-9 items-center justify-center rounded-xl bg-[#0F4C5C]/90 text-white hover:bg-[#0F4C5C] active:scale-[0.95]"
+                      className="absolute top-3 left-3 flex h-9 w-9 items-center justify-center rounded-xl bg-[#0f2f4f]/90 text-white hover:bg-[#0f2f4f] active:scale-[0.95]"
                     >
                       <X className="w-4 h-4" />
                     </button>
                   </div>
                 ) : (
-                  <div className="rounded-2xl border border-dashed border-orange-300 dark:border-teal-600/70 bg-gradient-to-br from-[#FFEED8] via-[#FFF9F0] to-[#DCFCE7] dark:from-[#0C2933] dark:via-[#0A222B] dark:to-[#0A2B26] p-8 text-center space-y-3">
-                    <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-white/90 dark:bg-[#0F3642] hm-shadow-card hm-float-slow">
+                  <div className="rounded-2xl border border-dashed border-sky-300 dark:border-sky-600/70 bg-gradient-to-br from-[#dbeafe] via-[#f0fdfa] to-[#DCFCE7] dark:from-[#172747] dark:via-[#111e38] dark:to-[#12223d] p-8 text-center space-y-3">
+                    <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-white/90 dark:bg-[#163a5f] hm-shadow-card hm-float-slow">
                       {mode === 'ocr' ? (
-                        <Camera className="w-8 h-8 text-[#FF5E1A]" />
+                        <Camera className="w-8 h-8 text-[#0891b2]" />
                       ) : (
-                        <Barcode className="w-8 h-8 text-[#FF5E1A]" />
+                        <Barcode className="w-8 h-8 text-[#0891b2]" />
                       )}
                     </div>
-                    <h2 className="font-display text-lg font-extrabold text-[#0F4C5C] dark:text-teal-100">
+                    <h2 className="font-display text-lg font-extrabold text-[#0f2f4f] dark:text-slate-100">
                       {mode === 'ocr' ? t.scanner.cameraTab : t.scanner.barcodeTab}
                     </h2>
                     <p className="text-xs text-slate-600 dark:text-slate-300 max-w-sm mx-auto leading-relaxed">
@@ -1129,14 +1156,14 @@ export function ScannerView({
                   <button
                     type="button"
                     onClick={() => void startCamera()}
-                    className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-[#FF5E1A] via-[#FF7715] to-[#FF9800] px-5 py-2.5 text-sm font-bold text-white shadow-[0_10px_22px_-8px_rgba(255,94,26,0.48)] hover:-translate-y-0.5 active:scale-[0.97] transition-all min-h-[44px]"
+                    className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-[#0891b2] via-[#0ea5e9] to-[#38bdf8] px-5 py-2.5 text-sm font-bold text-white shadow-[0_10px_22px_-8px_rgba(8,145,178,0.48)] hover:-translate-y-0.5 active:scale-[0.97] transition-all min-h-[44px]"
                   >
                     <Camera className="w-4 h-4" />
                     <span>{t.scanner.startCamera}</span>
                   </button>
 
-                  <label className="inline-flex items-center gap-2 rounded-xl border border-teal-200 dark:border-teal-700/70 bg-gradient-to-l from-[#F0FDFA] to-white dark:from-[#0C2B35] dark:to-[#092028] px-5 py-2.5 text-sm font-bold text-[#0F4C5C] dark:text-teal-100 hover:border-[#FF5E1A] active:scale-[0.97] cursor-pointer transition-all min-h-[44px]">
-                    <Camera className="w-4 h-4 text-[#FF5E1A]" />
+                  <label className="inline-flex items-center gap-2 rounded-xl border border-sky-200 dark:border-slate-600/70 bg-gradient-to-l from-[#ecfeff] to-white dark:from-[#18294a] dark:to-[#101b33] px-5 py-2.5 text-sm font-bold text-[#0f2f4f] dark:text-slate-100 hover:border-[#0891b2] active:scale-[0.97] cursor-pointer transition-all min-h-[44px]">
+                    <Camera className="w-4 h-4 text-[#0891b2]" />
                     <span>{t.scanner.captureAnalyze}</span>
                     <input
                       type="file"
@@ -1147,8 +1174,8 @@ export function ScannerView({
                     />
                   </label>
 
-                  <label className="inline-flex items-center gap-2 rounded-xl border border-orange-200 dark:border-teal-700/70 bg-white dark:bg-[#092028] px-4 py-2.5 text-sm font-bold text-[#0F4C5C] dark:text-teal-100 hover:border-[#FF5E1A] active:scale-[0.97] cursor-pointer transition-all min-h-[44px]">
-                    <Upload className="w-4 h-4 text-[#FF5E1A]" />
+                  <label className="inline-flex items-center gap-2 rounded-xl border border-sky-200 dark:border-slate-600/70 bg-white dark:bg-[#101b33] px-4 py-2.5 text-sm font-bold text-[#0f2f4f] dark:text-slate-100 hover:border-[#0891b2] active:scale-[0.97] cursor-pointer transition-all min-h-[44px]">
+                    <Upload className="w-4 h-4 text-[#0891b2]" />
                     <span>{t.scanner.uploadImage}</span>
                     <input
                       type="file"
@@ -1161,14 +1188,80 @@ export function ScannerView({
               </div>
             )}
 
+            {/* Live / Local Demo Mode Status Bar */}
+            <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-sky-200/80 dark:border-slate-700 bg-white dark:bg-[#101b33] px-3.5 py-2.5 text-xs">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <strong className="text-[#0f2f4f] dark:text-slate-100">
+                  {localDemoOnly
+                    ? isAr
+                      ? 'الوضع: عرض محلي مضمون (Demo)'
+                      : 'Mode: Local Demo'
+                    : isAr
+                      ? 'الوضع: مباشر (Live API)'
+                      : 'Mode: Live API'}
+                </strong>
+                <span
+                  className={`inline-flex items-center gap-1 font-bold ${
+                    isOnline
+                      ? 'text-[#15803D] dark:text-emerald-300'
+                      : 'text-[#C81E3A] dark:text-rose-300'
+                  }`}
+                >
+                  <span
+                    className={`h-2 w-2 rounded-full ${
+                      isOnline ? 'bg-[#16A34A]' : 'bg-[#C81E3A]'
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <span>
+                    {isOnline
+                      ? isAr
+                        ? 'متصل'
+                        : 'Online'
+                      : isAr
+                        ? 'بدون إنترنت (يعمل من الكاش)'
+                        : 'Offline (Cached)'}
+                  </span>
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  playHapticFeedback('tap');
+                  setLocalDemoOnly((prev) => {
+                    const next = !prev;
+                    try {
+                      window.localStorage.setItem('hm_app_mode', next ? 'demo' : 'live');
+                    } catch {
+                      // Ignore storage errors
+                    }
+                    return next;
+                  });
+                }}
+                className={`rounded-full px-3 py-1.5 text-[11px] font-extrabold text-white transition-colors min-h-[32px] ${
+                  localDemoOnly
+                    ? 'bg-[#B45309] hover:bg-amber-800'
+                    : 'bg-[#0891b2] hover:bg-[#0e7490]'
+                }`}
+              >
+                {localDemoOnly
+                  ? isAr
+                    ? 'العودة إلى الوضع المباشر'
+                    : 'Switch to Live Mode'
+                  : isAr
+                    ? 'تبديل إلى وضع العرض المحلي'
+                    : 'Switch to Local Demo'}
+              </button>
+            </div>
+
             {/* Instant Demo Mode Bar for Testing / Judges */}
-            <div className="rounded-2xl border border-teal-200/80 dark:border-teal-700/60 bg-gradient-to-l from-[#F0FDFA] via-white to-[#FFF9F2] dark:from-[#0C2B35] dark:via-[#092028] dark:to-[#13262C] p-3.5 space-y-2.5">
+            <div className="rounded-2xl border border-sky-200/80 dark:border-slate-600/60 bg-gradient-to-l from-[#ecfeff] via-white to-[#f0fdfa] dark:from-[#18294a] dark:via-[#101b33] dark:to-[#13262C] p-3.5 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-extrabold text-[#0F4C5C] dark:text-teal-100 flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-[#FF5E1A] shrink-0" />
+                <p className="text-xs font-extrabold text-[#0f2f4f] dark:text-slate-100 flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5 text-[#0891b2] shrink-0" />
                   <span>تجربة فورية بمنتجات جاهزة (وضع التحكيم Demo Mode)</span>
                 </p>
-                <span className="text-[10px] font-bold text-slate-500 dark:text-teal-300">
+                <span className="text-[10px] font-bold text-slate-500 dark:text-sky-300">
                   بدون كاميرا
                 </span>
               </div>
@@ -1198,29 +1291,58 @@ export function ScannerView({
                   <span>كرتونة رمضان الصحية</span>
                 </button>
               </div>
+
+              {/* 4 Quick-Test Committee Barcode Buttons */}
+              <div className="pt-2 border-t border-sky-200/60 dark:border-slate-700/60 space-y-1.5">
+                <p className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                  {isAr ? 'أزرار باركودات اختبار سريعة للّجنة:' : 'Quick test barcodes:'}
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    { code: '6223001876366', label: 'حليب المراعي (622)' },
+                    { code: '6221031002120', label: 'شيبسي جبنة (622)' },
+                    { code: '8000500179864', label: 'نوتيلا (عالمي)' },
+                    { code: '6225003000512', label: 'شامبو (تجميل)' },
+                  ].map((item) => (
+                    <button
+                      key={item.code}
+                      type="button"
+                      onClick={() => {
+                        playHapticFeedback('tap');
+                        setMode('barcode');
+                        setBarcodeInput(item.code);
+                        void runScan({ mode: 'barcode', barcode: item.code });
+                      }}
+                      className="rounded-xl border border-sky-200 dark:border-slate-600 bg-white dark:bg-[#0b1326] hover:border-[#0891b2] hover:bg-[#ecfeff] dark:hover:bg-[#172747] px-2.5 py-1.5 text-[11px] font-bold text-[#0f2f4f] dark:text-slate-100 transition-colors min-h-[34px]"
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
 
             {mode === 'barcode' ? (
-              <div className="border-t border-orange-100 dark:border-teal-800/60 pt-5 space-y-4">
+              <div className="border-t border-sky-100 dark:border-slate-700/60 pt-5 space-y-4">
                 <form onSubmit={handleBarcodeSubmit} className="flex gap-2">
                   <input
                     type="text"
                     value={barcodeInput}
                     onChange={(e) => setBarcodeInput(e.target.value)}
                     placeholder={t.scanner.barcodePlaceholder}
-                    className="flex-1 rounded-xl border border-orange-200 dark:border-teal-700/70 bg-white dark:bg-[#071920] dark:text-white px-4 py-2.5 text-sm font-mono tabular-nums focus:border-[#FF5E1A] focus:outline-none min-h-[44px]"
+                    className="flex-1 rounded-xl border border-sky-200 dark:border-slate-600/70 bg-white dark:bg-[#0a1122] dark:text-white px-4 py-2.5 text-sm font-mono tabular-nums focus:border-[#0891b2] focus:outline-none min-h-[44px]"
                   />
                   <button
                     type="submit"
                     disabled={loading}
-                    className="rounded-xl bg-[#0F4C5C] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#0B3B49] disabled:opacity-50 min-h-[44px] whitespace-nowrap shrink-0"
+                    className="rounded-xl bg-[#0f2f4f] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#0c4a6e] disabled:opacity-50 min-h-[44px] whitespace-nowrap shrink-0"
                   >
                     {t.scanner.searchBarcodeBtn}
                   </button>
                 </form>
 
                 <div className="space-y-2.5">
-                  <p className="text-xs font-bold text-[#0F4C5C] dark:text-teal-200">
+                  <p className="text-xs font-bold text-[#0f2f4f] dark:text-slate-300">
                     باركودات سريعة: كرت النقاط + الطوارئ + منتجات عالمية خارج التطبيق
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1230,13 +1352,13 @@ export function ScannerView({
                         const loyaltyInfo = computeLoyaltyBarcode(activeProfile);
                         processDetectedBarcode(loyaltyInfo.ean13);
                       }}
-                      className="text-right rounded-xl border border-amber-300 bg-gradient-to-l from-amber-50 to-white px-3.5 py-2.5 hover:border-[#FF5E1A] transition-colors"
+                      className="text-right rounded-xl border border-amber-300 bg-gradient-to-l from-amber-50 to-white px-3.5 py-2.5 hover:border-[#0891b2] transition-colors"
                     >
-                      <div className="flex items-center gap-1.5 text-xs font-bold text-[#0F4C5C]">
-                        <Award className="w-3.5 h-3.5 text-[#FF5E1A] shrink-0" />
+                      <div className="flex items-center gap-1.5 text-xs font-bold text-[#0f2f4f]">
+                        <Award className="w-3.5 h-3.5 text-[#0891b2] shrink-0" />
                         <span>مسح كرت نقاط صحتي</span>
                       </div>
-                      <div className="font-mono text-[11px] text-[#FF5E1A] tabular-nums mt-0.5">
+                      <div className="font-mono text-[11px] text-[#0891b2] tabular-nums mt-0.5">
                         {computeLoyaltyBarcode(activeProfile).ean13} · {computeLoyaltyBarcode(activeProfile).loyaltyId}
                       </div>
                     </button>
@@ -1276,8 +1398,8 @@ export function ScannerView({
                           }}
                           className={`rounded-full px-3 py-1 text-[11px] font-bold border transition-colors ${
                             domainFilter === tab.id
-                              ? 'bg-[#0D7A67]/15 border-[#0D7A67] text-[#0D7A67] dark:bg-emerald-900/50 dark:text-emerald-200 dark:border-emerald-500'
-                              : 'bg-white dark:bg-[#092028] border-slate-200 dark:border-teal-800 text-slate-600 dark:text-teal-200/80 hover:border-[#0D7A67]'
+                              ? 'bg-[#0891b2]/15 border-[#0891b2] text-[#0891b2] dark:bg-emerald-900/50 dark:text-emerald-200 dark:border-emerald-500'
+                              : 'bg-white dark:bg-[#101b33] border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300/80 hover:border-[#0891b2]'
                           }`}
                         >
                           {tab.label}
@@ -1300,7 +1422,7 @@ export function ScannerView({
                           className={`rounded-xl border px-3 py-1.5 text-[11px] font-bold transition-colors min-h-[36px] ${
                             item.domain === 'cosmetics'
                               ? 'border-amber-200 dark:border-amber-700/60 bg-amber-50/80 dark:bg-amber-950/30 text-amber-950 dark:text-amber-100 hover:border-amber-500'
-                              : 'border-teal-200 dark:border-teal-700/70 bg-[#ECF2F0] dark:bg-[#0C2B35] text-[#0F172A] dark:text-teal-100 hover:border-[#0D7A67] hover:bg-white'
+                              : 'border-sky-200 dark:border-slate-600/70 bg-[#cffafe] dark:bg-[#18294a] text-[#0F172A] dark:text-slate-100 hover:border-[#0891b2] hover:bg-white'
                           }`}
                         >
                           {item.domain === 'cosmetics' ? '✨ ' : ''}
@@ -1352,9 +1474,9 @@ export function ScannerView({
                               },
                             });
                           }}
-                          className="text-right rounded-xl border border-orange-200/70 bg-[#FFFCF7] px-3.5 py-2.5 hover:border-[#FF5E1A] hover:bg-[#FFF5EA] transition-colors"
+                          className="text-right rounded-xl border border-sky-200/70 bg-[#f8fcff] px-3.5 py-2.5 hover:border-[#0891b2] hover:bg-[#ecfeff] transition-colors"
                         >
-                          <div className="text-xs font-bold text-[#0F4C5C] truncate">
+                          <div className="text-xs font-bold text-[#0f2f4f] truncate">
                             {item.name}
                           </div>
                           <div className="font-mono text-[11px] text-slate-500 tabular-nums mt-0.5">
@@ -1368,9 +1490,9 @@ export function ScannerView({
             ) : (
               <form
                 onSubmit={handleIngredientTextSubmit}
-                className="border-t border-orange-100 dark:border-teal-800/60 pt-5 space-y-3"
+                className="border-t border-sky-100 dark:border-slate-700/60 pt-5 space-y-3"
               >
-                <label className="block text-xs font-bold text-[#0F4C5C] dark:text-teal-200">
+                <label className="block text-xs font-bold text-[#0f2f4f] dark:text-slate-300">
                   {t.scanner.textTab}
                 </label>
                 <textarea
@@ -1378,7 +1500,7 @@ export function ScannerView({
                   value={ingredientsText}
                   onChange={(e) => setIngredientsText(e.target.value)}
                   placeholder={t.scanner.ingredientsPlaceholder}
-                  className="w-full rounded-xl border border-orange-200 dark:border-teal-700/70 bg-white dark:bg-[#071920] px-4 py-3 text-sm text-[#17252A] dark:text-white focus:border-[#FF5E1A] focus:outline-none"
+                  className="w-full rounded-xl border border-sky-200 dark:border-slate-600/70 bg-white dark:bg-[#0a1122] px-4 py-3 text-sm text-[#0f172a] dark:text-white focus:border-[#0891b2] focus:outline-none"
                 />
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <button
@@ -1389,14 +1511,14 @@ export function ScannerView({
                         'شوفان معتمد خالٍ من الجلوتين، ماء، زيت دوار الشمس، ملح بحري. قد يحتوي على آثار من المكسرات.'
                       );
                     }}
-                    className="text-xs font-bold text-[#FF5E1A] hover:underline"
+                    className="text-xs font-bold text-[#0891b2] hover:underline"
                   >
                     {isAr ? 'تجربة نص مكونات نموذجي' : 'Try Sample Ingredients'}
                   </button>
                   <button
                     type="submit"
                     disabled={loading || !ingredientsText.trim()}
-                    className="rounded-xl bg-[#0F4C5C] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#0B3B49] disabled:opacity-50 min-h-[44px]"
+                    className="rounded-xl bg-[#0f2f4f] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#0c4a6e] disabled:opacity-50 min-h-[44px]"
                   >
                     {t.scanner.analyzeTextBtn}
                   </button>
@@ -1408,7 +1530,7 @@ export function ScannerView({
 
         {/* Output: Benefits + Orange/Red Alerts + Safe Alternatives */}
         <div ref={resultSectionRef} className="lg:col-span-6 space-y-6">
-          <div className="rounded-3xl border border-orange-200/80 dark:border-teal-800/60 bg-white dark:bg-[#091F26] p-6 space-y-6 hm-shadow-card">
+          <div className="rounded-3xl border border-sky-200/80 dark:border-slate-700/60 bg-white dark:bg-[#101b33] p-6 space-y-6 hm-shadow-card">
             <AnimatePresence mode="wait">
               {loading ? (
                 <motion.div
@@ -1418,10 +1540,10 @@ export function ScannerView({
                   exit={{ opacity: 0 }}
                   className="py-16 flex flex-col items-center justify-center text-center space-y-3"
                 >
-                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#FFF0DC] to-[#DCFCE7] dark:from-[#0F3C47] dark:to-[#0C352E]">
-                    <Loader2 className="w-7 h-7 text-[#FF5E1A] animate-spin" />
+                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#e0f2fe] to-[#DCFCE7] dark:from-[#0F3C47] dark:to-[#123247]">
+                    <Loader2 className="w-7 h-7 text-[#0891b2] animate-spin" />
                   </div>
-                  <p className="font-display text-base font-extrabold text-[#0F4C5C] dark:text-teal-100">
+                  <p className="font-display text-base font-extrabold text-[#0f2f4f] dark:text-slate-100">
                     {t.scanner.analyzing}
                   </p>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -1434,7 +1556,7 @@ export function ScannerView({
                   initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0 }}
-                  className="rounded-2xl border border-red-200 dark:border-red-500/40 bg-gradient-to-l from-red-50 to-white dark:from-red-950/40 dark:to-[#091F26] p-5 space-y-2"
+                  className="rounded-2xl border border-red-200 dark:border-red-500/40 bg-gradient-to-l from-red-50 to-white dark:from-red-950/40 dark:to-[#101b33] p-5 space-y-2"
                 >
                   <div className="flex items-center gap-2 text-sm font-bold text-red-800 dark:text-red-300">
                     <ShieldAlert className="w-5 h-5" />
@@ -1450,10 +1572,10 @@ export function ScannerView({
                   exit={{ opacity: 0 }}
                   className="py-14 text-center space-y-3"
                 >
-                  <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#FFF2E3] to-[#ECFDF5] dark:from-[#0F3842] dark:to-[#0C342B] hm-float-slow">
-                    <ScanLine className="w-7 h-7 text-[#FF8A00]" />
+                  <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#e0f7fa] to-[#ECFDF5] dark:from-[#0F3842] dark:to-[#0C342B] hm-float-slow">
+                    <ScanLine className="w-7 h-7 text-[#0d9488]" />
                   </div>
-                  <h3 className="font-display text-lg font-extrabold text-[#0F4C5C] dark:text-teal-100">
+                  <h3 className="font-display text-lg font-extrabold text-[#0f2f4f] dark:text-slate-100">
                     {t.common.scanNow}
                   </h3>
                   <p className="text-sm text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
@@ -1479,14 +1601,14 @@ export function ScannerView({
                     </div>
                   ) : result.alertLevel === 'orange' ? (
                     <div className="rounded-2xl border border-orange-300 bg-gradient-to-l from-orange-50 to-amber-50/70 p-5 space-y-2 shadow-xs">
-                      <div className="flex items-center gap-2 text-sm font-bold text-[#FF5E1A]">
+                      <div className="flex items-center gap-2 text-sm font-bold text-[#0891b2]">
                         <AlertTriangle className="w-5 h-5 shrink-0" />
                         <span>{t.scanner.warningResultTitle}</span>
                       </div>
                       <p className="text-sm font-medium text-orange-950">{result.alertHeadline}</p>
                     </div>
                   ) : (
-                    <div className="rounded-2xl border border-emerald-300 bg-gradient-to-l from-emerald-50 to-teal-50/70 p-5 space-y-2 shadow-xs">
+                    <div className="rounded-2xl border border-emerald-300 bg-gradient-to-l from-emerald-50 to-sky-50/70 p-5 space-y-2 shadow-xs">
                       <div className="flex items-center gap-2 text-sm font-bold text-emerald-800">
                         <ShieldCheck className="w-5 h-5 shrink-0" />
                         <span>{t.scanner.safeResultTitle}</span>
@@ -1535,7 +1657,7 @@ export function ScannerView({
                         </span>
                       )}
                       {(result.regionLabel || barcodeInput.replace(/\D/g, '').length >= 8) && (
-                        <span className="absolute -top-2 -left-1 rounded-full bg-[#ECF2F0] border border-slate-200 px-2 py-0.5 text-[10px] font-bold text-[#475569] shadow-xs">
+                        <span className="absolute -top-2 -left-1 rounded-full bg-[#cffafe] border border-slate-200 px-2 py-0.5 text-[10px] font-bold text-[#475569] shadow-xs">
                           {result.regionLabel ||
                             (barcodeInput.replace(/\D/g, '').startsWith('622') ? 'مصر 622' : 'عالمي')}
                         </span>
@@ -1544,17 +1666,17 @@ export function ScannerView({
                   )}
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-bold">
-                      <span className="text-[#FF5E1A]">{result.brand}</span>
+                      <span className="text-[#0891b2]">{result.brand}</span>
                       {result.externalSource && (
                         <>
                           <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">
                             ·
                           </span>
-                          <span className="text-[#059669] dark:text-emerald-300">{result.externalSource}</span>
+                          <span className="text-[#10b981] dark:text-emerald-300">{result.externalSource}</span>
                         </>
                       )}
                     </div>
-                    <h3 className="font-display text-2xl font-extrabold text-[#0F4C5C] dark:text-teal-100 mt-0.5">
+                    <h3 className="font-display text-2xl font-extrabold text-[#0f2f4f] dark:text-slate-100 mt-0.5">
                       {result.productName}
                     </h3>
                     <p className="text-sm text-slate-600 dark:text-slate-300 mt-2 leading-relaxed">{result.summary}</p>
@@ -1570,60 +1692,30 @@ export function ScannerView({
                       </div>
                     )}
 
-                    {(() => {
-                      const shelf = getProductShelfLifeInfo({
-                        idOrBarcode:
-                          barcodeInput.replace(/\D/g, '') ||
-                          matchedCatalogProduct?.barcode ||
-                          result.productName,
-                        name: result.productName,
-                        category: result.domain || matchedCatalogProduct?.category,
-                        productionDate:
-                          result.productionDate || matchedCatalogProduct?.productionDate,
-                        expiryDate: result.expiryDate || matchedCatalogProduct?.expiryDate,
-                      });
-                      return (
-                        <div className="mt-3 rounded-xl border border-teal-200/80 dark:border-teal-700/70 bg-[#F4FDF9] dark:bg-[#0B2830] px-3.5 py-2.5 space-y-1.5">
-                          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                            <span className="inline-flex items-center gap-1.5 font-extrabold text-[#0F4C5C] dark:text-teal-100">
-                              <CalendarDays className="w-4 h-4 text-[#0BA386] shrink-0" />
-                              <span>{isAr ? 'تاريخ الإنتاج والانتهاء' : 'MFG & EXP Dates'}</span>
-                            </span>
-                            <span
-                              className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                                shelf.status === 'expired'
-                                  ? 'bg-rose-100 text-rose-700'
-                                  : shelf.status === 'soon'
-                                    ? 'bg-amber-100 text-amber-800'
-                                    : 'bg-emerald-100 text-emerald-800'
-                              }`}
-                            >
-                              {shelf.statusLabel}
-                            </span>
-                          </div>
-                          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs font-mono text-slate-700 dark:text-teal-200 tabular-nums">
-                            <span>
-                              {isAr ? 'تاريخ الإنتاج:' : 'MFG:'}{' '}
-                              <strong className="text-[#0F2933] dark:text-white">
-                                {shelf.productionDate}
-                              </strong>
-                            </span>
-                            <span>
-                              {isAr ? 'تاريخ الانتهاء:' : 'EXP:'}{' '}
-                              <strong className="text-[#0BA386] dark:text-emerald-300">
-                                {shelf.expiryDate}
-                              </strong>
-                            </span>
-                          </div>
-                        </div>
-                      );
-                    })()}
+                    <div className="mt-3">
+                      <ShelfLifeTrackerBox
+                        shelf={getProductShelfLifeInfo({
+                          idOrBarcode:
+                            barcodeInput.replace(/\D/g, '') ||
+                            matchedCatalogProduct?.barcode ||
+                            result.productName,
+                          name: result.productName,
+                          category: result.domain || matchedCatalogProduct?.category,
+                          productionDate:
+                            result.productionDate || matchedCatalogProduct?.productionDate,
+                          expiryDate: result.expiryDate || matchedCatalogProduct?.expiryDate,
+                        })}
+                        isAr={isAr}
+                        titleAr="تاريخ الإنتاج والانتهاء"
+                        titleEn="MFG & EXP Dates"
+                      />
+                    </div>
                   </div>
                 </div>
 
                 {result.matchedAllergens.length > 0 && (
                   <div className="space-y-2.5">
-                    <h4 className="font-display text-sm font-bold text-[#0F4C5C] dark:text-teal-100">
+                    <h4 className="font-display text-sm font-bold text-[#0f2f4f] dark:text-slate-100">
                       المكونات الخطرة وسبب التحذير
                     </h4>
                     <div className="space-y-2">
@@ -1650,9 +1742,9 @@ export function ScannerView({
                 )}
 
                 {result.detectedIngredients.length > 0 && (
-                  <div className="space-y-2.5 border-t border-orange-100 dark:border-teal-800/60 pt-4">
+                  <div className="space-y-2.5 border-t border-sky-100 dark:border-slate-700/60 pt-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h4 className="font-display text-sm font-bold text-[#0F4C5C] dark:text-teal-100">
+                      <h4 className="font-display text-sm font-bold text-[#0f2f4f] dark:text-slate-100">
                         المكونات المستخرجة من العبوة
                       </h4>
                       {result.matchedAllergens.length > 0 && (
@@ -1664,7 +1756,7 @@ export function ScannerView({
                     </div>
 
                     {/* Inline Highlighted Ingredients Paragraph */}
-                    <p className="rounded-xl border border-orange-100 dark:border-teal-800/70 bg-[#FFFAF3] dark:bg-[#0B252E] px-3.5 py-2.5 text-xs leading-7 text-slate-700 dark:text-slate-200">
+                    <p className="rounded-xl border border-sky-100 dark:border-slate-700/70 bg-[#f0fdfb] dark:bg-[#152340] px-3.5 py-2.5 text-xs leading-7 text-slate-700 dark:text-slate-200">
                       {result.detectedIngredients.map((ing, idx) => {
                         const danger = findMatchingWarningForIngredient(
                           ing,
@@ -1709,7 +1801,7 @@ export function ScannerView({
                                 ? isCross
                                   ? 'border-amber-400 dark:border-amber-400/70 bg-amber-500/15 dark:bg-amber-500/25 text-amber-900 dark:text-amber-100 font-bold'
                                   : 'border-red-400 dark:border-red-400/70 bg-red-600/15 dark:bg-red-500/25 text-red-800 dark:text-red-200 font-bold'
-                                : 'border-orange-200/70 dark:border-teal-700/60 bg-[#FFFAF3] dark:bg-[#0D2832] text-slate-700 dark:text-slate-200'
+                                : 'border-sky-200/70 dark:border-slate-600/60 bg-[#f0fdfb] dark:bg-[#1b2b4e] text-slate-700 dark:text-slate-200'
                             }`}
                           >
                             {danger && (
@@ -1730,14 +1822,14 @@ export function ScannerView({
                 )}
 
                 {result.benefits.length > 0 && (
-                  <div className="space-y-2.5 border-t border-orange-100 dark:border-teal-800/60 pt-4">
-                    <h4 className="font-display text-sm font-bold text-[#0F4C5C] dark:text-teal-100">
+                  <div className="space-y-2.5 border-t border-sky-100 dark:border-slate-700/60 pt-4">
+                    <h4 className="font-display text-sm font-bold text-[#0f2f4f] dark:text-slate-100">
                       الفوائد الصحية والغذائية
                     </h4>
                     <ul className="space-y-2">
                       {result.benefits.map((benefit, idx) => (
                         <li key={idx} className="flex items-start gap-2 text-sm text-slate-700 dark:text-slate-300">
-                          <CheckCircle2 className="w-4 h-4 text-[#059669] shrink-0 mt-0.5" />
+                          <CheckCircle2 className="w-4 h-4 text-[#10b981] shrink-0 mt-0.5" />
                           <span>{benefit}</span>
                         </li>
                       ))}
@@ -1746,16 +1838,16 @@ export function ScannerView({
                 )}
 
                 {matchedCatalogProduct && matchedCatalogProduct.availableBranches.length > 0 && (
-                  <div className="border-t border-orange-100 dark:border-teal-800/60 pt-4 flex items-center justify-between gap-4">
+                  <div className="border-t border-sky-100 dark:border-slate-700/60 pt-4 flex items-center justify-between gap-4">
                     <div className="flex items-center gap-3 min-w-0">
                       <ProductStudioImage product={matchedCatalogProduct} variant="thumb" />
                       <div className="min-w-0">
-                        <p className="text-xs font-bold text-[#0F4C5C] dark:text-teal-100 truncate">
+                        <p className="text-xs font-bold text-[#0f2f4f] dark:text-slate-100 truncate">
                           {matchedCatalogProduct.brandName}
                         </p>
                         <span className="text-xs text-slate-600 dark:text-slate-300 block">
                           متوفر في {matchedCatalogProduct.availableBranches.length} فروع ·{' '}
-                          <strong className="text-[#0F4C5C] dark:text-teal-200">
+                          <strong className="text-[#0f2f4f] dark:text-slate-300">
                             {matchedCatalogProduct.unit}
                           </strong>
                         </span>
@@ -1767,7 +1859,7 @@ export function ScannerView({
                         playHapticFeedback('success');
                         onAddToCart(matchedCatalogProduct);
                       }}
-                      className="rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-4 py-2 text-xs font-bold text-white shadow-[0_8px_18px_-6px_rgba(255,94,26,0.42)] hover:from-[#E64D0D] hover:to-[#F57C00] active:scale-[0.97] transition-all min-h-[40px] whitespace-nowrap shrink-0"
+                      className="rounded-xl bg-gradient-to-l from-[#0891b2] to-[#0d9488] px-4 py-2 text-xs font-bold text-white shadow-[0_8px_18px_-6px_rgba(8,145,178,0.42)] hover:from-[#0e7490] hover:to-[#0891b2] active:scale-[0.97] transition-all min-h-[40px] whitespace-nowrap shrink-0"
                     >
                       اطلب من الفرع الآن
                     </button>
@@ -1775,10 +1867,10 @@ export function ScannerView({
                 )}
 
                 {/* Result Safety Reminder + Last Updated + Report Error Button */}
-                <div className="border-t border-orange-100 dark:border-teal-800/60 pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="border-t border-sky-100 dark:border-slate-700/60 pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="text-[11px] text-amber-900 dark:text-amber-200 font-semibold leading-relaxed">
                     النتيجة دي إرشاد بس، اقري العبوة واسألي دكتور · تأكدي من العبوة بنفسك · آخر تحديث للبيانات:{' '}
-                    <span className="text-[#0F4C5C] dark:text-teal-200 font-bold">{PRODUCT_DATA_LAST_UPDATED}</span>
+                    <span className="text-[#0f2f4f] dark:text-slate-300 font-bold">{PRODUCT_DATA_LAST_UPDATED}</span>
                   </div>
                   <button
                     type="button"
@@ -1804,7 +1896,7 @@ export function ScannerView({
           {safeAlternatives.length > 0 && (
             <section
               aria-label="بدائل آمنة مقترحة لك"
-              className="rounded-3xl border border-emerald-300/80 dark:border-emerald-500/40 bg-gradient-to-br from-[#ECFDF5] via-white to-[#F0FDFA] dark:from-[#082622] dark:via-[#091F26] dark:to-[#0A2930] p-5 sm:p-6 space-y-4 hm-shadow-card"
+              className="rounded-3xl border border-emerald-300/80 dark:border-emerald-500/40 bg-gradient-to-br from-[#ECFDF5] via-white to-[#ecfeff] dark:from-[#082622] dark:via-[#101b33] dark:to-[#0A2930] p-5 sm:p-6 space-y-4 hm-shadow-card"
             >
               <div className="flex items-center justify-between gap-2 border-b border-emerald-200/70 dark:border-emerald-500/25 pb-3">
                 <div className="flex items-center gap-2">
@@ -1812,7 +1904,7 @@ export function ScannerView({
                     <Sparkles className="w-4 h-4" />
                   </div>
                   <div>
-                    <h3 className="font-display text-base font-extrabold text-[#0F4C5C] dark:text-emerald-100">
+                    <h3 className="font-display text-base font-extrabold text-[#0f2f4f] dark:text-emerald-100">
                       بدائل آمنة مقترحة لك ({safeAlternatives.length})
                     </h3>
                     <p className="text-[11px] text-emerald-800 dark:text-emerald-300">
@@ -1841,7 +1933,7 @@ export function ScannerView({
                   return (
                   <div
                     key={alt.id}
-                    className="rounded-2xl border border-emerald-200/80 dark:border-teal-700/60 bg-white dark:bg-[#0D2730] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all hover:border-emerald-400"
+                    className="rounded-2xl border border-emerald-200/80 dark:border-slate-600/60 bg-white dark:bg-[#1a2a4c] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all hover:border-emerald-400"
                   >
                     <div className="flex items-start gap-3 min-w-0">
                       <ProductStudioImage product={alt} variant="thumb" />
@@ -1853,12 +1945,12 @@ export function ScannerView({
                             متوافق صحياً مع {activeProfile.name}
                           </span>
                         </div>
-                        <p className="font-display text-sm font-extrabold text-[#0F4C5C] dark:text-teal-100 truncate">
+                        <p className="font-display text-sm font-extrabold text-[#0f2f4f] dark:text-slate-100 truncate">
                           {alt.name}
                         </p>
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold text-slate-600 dark:text-teal-200/90">
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-semibold text-slate-600 dark:text-slate-300/90">
                           <span>
-                            {alt.unit} · <strong className="text-[#0F4C5C] dark:text-white tabular-nums">{alt.priceEgp} ج.م</strong>
+                            {alt.unit} · <strong className="text-[#0f2f4f] dark:text-white tabular-nums">{alt.priceEgp} ج.م</strong>
                           </span>
                           {priceDiff !== null && (
                             <span
@@ -1875,8 +1967,8 @@ export function ScannerView({
                                   : `فرق +${priceDiff} ج.م`}
                             </span>
                           )}
-                          <span className="inline-flex items-center gap-1 text-[#0F4C5C] dark:text-teal-300">
-                            <MapPin className="w-3 h-3 text-[#FF5E1A] shrink-0" />
+                          <span className="inline-flex items-center gap-1 text-[#0f2f4f] dark:text-sky-300">
+                            <MapPin className="w-3 h-3 text-[#0891b2] shrink-0" />
                             <span className="truncate max-w-[180px]">{nearestBranch}</span>
                           </span>
                         </div>
@@ -1907,7 +1999,7 @@ export function ScannerView({
                             },
                           });
                         }}
-                        className="rounded-xl border border-teal-200 dark:border-teal-600/60 bg-[#F0FDFA] dark:bg-[#0F333D] px-3 py-2 text-[11px] font-bold text-[#0F4C5C] dark:text-teal-100 hover:border-[#FF5E1A] min-h-[36px] whitespace-nowrap"
+                        className="rounded-xl border border-sky-200 dark:border-sky-600/60 bg-[#ecfeff] dark:bg-[#0F333D] px-3 py-2 text-[11px] font-bold text-[#0f2f4f] dark:text-slate-100 hover:border-[#0891b2] min-h-[36px] whitespace-nowrap"
                       >
                         فحص البديل
                       </button>
@@ -1925,7 +2017,7 @@ export function ScannerView({
                             details: `إضافة بديل آمن للسلة (${alt.brandName})`,
                           });
                         }}
-                        className="inline-flex items-center justify-center gap-1 rounded-xl bg-gradient-to-l from-[#059669] to-[#10B981] px-3 py-2 text-[11px] font-bold text-white shadow-xs hover:opacity-95 min-h-[36px] whitespace-nowrap"
+                        className="inline-flex items-center justify-center gap-1 rounded-xl bg-gradient-to-l from-[#10b981] to-[#10B981] px-3 py-2 text-[11px] font-bold text-white shadow-xs hover:opacity-95 min-h-[36px] whitespace-nowrap"
                       >
                         <Plus className="w-3.5 h-3.5" />
                         <span>أضف للسلة</span>
@@ -1941,10 +2033,10 @@ export function ScannerView({
       </div>
 
       {scanHistory.length > 0 && (
-        <section className="rounded-3xl border border-orange-200/80 dark:border-teal-800/60 bg-white dark:bg-[#091F26] p-6 space-y-4 hm-shadow-card">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-orange-100 dark:border-teal-800/60 pb-3">
+        <section className="rounded-3xl border border-sky-200/80 dark:border-slate-700/60 bg-white dark:bg-[#101b33] p-6 space-y-4 hm-shadow-card">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-sky-100 dark:border-slate-700/60 pb-3">
             <div>
-              <h2 className="font-display text-lg font-extrabold text-[#0F4C5C] dark:text-teal-100">
+              <h2 className="font-display text-lg font-extrabold text-[#0f2f4f] dark:text-slate-100">
                 {t.scanner.recentScans} ({scanHistory.length})
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -1955,7 +2047,7 @@ export function ScannerView({
               <button
                 type="button"
                 onClick={() => void handleCopyScanHistory()}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 dark:border-teal-700 bg-[#F0FDFA] dark:bg-[#0D2B35] px-3 py-1.5 text-xs font-bold text-[#0F4C5C] dark:text-teal-100 hover:border-[#FF5E1A] transition-colors min-h-[36px]"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 dark:border-slate-600 bg-[#ecfeff] dark:bg-[#1e293b] px-3 py-1.5 text-xs font-bold text-[#0f2f4f] dark:text-slate-100 hover:border-[#0891b2] transition-colors min-h-[36px]"
               >
                 {copiedHistory ? (
                   <>
@@ -1964,7 +2056,7 @@ export function ScannerView({
                   </>
                 ) : (
                   <>
-                    <Copy className="w-3.5 h-3.5 text-[#FF5E1A]" />
+                    <Copy className="w-3.5 h-3.5 text-[#0891b2]" />
                     <span>نسخ ملخص الفحوصات</span>
                   </>
                 )}
@@ -2024,7 +2116,7 @@ export function ScannerView({
                       {entry.synced ? 'متزامن' : 'محفوظ أوفلاين'}
                     </span>
                   </div>
-                  <div className="font-display text-sm font-extrabold text-[#0F4C5C] mt-1 truncate">
+                  <div className="font-display text-sm font-extrabold text-[#0f2f4f] mt-1 truncate">
                     {entry.result.productName}
                   </div>
                   <div className="text-[11px] opacity-80 truncate mt-0.5">

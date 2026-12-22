@@ -520,19 +520,19 @@ export function AdminMusicManagerSection({
     <section
       dir={dir}
       aria-label={isAr ? 'إدارة موسيقى التطبيق' : 'App Background Music Management'}
-      className="rounded-3xl border border-orange-200/80 dark:border-teal-800 bg-gradient-to-l from-[#FFF9F2] via-white to-[#F2FBF8] dark:from-[#0B2933] dark:via-[#081F26] dark:to-[#072420] p-5 sm:p-6 space-y-5 hm-shadow-card"
+      className="rounded-3xl border border-sky-200/80 dark:border-slate-700 bg-gradient-to-l from-[#f0fdfa] via-white to-[#ecfdf9] dark:from-[#162544] dark:via-[#0f172a] dark:to-[#0e2238] p-5 sm:p-6 space-y-5 hm-shadow-card"
     >
       {/* العنوان ومفتاح التفعيل/الإيقاف الشامل */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-orange-100 dark:border-teal-800/70 pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-sky-100 dark:border-slate-700/70 pb-4">
         <div className="flex items-start gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-[#FF5E1A] to-[#FF8A00] text-white shrink-0">
+          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0891b2] to-[#0d9488] text-white shrink-0">
             <Music className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#0F4C5C] dark:text-teal-50">
+            <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#0f2f4f] dark:text-sky-50">
               {isAr ? 'إدارة موسيقى التطبيق' : 'App Background Music Manager'}
             </h2>
-            <p className="text-xs text-slate-600 dark:text-teal-200/80 mt-0.5">
+            <p className="text-xs text-slate-600 dark:text-slate-300/80 mt-0.5">
               {isAr
                 ? 'التحكم في موسيقى الخلفية لجميع المستخدمين وربطها لحظياً بجدول app_settings في Supabase.'
                 : 'Manage global background music tracks, volume, and status synced via Supabase app_settings.'}
@@ -544,7 +544,7 @@ export function AdminMusicManagerSection({
           <span
             className={`text-xs font-extrabold whitespace-nowrap ${
               musicEnabled
-                ? 'text-[#059669] dark:text-emerald-300'
+                ? 'text-[#10b981] dark:text-emerald-300'
                 : 'text-slate-500 dark:text-slate-400'
             }`}
           >
@@ -567,7 +567,7 @@ export function AdminMusicManagerSection({
             }}
             className={`relative inline-flex h-8 w-16 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent p-0.5 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 ${
               musicEnabled
-                ? 'bg-[#059669] focus:ring-emerald-500'
+                ? 'bg-[#10b981] focus:ring-emerald-500'
                 : 'bg-slate-400 focus:ring-slate-400'
             }`}
           >
@@ -585,13 +585,13 @@ export function AdminMusicManagerSection({
       </div>
 
       {/* شريط التحكم في مستوى الصوت الافتراضي */}
-      <div className="rounded-2xl border border-teal-200/70 dark:border-teal-800 bg-white dark:bg-[#0B2832] p-4 space-y-2.5">
-        <div className="flex items-center justify-between gap-2 text-xs sm:text-sm font-extrabold text-[#0F4C5C] dark:text-teal-50">
+      <div className="rounded-2xl border border-sky-200/70 dark:border-slate-700 bg-white dark:bg-[#15223e] p-4 space-y-2.5">
+        <div className="flex items-center justify-between gap-2 text-xs sm:text-sm font-extrabold text-[#0f2f4f] dark:text-sky-50">
           <span className="inline-flex items-center gap-2">
-            <Volume2 className="w-4 h-4 text-[#FF5E1A]" />
+            <Volume2 className="w-4 h-4 text-[#0891b2]" />
             <span>{isAr ? 'مستوى الصوت الافتراضي للتطبيق' : 'Default App Music Volume'}</span>
           </span>
-          <span dir="ltr" className="font-mono text-[#059669] dark:text-emerald-300 tabular-nums">
+          <span dir="ltr" className="font-mono text-[#10b981] dark:text-emerald-300 tabular-nums">
             {volume}%
           </span>
         </div>
@@ -605,7 +605,7 @@ export function AdminMusicManagerSection({
             value={volume}
             onChange={(e) => setVolume(Number(e.target.value))}
             aria-label={isAr ? 'مستوى الصوت الافتراضي' : 'Default music volume'}
-            className="w-full h-2 rounded-full appearance-none cursor-pointer accent-[#FF5E1A] bg-slate-200 dark:bg-teal-900"
+            className="w-full h-2 rounded-full appearance-none cursor-pointer accent-[#0891b2] bg-slate-200 dark:bg-slate-800"
           />
           <span className="text-[11px] font-mono text-slate-400">100%</span>
         </div>
@@ -614,18 +614,18 @@ export function AdminMusicManagerSection({
       {/* قائمة المقاطع الصوتية واختيار المقطع النشط */}
       <div className="space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-xs sm:text-sm font-extrabold text-[#0F4C5C] dark:text-teal-100">
+          <h3 className="text-xs sm:text-sm font-extrabold text-[#0f2f4f] dark:text-slate-100">
             {isAr
               ? 'قائمة المقاطع المتتابعة (تشتغل ورا بعض تلقائياً من المقطع المختار):'
               : 'Sequential Playlist (Tracks auto-advance continuously from selected):'}
           </h3>
-          <span className="text-[11px] font-bold text-slate-500 dark:text-teal-300 tabular-nums">
+          <span className="text-[11px] font-bold text-slate-500 dark:text-sky-300 tabular-nums">
             {tracks.length} {isAr ? 'مقاطع متتالية' : 'tracks'}
           </span>
         </div>
 
         {tracks.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-orange-200 dark:border-teal-800 bg-white/80 dark:bg-[#0B2832] p-6 text-center text-xs font-semibold text-slate-600 dark:text-teal-200/80">
+          <div className="rounded-2xl border border-dashed border-sky-200 dark:border-slate-700 bg-white/80 dark:bg-[#15223e] p-6 text-center text-xs font-semibold text-slate-600 dark:text-slate-300/80">
             {isAr
               ? 'لا توجد مقاطع موسيقية في قائمة التشغيل حالياً. ارفع ملف MP3 من الأسفل أو أضف رابط HTTPS مباشر.'
               : 'No background music tracks in the playlist yet. Upload an MP3 or add an HTTPS URL below.'}
@@ -644,8 +644,8 @@ export function AdminMusicManagerSection({
                     isMissingFile
                       ? 'border-red-300 bg-red-50/75 dark:bg-red-950/30 dark:border-red-700'
                       : isActive
-                        ? 'border-[#059669] bg-[#ECFDF5]/80 dark:bg-emerald-950/35 dark:border-emerald-600'
-                        : 'border-slate-200 dark:border-teal-800 bg-white dark:bg-[#0B2832]'
+                        ? 'border-[#10b981] bg-[#ECFDF5]/80 dark:bg-emerald-950/35 dark:border-emerald-600'
+                        : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-[#15223e]'
                   }`}
                 >
                   <button
@@ -661,17 +661,17 @@ export function AdminMusicManagerSection({
                         isMissingFile
                           ? 'border-red-500 bg-red-500 text-white'
                           : isActive
-                            ? 'border-[#059669] bg-[#059669] text-white'
-                            : 'border-slate-300 dark:border-teal-600'
+                            ? 'border-[#10b981] bg-[#10b981] text-white'
+                            : 'border-slate-300 dark:border-sky-600'
                       }`}
                     >
                       {isActive && <span className="h-2 w-2 rounded-full bg-white" />}
                     </span>
                     <div className="min-w-0">
-                      <p className="text-xs sm:text-sm font-extrabold text-[#0F4C5C] dark:text-teal-50 truncate">
+                      <p className="text-xs sm:text-sm font-extrabold text-[#0f2f4f] dark:text-sky-50 truncate">
                         {track.title}
                       </p>
-                      <p dir="ltr" className="text-[11px] font-mono text-slate-500 dark:text-teal-300 truncate">
+                      <p dir="ltr" className="text-[11px] font-mono text-slate-500 dark:text-sky-300 truncate">
                         {track.url}
                       </p>
                       {isMissingFile && (
@@ -694,8 +694,8 @@ export function AdminMusicManagerSection({
                       aria-label={isPreviewing ? 'إيقاف المعاينة' : 'معاينة المقطع'}
                       className={`flex h-9 w-9 items-center justify-center rounded-xl border transition-colors ${
                         isPreviewing
-                          ? 'border-[#FF5E1A] bg-[#FF5E1A] text-white'
-                          : 'border-teal-200 dark:border-teal-700 bg-[#F0FDFA] dark:bg-[#081F26] text-[#0F4C5C] dark:text-teal-100 hover:border-[#FF5E1A]'
+                          ? 'border-[#0891b2] bg-[#0891b2] text-white'
+                          : 'border-sky-200 dark:border-slate-600 bg-[#ecfeff] dark:bg-[#0f172a] text-[#0f2f4f] dark:text-slate-100 hover:border-[#0891b2]'
                       }`}
                     >
                       {isPreviewing ? (
@@ -736,7 +736,7 @@ export function AdminMusicManagerSection({
                         aria-busy={isDeleting}
                         onClick={() => setConfirmDeleteTrackId(track.id)}
                         aria-label={isAr ? 'حذف المقطع نهائياً' : 'Delete track permanently'}
-                        className="flex h-9 w-9 items-center justify-center rounded-xl border border-red-200 dark:border-red-800/60 bg-white dark:bg-[#081F26] text-red-600 dark:text-red-300 hover:bg-red-50 disabled:opacity-50"
+                        className="flex h-9 w-9 items-center justify-center rounded-xl border border-red-200 dark:border-red-800/60 bg-white dark:bg-[#0f172a] text-red-600 dark:text-red-300 hover:bg-red-50 disabled:opacity-50"
                       >
                         <Trash2 className={`w-4 h-4 ${isDeleting ? 'animate-pulse' : ''}`} />
                       </button>
@@ -750,9 +750,9 @@ export function AdminMusicManagerSection({
       </div>
 
       {/* إضافة مقطع جديد (رفع ملف MP3 أو إدخال رابط مباشر) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 rounded-2xl border border-orange-200/70 dark:border-teal-800 bg-white/90 dark:bg-[#0B2832] p-4">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 rounded-2xl border border-sky-200/70 dark:border-slate-700 bg-white/90 dark:bg-[#15223e] p-4">
         <div className="lg:col-span-4">
-          <label className="block text-[11px] font-bold text-[#0F4C5C] dark:text-teal-100 mb-1">
+          <label className="block text-[11px] font-bold text-[#0f2f4f] dark:text-slate-100 mb-1">
             {isAr ? 'اسم المقطع الموسيقي' : 'Track Title'}
           </label>
           <input
@@ -760,12 +760,12 @@ export function AdminMusicManagerSection({
             value={newTrackTitle}
             onChange={(e) => setNewTrackTitle(e.target.value)}
             placeholder={isAr ? 'مثال: موسيقى صباحية هادئة' : 'e.g. Morning Calm Track'}
-            className="w-full rounded-xl border border-slate-200 dark:border-teal-700 bg-[#FFFCF8] dark:bg-[#081F26] px-3 py-2.5 text-xs font-semibold text-[#0F4C5C] dark:text-teal-50 focus:border-[#FF5E1A] focus:outline-none min-h-[42px]"
+            className="w-full rounded-xl border border-slate-200 dark:border-slate-600 bg-[#f8fafc] dark:bg-[#0f172a] px-3 py-2.5 text-xs font-semibold text-[#0f2f4f] dark:text-sky-50 focus:border-[#0891b2] focus:outline-none min-h-[42px]"
           />
         </div>
 
         <div className="lg:col-span-5">
-          <label className="block text-[11px] font-bold text-[#0F4C5C] dark:text-teal-100 mb-1">
+          <label className="block text-[11px] font-bold text-[#0f2f4f] dark:text-slate-100 mb-1">
             {isAr ? 'رابط مباشر لملف MP3' : 'Direct MP3 URL'}
           </label>
           <div className="relative">
@@ -776,7 +776,7 @@ export function AdminMusicManagerSection({
               value={newTrackUrl}
               onChange={(e) => setNewTrackUrl(e.target.value)}
               placeholder="https://.../music.mp3"
-              className="w-full rounded-xl border border-slate-200 dark:border-teal-700 bg-[#FFFCF8] dark:bg-[#081F26] pl-3 pr-9 py-2.5 text-xs font-mono text-[#0F4C5C] dark:text-teal-50 focus:border-[#FF5E1A] focus:outline-none min-h-[42px]"
+              className="w-full rounded-xl border border-slate-200 dark:border-slate-600 bg-[#f8fafc] dark:bg-[#0f172a] pl-3 pr-9 py-2.5 text-xs font-mono text-[#0f2f4f] dark:text-sky-50 focus:border-[#0891b2] focus:outline-none min-h-[42px]"
             />
           </div>
         </div>
@@ -785,9 +785,9 @@ export function AdminMusicManagerSection({
           <button
             type="button"
             onClick={handleAddDirectUrlTrack}
-            className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#0F4C5C]/25 dark:border-teal-700 bg-[#F0FDFA] dark:bg-[#081F26] px-3 py-2.5 text-xs font-extrabold text-[#0F4C5C] dark:text-teal-100 hover:border-[#FF5E1A] min-h-[42px] whitespace-nowrap"
+            className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#0f2f4f]/25 dark:border-slate-600 bg-[#ecfeff] dark:bg-[#0f172a] px-3 py-2.5 text-xs font-extrabold text-[#0f2f4f] dark:text-slate-100 hover:border-[#0891b2] min-h-[42px] whitespace-nowrap"
           >
-            <Plus className="w-4 h-4 text-[#FF5E1A]" />
+            <Plus className="w-4 h-4 text-[#0891b2]" />
             <span>{isAr ? 'إضافة رابط' : 'Add URL'}</span>
           </button>
 
@@ -803,7 +803,7 @@ export function AdminMusicManagerSection({
             type="button"
             disabled={uploadingMp3}
             onClick={() => fileInputRef.current?.click()}
-            className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-orange-300 bg-[#FFF5EA] dark:bg-amber-950/30 dark:border-amber-700 px-3 py-2.5 text-xs font-extrabold text-[#FF5E1A] dark:text-amber-300 hover:bg-[#FFEAD2] min-h-[42px] whitespace-nowrap disabled:opacity-60"
+            className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-sky-300 bg-[#ecfeff] dark:bg-amber-950/30 dark:border-amber-700 px-3 py-2.5 text-xs font-extrabold text-[#0891b2] dark:text-amber-300 hover:bg-[#cffafe] min-h-[42px] whitespace-nowrap disabled:opacity-60"
           >
             <Upload className="w-4 h-4" />
             <span>
@@ -820,13 +820,13 @@ export function AdminMusicManagerSection({
 
         {uploadingMp3 && uploadProgress !== null && (
           <div className="lg:col-span-12 space-y-1">
-            <div className="flex items-center justify-between text-[11px] font-bold text-[#0F4C5C] dark:text-teal-200">
+            <div className="flex items-center justify-between text-[11px] font-bold text-[#0f2f4f] dark:text-slate-300">
               <span>{isAr ? 'جاري رفع الملف الصوتي وحفظه مباشرة...' : 'Uploading and publishing audio...'}</span>
               <span dir="ltr" className="font-mono tabular-nums">{uploadProgress}%</span>
             </div>
-            <div className="h-2 w-full overflow-hidden rounded-full bg-orange-100 dark:bg-teal-900">
+            <div className="h-2 w-full overflow-hidden rounded-full bg-sky-100 dark:bg-slate-800">
               <div
-                className="h-full rounded-full bg-gradient-to-l from-[#FF5E1A] to-[#059669] transition-all duration-150"
+                className="h-full rounded-full bg-gradient-to-l from-[#0891b2] to-[#10b981] transition-all duration-150"
                 style={{ width: `${uploadProgress}%` }}
               />
             </div>
@@ -860,7 +860,7 @@ export function AdminMusicManagerSection({
           type="button"
           disabled={saving}
           onClick={() => void handleSaveMusicSettings()}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-6 py-3 text-xs sm:text-sm font-extrabold text-white shadow-sm hover:brightness-105 active:scale-[0.98] transition-all min-h-[46px] disabled:opacity-60 shrink-0"
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#0891b2] to-[#0d9488] px-6 py-3 text-xs sm:text-sm font-extrabold text-white shadow-sm hover:brightness-105 active:scale-[0.98] transition-all min-h-[46px] disabled:opacity-60 shrink-0"
         >
           <Save className="w-4 h-4" />
           <span>

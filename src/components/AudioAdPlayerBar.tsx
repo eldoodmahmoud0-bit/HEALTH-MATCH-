@@ -61,16 +61,16 @@ export function AudioAdPlayerBar() {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 24 }}
           transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-          className="fixed bottom-20 md:bottom-5 left-3 right-3 sm:left-auto sm:right-6 sm:w-[440px] z-40 rounded-2xl border border-orange-200/90 dark:border-teal-700 bg-white/95 dark:bg-[#092128]/95 backdrop-blur-md shadow-[0_20px_48px_-14px_rgba(15,76,92,0.42)] p-3.5 sm:p-4 space-y-3"
+          className="fixed bottom-20 md:bottom-5 left-3 right-3 sm:left-auto sm:right-6 sm:w-[440px] z-40 rounded-2xl border border-sky-200/90 dark:border-slate-600 bg-white/95 dark:bg-[#092128]/95 backdrop-blur-md shadow-[0_20px_48px_-14px_rgba(15,47,79,0.42)] p-3.5 sm:p-4 space-y-3"
         >
           {/* الصف العلوي: عنوان الإعلان ووصفه مع زر الإغلاق */}
           <div className="flex items-start justify-between gap-2.5">
             <div className="min-w-0 flex-1 space-y-0.5">
-              <div className="flex items-center gap-2 text-xs font-extrabold text-[#FF5E1A]">
+              <div className="flex items-center gap-2 text-xs font-extrabold text-[#0891b2]">
                 <Volume2 className="w-3.5 h-3.5 shrink-0" />
                 <span className="truncate">{voiceState.title}</span>
               </div>
-              <p className="text-[11px] sm:text-xs text-slate-600 dark:text-teal-200/85 line-clamp-2 leading-relaxed">
+              <p className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-300/85 line-clamp-2 leading-relaxed">
                 {voiceState.description}
               </p>
             </div>
@@ -82,7 +82,7 @@ export function AudioAdPlayerBar() {
                 dismissAudioAdBar();
               }}
               aria-label={isAr ? 'إغلاق مشغل الإعلانات الصوتية' : 'Close audio ad player'}
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-orange-100 dark:border-teal-700/70 text-slate-500 dark:text-teal-200 hover:bg-[#FFF5EA] dark:hover:bg-[#0D2B35] hover:text-[#0F4C5C] shrink-0 transition-colors"
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-sky-100 dark:border-slate-600/70 text-slate-500 dark:text-slate-300 hover:bg-[#ecfeff] dark:hover:bg-[#1e293b] hover:text-[#0f2f4f] shrink-0 transition-colors"
             >
               <X className="w-4 h-4" />
             </button>
@@ -125,7 +125,7 @@ export function AudioAdPlayerBar() {
                     ? 'تشغيل الإعلان الصوتي'
                     : 'Play audio ad'
               }
-              className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] text-white shadow-sm hover:brightness-105 active:scale-[0.96] transition-all shrink-0"
+              className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-l from-[#0891b2] to-[#0d9488] text-white shadow-sm hover:brightness-105 active:scale-[0.96] transition-all shrink-0"
             >
               {isLoading ? (
                 <Loader2 className="w-5 h-5 animate-spin" />
@@ -148,14 +148,14 @@ export function AudioAdPlayerBar() {
                   onChange={(e) => seekAdAudio(Number(e.target.value))}
                   aria-label={isAr ? 'موضع التشغيل الصوتي' : 'Audio seek progress'}
                   style={{
-                    background: `linear-gradient(to right, #FF5E1A ${progressPercent}%, rgba(148,163,184,0.28) ${progressPercent}%)`,
+                    background: `linear-gradient(to right, #0891b2 ${progressPercent}%, rgba(148,163,184,0.28) ${progressPercent}%)`,
                   }}
-                  className="w-full h-1.5 rounded-full appearance-none cursor-pointer accent-[#FF5E1A] disabled:opacity-50"
+                  className="w-full h-1.5 rounded-full appearance-none cursor-pointer accent-[#0891b2] disabled:opacity-50"
                 />
               </div>
               <div
                 dir="ltr"
-                className="flex items-center justify-between text-[10.5px] font-mono font-bold text-slate-500 dark:text-teal-300 tabular-nums"
+                className="flex items-center justify-between text-[10.5px] font-mono font-bold text-slate-500 dark:text-sky-300 tabular-nums"
               >
                 <span>{formatAudioClock(currentTime)}</span>
                 <span>{formatAudioClock(duration)}</span>
@@ -181,7 +181,7 @@ export function AudioAdPlayerBar() {
               className={`flex h-11 w-11 items-center justify-center rounded-xl border transition-colors shrink-0 ${
                 voiceState.isMuted
                   ? 'border-red-200 bg-red-50 text-red-600 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300'
-                  : 'border-teal-200 dark:border-teal-700 bg-[#F0FDFA] dark:bg-[#0D2B35] text-[#0F4C5C] dark:text-teal-100 hover:border-[#FF5E1A]'
+                  : 'border-sky-200 dark:border-slate-600 bg-[#ecfeff] dark:bg-[#1e293b] text-[#0f2f4f] dark:text-slate-100 hover:border-[#0891b2]'
               }`}
             >
               {voiceState.isMuted ? (
@@ -193,7 +193,7 @@ export function AudioAdPlayerBar() {
           </div>
 
           {/* أزرار التبديل السريع بين الإعلانات الصوتية البشرية المسجلة (MP3) */}
-          <div className="flex items-center gap-1.5 pt-1 border-t border-slate-100 dark:border-teal-800/70 overflow-x-auto">
+          <div className="flex items-center gap-1.5 pt-1 border-t border-slate-100 dark:border-slate-700/70 overflow-x-auto">
             {AUDIO_AD_TRACKS.map((track) => {
               const selected = voiceState.trackId === track.id;
               return (
@@ -206,8 +206,8 @@ export function AudioAdPlayerBar() {
                   }}
                   className={`rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition-colors whitespace-nowrap shrink-0 ${
                     selected
-                      ? 'bg-[#0F4C5C] text-white dark:bg-[#FF5E1A]'
-                      : 'bg-slate-100 dark:bg-[#0D2B35] text-[#0F4C5C] dark:text-teal-100 hover:bg-orange-50 dark:hover:bg-[#143945]'
+                      ? 'bg-[#0f2f4f] text-white dark:bg-[#0891b2]'
+                      : 'bg-slate-100 dark:bg-[#1e293b] text-[#0f2f4f] dark:text-slate-100 hover:bg-sky-50 dark:hover:bg-[#163a5f]'
                   }`}
                 >
                   {track.id === 'app-promo'

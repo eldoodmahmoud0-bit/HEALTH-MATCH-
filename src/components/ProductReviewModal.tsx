@@ -105,7 +105,7 @@ export function ProductReviewModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.18 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#093642]/60 backdrop-blur-xs p-4 overflow-y-auto"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0f2f4f]/60 backdrop-blur-xs p-4 overflow-y-auto"
           role="dialog"
           aria-modal="true"
           aria-label={`${t.home.reviewsBtn}: ${product.name}`}
@@ -117,11 +117,11 @@ export function ProductReviewModal({
             exit={{ opacity: 0, scale: 0.96, y: 8 }}
             transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-3xl bg-white border border-orange-200/80 p-5 sm:p-6 space-y-4 my-auto max-h-[90vh] overflow-y-auto hm-shadow-hero"
+            className="w-full max-w-md rounded-3xl bg-white border border-sky-200/80 p-5 sm:p-6 space-y-4 my-auto max-h-[90vh] overflow-y-auto hm-shadow-hero"
           >
-            <div className="flex items-center justify-between gap-3 border-b border-orange-100 pb-3">
-              <div className="flex items-center gap-2 text-[#0F4C5C] min-w-0">
-                <MessageSquarePlus className="w-5 h-5 text-[#FF5E1A] shrink-0" />
+            <div className="flex items-center justify-between gap-3 border-b border-sky-100 pb-3">
+              <div className="flex items-center gap-2 text-[#0f2f4f] min-w-0">
+                <MessageSquarePlus className="w-5 h-5 text-[#0891b2] shrink-0" />
                 <h2 className="font-display text-lg font-extrabold truncate">
                   {isAr ? 'تقييم المنتج السريع' : `Quick ${t.home.reviewsBtn}`}
                 </h2>
@@ -133,15 +133,15 @@ export function ProductReviewModal({
                   onClose();
                 }}
                 aria-label={t.common.close}
-                className="flex h-10 w-10 items-center justify-center rounded-xl border border-orange-200 text-[#0F4C5C] hover:bg-[#FFF5EA] active:scale-[0.94] transition-all shrink-0"
+                className="flex h-10 w-10 items-center justify-center rounded-xl border border-sky-200 text-[#0f2f4f] hover:bg-[#ecfeff] active:scale-[0.94] transition-all shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="rounded-2xl bg-gradient-to-l from-[#FFF8EE] to-[#F3FCF9] border border-orange-200/70 px-4 py-3">
-              <p className="text-[11px] font-bold text-[#FF5E1A]">{product.brandName}</p>
-              <p className="font-display text-sm font-extrabold text-[#0F4C5C] mt-0.5">
+            <div className="rounded-2xl bg-gradient-to-l from-[#e6f9f8] to-[#ecfdf9] border border-sky-200/70 px-4 py-3">
+              <p className="text-[11px] font-bold text-[#0891b2]">{product.brandName}</p>
+              <p className="font-display text-sm font-extrabold text-[#0f2f4f] mt-0.5">
                 {product.name}
               </p>
               <p className="text-[11px] text-slate-600 mt-1">
@@ -157,10 +157,10 @@ export function ProductReviewModal({
 
             {submitted ? (
               <div className="py-4 text-center space-y-3">
-                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-100 text-[#059669]">
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-100 text-[#10b981]">
                   <CheckCircle2 className="w-6 h-6" />
                 </div>
-                <h3 className="font-display text-base font-extrabold text-[#0F4C5C]">
+                <h3 className="font-display text-base font-extrabold text-[#0f2f4f]">
                   {isAr
                     ? 'شكراً لمشاركتك! تم نشر تقييمك بنجاح'
                     : 'Thank you! Your review has been published'}
@@ -176,7 +176,7 @@ export function ProductReviewModal({
                     playHapticFeedback('tap');
                     onClose();
                   }}
-                  className="rounded-xl bg-[#0F4C5C] px-6 py-2.5 text-xs font-bold text-white hover:bg-[#0B3B49] active:scale-[0.97] transition-all min-h-[42px]"
+                  className="rounded-xl bg-[#0f2f4f] px-6 py-2.5 text-xs font-bold text-white hover:bg-[#0c4a6e] active:scale-[0.97] transition-all min-h-[42px]"
                 >
                   {t.common.close}
                 </button>
@@ -185,15 +185,15 @@ export function ProductReviewModal({
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-2">
-                    <label className="text-xs font-bold text-[#0F4C5C]">
+                    <label className="text-xs font-bold text-[#0f2f4f]">
                       {isAr ? 'تقييمك بالنجوم (من 1 إلى 5)' : 'Your Star Rating (1-5)'}
                     </label>
-                    <span className="text-xs font-extrabold text-[#FF5E1A] tabular-nums">
+                    <span className="text-xs font-extrabold text-[#0891b2] tabular-nums">
                       {displayRating} / 5 · {ratingLabels[displayRating]}
                     </span>
                   </div>
                   <div
-                    className="flex items-center justify-center gap-2 rounded-2xl border border-orange-200/80 bg-[#FFFCF7] py-2.5 px-3"
+                    className="flex items-center justify-center gap-2 rounded-2xl border border-sky-200/80 bg-[#f8fcff] py-2.5 px-3"
                     onMouseLeave={() => setHoverRating(0)}
                   >
                     {[1, 2, 3, 4, 5].map((starValue) => {
@@ -214,7 +214,7 @@ export function ProductReviewModal({
                           aria-pressed={rating === starValue}
                           className={`flex h-11 w-11 items-center justify-center rounded-xl transition-colors ${
                             active
-                              ? 'text-[#FF8A00] bg-amber-50'
+                              ? 'text-[#0d9488] bg-amber-50'
                               : 'text-slate-300 hover:text-amber-300'
                           }`}
                         >
@@ -226,7 +226,7 @@ export function ProductReviewModal({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
+                  <label className="block text-xs font-bold text-[#0f2f4f] mb-1.5">
                     {t.onboarding.nameLabel}
                   </label>
                   <input
@@ -234,12 +234,12 @@ export function ProductReviewModal({
                     value={authorName}
                     onChange={(e) => setAuthorName(e.target.value)}
                     placeholder={t.onboarding.namePlaceholder}
-                    className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-xs text-slate-800 focus:border-[#FF5E1A] focus:outline-none min-h-[42px]"
+                    className="w-full rounded-xl border border-sky-200 bg-white px-3.5 py-2.5 text-xs text-slate-800 focus:border-[#0891b2] focus:outline-none min-h-[42px]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
+                  <label className="block text-xs font-bold text-[#0f2f4f] mb-1.5">
                     {isAr ? 'تعليقك وتجربتك مع المنتج' : 'Your Experience & Review'}
                   </label>
                   <textarea
@@ -252,7 +252,7 @@ export function ProductReviewModal({
                         ? 'شارك تجربتك مع المنتج، الطعم، وملاءمته لحساسيتك...'
                         : 'Share taste, quality, and allergy safety feedback...'
                     }
-                    className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-xs text-slate-800 focus:border-[#FF5E1A] focus:outline-none"
+                    className="w-full rounded-xl border border-sky-200 bg-white px-3.5 py-2.5 text-xs text-slate-800 focus:border-[#0891b2] focus:outline-none"
                   />
                 </div>
 
@@ -263,14 +263,14 @@ export function ProductReviewModal({
                       playHapticFeedback('tap');
                       onClose();
                     }}
-                    className="rounded-xl border border-orange-200 px-4 py-2.5 text-xs font-bold text-[#0F4C5C] hover:bg-[#FFF5EA] min-h-[42px]"
+                    className="rounded-xl border border-sky-200 px-4 py-2.5 text-xs font-bold text-[#0f2f4f] hover:bg-[#ecfeff] min-h-[42px]"
                   >
                     {t.common.cancel}
                   </button>
                   <button
                     type="submit"
                     disabled={!comment.trim()}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-5 py-2.5 text-xs font-bold text-white shadow-sm hover:from-[#E64D0D] hover:to-[#F57C00] active:scale-[0.97] disabled:opacity-50 transition-all min-h-[42px]"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#0891b2] to-[#0d9488] px-5 py-2.5 text-xs font-bold text-white shadow-sm hover:from-[#0e7490] hover:to-[#0891b2] active:scale-[0.97] disabled:opacity-50 transition-all min-h-[42px]"
                   >
                     <Send className="w-3.5 h-3.5" />
                     <span>{isAr ? 'نشر التقييم (+25 نقطة)' : 'Publish (+25 pts)'}</span>
@@ -280,19 +280,19 @@ export function ProductReviewModal({
             )}
 
             {productReviews.length > 0 && (
-              <div className="border-t border-orange-100 pt-3 space-y-2">
-                <p className="text-xs font-bold text-[#0F4C5C]">
+              <div className="border-t border-sky-100 pt-3 space-y-2">
+                <p className="text-xs font-bold text-[#0f2f4f]">
                   {t.home.reviewsBtn} ({productReviews.length})
                 </p>
                 <div className="space-y-2 max-h-36 overflow-y-auto ps-1">
                   {productReviews.slice(0, 3).map((rev) => (
                     <div
                       key={rev.id}
-                      className="rounded-xl border border-orange-100 bg-[#FFFCF7] px-3 py-2 text-xs space-y-1"
+                      className="rounded-xl border border-sky-100 bg-[#f8fcff] px-3 py-2 text-xs space-y-1"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-bold text-[#0F4C5C]">{rev.authorName}</span>
-                        <span className="inline-flex items-center gap-0.5 text-[#FF8A00] font-bold tabular-nums">
+                        <span className="font-bold text-[#0f2f4f]">{rev.authorName}</span>
+                        <span className="inline-flex items-center gap-0.5 text-[#0d9488] font-bold tabular-nums">
                           <Star className="w-3 h-3 fill-current" />
                           <span>{rev.rating}.0</span>
                         </span>

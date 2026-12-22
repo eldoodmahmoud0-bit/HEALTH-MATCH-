@@ -18,7 +18,7 @@ import {
   generateEgyptianCatalog,
 } from './egyptianCatalogGenerator';
 
-export const PRODUCT_DATA_LAST_UPDATED = '30 نوفمبر 2026';
+export const PRODUCT_DATA_LAST_UPDATED = '1/1/2027';
 
 export const CATEGORY_FIXED_ADS: Record<AllergyKey, CategoryFixedAd> = {
   lactose: {
@@ -675,7 +675,7 @@ export const ALLERGY_CATEGORIES: AllergyCategory[] = [
     description: 'حليب خالي من اللاكتوز وبدائل نباتية من الشوفان وجوز الهند خالية من سكر الحليب.',
     image: '/src/assets/images/brand_ad_almarai_labanita_1796060127303.jpg',
     avoidKeywords: ['حليب', 'لاكتوز', 'مصل اللبن', 'كازين', 'زبدة', 'قشدة', 'جبن'],
-    accentTint: '#E0F2FE',
+    accentTint: '#cffafe',
   },
   {
     id: 'gluten',

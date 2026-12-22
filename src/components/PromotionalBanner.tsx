@@ -449,7 +449,7 @@ export function PromotionalBanner({
       aria-label="إعلانات وعروض الشركات الموسمية"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
-      className="relative overflow-hidden rounded-3xl bg-[#0B3D4B] border border-orange-200/70 hm-shadow-hero"
+      className="relative overflow-hidden rounded-3xl bg-[#0B3D4B] border border-sky-200/70 hm-shadow-hero"
     >
       <div className="relative min-h-[420px] md:min-h-[480px] w-full">
         <AnimatePresence mode="wait">
@@ -522,7 +522,7 @@ export function PromotionalBanner({
             )}
 
             <div
-              className="pointer-events-none absolute inset-0 bg-gradient-to-l from-[#093642]/88 via-[#0F4C5C]/58 to-[#FF5E1A]/20"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-l from-[#0f2f4f]/88 via-[#0f2f4f]/58 to-[#0891b2]/20"
               aria-hidden="true"
             />
             <div
@@ -545,7 +545,7 @@ export function PromotionalBanner({
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-bold">
                 {isVideoAvailable && (
                   <>
-                    <span className="inline-flex items-center gap-1 rounded-lg bg-[#FF5E1A]/90 px-2 py-0.5 text-[11px] font-extrabold text-white">
+                    <span className="inline-flex items-center gap-1 rounded-lg bg-[#0891b2]/90 px-2 py-0.5 text-[11px] font-extrabold text-white">
                       <Film className="w-3.5 h-3.5" />
                       <span>{isAr ? 'فيديو إعلاني' : 'Video Ad'}</span>
                     </span>
@@ -558,13 +558,13 @@ export function PromotionalBanner({
                 <span className="text-white/50" aria-hidden="true">
                   ·
                 </span>
-                <span className="text-teal-100">{currentSlide.seasonLabel}</span>
+                <span className="text-slate-100">{currentSlide.seasonLabel}</span>
                 {loading && (
                   <>
                     <span className="text-white/50" aria-hidden="true">
                       ·
                     </span>
-                    <span className="text-teal-200 font-normal">{t.common.loading}</span>
+                    <span className="text-slate-300 font-normal">{t.common.loading}</span>
                   </>
                 )}
               </div>
@@ -573,7 +573,7 @@ export function PromotionalBanner({
                 {currentSlide.headline}
               </h1>
 
-              <p className="text-sm md:text-base text-teal-50/95 max-w-xl leading-relaxed">
+              <p className="text-sm md:text-base text-sky-50/95 max-w-xl leading-relaxed">
                 {currentSlide.subtext}
               </p>
 
@@ -638,7 +638,7 @@ export function PromotionalBanner({
                   <button
                     type="button"
                     onClick={handleSkipOrClosePromoVideo}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-[#093642]/75 hover:bg-[#093642] backdrop-blur-md px-3.5 py-2 text-xs font-bold text-white/95 min-h-[40px] active:scale-[0.97] transition-all"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-[#0f2f4f]/75 hover:bg-[#0f2f4f] backdrop-blur-md px-3.5 py-2 text-xs font-bold text-white/95 min-h-[40px] active:scale-[0.97] transition-all"
                   >
                     <SkipForward className="w-4 h-4" />
                     <span>
@@ -658,7 +658,7 @@ export function PromotionalBanner({
 
           <div className="flex flex-col gap-4 pt-6">
             {voiceState.error && (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300/40 bg-[#093642]/90 px-3.5 py-2 text-xs text-amber-100 backdrop-blur-md">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300/40 bg-[#0f2f4f]/90 px-3.5 py-2 text-xs text-amber-100 backdrop-blur-md">
                 <span>{voiceState.error}</span>
                 <button
                   type="button"
@@ -675,7 +675,7 @@ export function PromotionalBanner({
                 <button
                   type="button"
                   onClick={handlePrimaryAction}
-                  className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-[#FF5E1A] via-[#FF7715] to-[#FF9800] px-6 py-3.5 text-sm font-bold text-white shadow-[0_12px_26px_-8px_rgba(255,94,26,0.55)] hover:-translate-y-0.5 hover:shadow-[0_16px_32px_-8px_rgba(255,94,26,0.65)] active:scale-[0.97] transition-all whitespace-nowrap shrink-0 min-h-[44px]"
+                  className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-[#0891b2] via-[#0ea5e9] to-[#38bdf8] px-6 py-3.5 text-sm font-bold text-white shadow-[0_12px_26px_-8px_rgba(8,145,178,0.55)] hover:-translate-y-0.5 hover:shadow-[0_16px_32px_-8px_rgba(8,145,178,0.65)] active:scale-[0.97] transition-all whitespace-nowrap shrink-0 min-h-[44px]"
                 >
                   <span>{currentSlide.ctaLabel}</span>
                   {isRtl ? <ArrowLeft className="w-4 h-4" /> : <ArrowRight className="w-4 h-4" />}
@@ -790,7 +790,7 @@ export function PromotionalBanner({
                     }}
                     className={`h-1.5 rounded-full transition-all duration-300 ${
                       isSelected
-                        ? 'w-11 bg-gradient-to-l from-[#FF5E1A] to-[#FFC145]'
+                        ? 'w-11 bg-gradient-to-l from-[#0891b2] to-[#FFC145]'
                         : 'w-4 bg-white/40 hover:bg-white/75'
                     }`}
                   />

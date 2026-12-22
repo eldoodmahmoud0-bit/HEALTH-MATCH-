@@ -1,10 +1,18 @@
+export type ShelfLifeStatus = 'fresh' | 'soon' | 'expired';
+
 export interface ShelfLifeInfo {
   productionDate: string;
   expiryDate: string;
   daysRemaining: number;
-  status: 'fresh' | 'soon' | 'expired';
+  totalShelfLifeDays: number;
+  progressPct: number;
+  status: ShelfLifeStatus;
   statusLabel: string;
+  statusLabelEn: string;
+  isUrgent: boolean;
   isEstimated: boolean;
+  alertMessageAr?: string;
+  alertMessageEn?: string;
 }
 
 function hashSeed(input: string): number {
@@ -31,10 +39,68 @@ function inferShelfLifeDays(name: string, category?: string): number {
   return 270;
 }
 
+function buildShelfLifeMeta(
+  daysRemaining: number,
+  totalShelfLifeDays: number
+): Pick<
+  ShelfLifeInfo,
+  | 'status'
+  | 'statusLabel'
+  | 'statusLabelEn'
+  | 'progressPct'
+  | 'isUrgent'
+  | 'alertMessageAr'
+  | 'alertMessageEn'
+> {
+  const safeTotal = Math.max(1, totalShelfLifeDays);
+  const progressPct = Math.max(0, Math.min(100, Math.round((daysRemaining / safeTotal) * 100)));
+  const status: ShelfLifeStatus =
+    daysRemaining < 0 ? 'expired' : daysRemaining <= 30 ? 'soon' : 'fresh';
+
+  if (status === 'expired') {
+    const daysAgo = Math.abs(daysRemaining);
+    return {
+      status,
+      statusLabel: 'منتهي الصلاحية',
+      statusLabelEn: 'Expired',
+      progressPct: 0,
+      isUrgent: true,
+      alertMessageAr: `تحذير: صلاحية المنتج انتهت منذ ${daysAgo} ${daysAgo === 1 ? 'يوم' : 'أيام'} — لا يُنصح بالاستخدام.`,
+      alertMessageEn: `Warning: Expired ${daysAgo} day${daysAgo === 1 ? '' : 's'} ago — do not use.`,
+    };
+  }
+
+  if (status === 'soon') {
+    return {
+      status,
+      statusLabel: `قارب على الانتهاء (${daysRemaining} يوم)`,
+      statusLabelEn: `Expiring soon (${daysRemaining}d)`,
+      progressPct: Math.max(6, progressPct),
+      isUrgent: daysRemaining <= 14,
+      alertMessageAr:
+        daysRemaining <= 14
+          ? `تنبيه عاجل: متبقي ${daysRemaining} يوم فقط — افحص العبوة واستخدمه قريباً.`
+          : `تنبيه صلاحية: متبقي ${daysRemaining} يوماً — تحقق من تاريخ العبوة قبل الشراء.`,
+      alertMessageEn:
+        daysRemaining <= 14
+          ? `Urgent: Only ${daysRemaining} day${daysRemaining === 1 ? '' : 's'} left — inspect pack and use soon.`
+          : `Shelf-life alert: ${daysRemaining} days left — verify pack date before buying.`,
+    };
+  }
+
+  return {
+    status,
+    statusLabel: 'صلاحية سارية',
+    statusLabelEn: 'Fresh',
+    progressPct,
+    isUrgent: false,
+  };
+}
+
 /**
- * Returns production & expiry dates for any product.
- * Prefers explicit dates stored on the product / Supabase; otherwise computes
- * deterministic realistic shelf-life reference dates by category.
+ * Returns production & expiry dates, remaining shelf-life progress, and alert
+ * metadata for any product. Prefers explicit dates stored on the product / Supabase;
+ * otherwise computes deterministic realistic shelf-life reference dates by category.
  */
 export function getProductShelfLifeInfo(params: {
   idOrBarcode: string;
@@ -50,24 +116,23 @@ export function getProductShelfLifeInfo(params: {
   const hasExplicitExp = Boolean(params.expiryDate && params.expiryDate.trim());
 
   if (hasExplicitProd && hasExplicitExp) {
+    const prodObj = new Date(params.productionDate!.trim());
     const expObj = new Date(params.expiryDate!.trim());
-    const diffMs = Number.isNaN(expObj.getTime()) ? 90 * 86400000 : expObj.getTime() - now.getTime();
+    const validExp = !Number.isNaN(expObj.getTime());
+    const validProd = !Number.isNaN(prodObj.getTime());
+    const diffMs = validExp ? expObj.getTime() - now.getTime() : 90 * 86400000;
     const daysRemaining = Math.ceil(diffMs / 86400000);
-    const status: ShelfLifeInfo['status'] =
-      daysRemaining < 0 ? 'expired' : daysRemaining <= 30 ? 'soon' : 'fresh';
-    const statusLabel =
-      status === 'expired'
-        ? 'منتهي الصلاحية'
-        : status === 'soon'
-          ? `قارب على الانتهاء (${daysRemaining} يوم)`
-          : 'صلاحية سارية';
+    const totalShelfLifeDays =
+      validProd && validExp && expObj.getTime() > prodObj.getTime()
+        ? Math.max(1, Math.round((expObj.getTime() - prodObj.getTime()) / 86400000))
+        : inferShelfLifeDays(params.name, params.category);
 
     return {
       productionDate: params.productionDate!.trim(),
       expiryDate: params.expiryDate!.trim(),
       daysRemaining,
-      status,
-      statusLabel,
+      totalShelfLifeDays,
+      ...buildShelfLifeMeta(daysRemaining, totalShelfLifeDays),
       isEstimated: false,
     };
   }
@@ -79,21 +144,13 @@ export function getProductShelfLifeInfo(params: {
   const prod = new Date(now.getTime() - ageDays * 86400000);
   const exp = new Date(prod.getTime() + shelfLifeDays * 86400000);
   const daysRemaining = Math.ceil((exp.getTime() - now.getTime()) / 86400000);
-  const status: ShelfLifeInfo['status'] =
-    daysRemaining < 0 ? 'expired' : daysRemaining <= 30 ? 'soon' : 'fresh';
-  const statusLabel =
-    status === 'expired'
-      ? 'منتهي الصلاحية'
-      : status === 'soon'
-        ? `قارب على الانتهاء (${daysRemaining} يوم)`
-        : 'صلاحية سارية';
 
   return {
     productionDate: hasExplicitProd ? params.productionDate!.trim() : formatDateIso(prod),
     expiryDate: hasExplicitExp ? params.expiryDate!.trim() : formatDateIso(exp),
     daysRemaining,
-    status,
-    statusLabel,
+    totalShelfLifeDays: shelfLifeDays,
+    ...buildShelfLifeMeta(daysRemaining, shelfLifeDays),
     isEstimated: true,
   };
 }

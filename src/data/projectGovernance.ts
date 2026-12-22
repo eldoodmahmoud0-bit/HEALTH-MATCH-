@@ -47,7 +47,7 @@ export const PROJECT_GOVERNANCE_META = {
 export const BASIC_DOC_SPECS: GovernanceKeyValue[] = [
   { label: 'الإصدار', value: '2027.3.0', mono: true },
   { label: 'الشركات المالكة', value: 'SMARTSK W.W.W / MAHMOUD', mono: true },
-  { label: 'الهوية البصرية', value: 'البرتقالي الملكي (#FF6F00) والأبيض النقي' },
+  { label: 'الهوية البصرية', value: 'البرتقالي الملكي (#0891b2) والأبيض النقي' },
   { label: 'التأثيرات', value: 'اهتزاز تفاعلي وصوت ناعم (soft_click)' },
 ];
 

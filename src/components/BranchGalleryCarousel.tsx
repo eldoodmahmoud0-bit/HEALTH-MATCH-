@@ -76,7 +76,7 @@ export function BranchGalleryCarousel({
             goPrev();
           }
         }}
-        className="relative aspect-[16/9] w-full overflow-hidden rounded-2xl bg-gradient-to-br from-[#0F4C5C] to-[#137868] select-none touch-pan-y"
+        className="relative aspect-[16/9] w-full overflow-hidden rounded-2xl bg-gradient-to-br from-[#0f2f4f] to-[#0891b2] select-none touch-pan-y"
       >
         {!slideFailed && currentPhoto ? (
           <img
@@ -152,7 +152,7 @@ export function BranchGalleryCarousel({
                         setActiveIndex(idx);
                       }}
                       className={`h-1.5 rounded-full transition-all ${
-                        isCurrent ? 'w-6 bg-[#FF8A00]' : 'w-2 bg-white/55 hover:bg-white/85'
+                        isCurrent ? 'w-6 bg-[#0d9488]' : 'w-2 bg-white/55 hover:bg-white/85'
                       }`}
                     />
                   );
@@ -179,9 +179,9 @@ export function BranchGalleryCarousel({
                   setActiveIndex(idx);
                 }}
                 aria-label={`عرض ${photo.caption}`}
-                className={`relative aspect-[4/3] overflow-hidden rounded-xl border-2 bg-[#0F4C5C]/15 transition-all ${
+                className={`relative aspect-[4/3] overflow-hidden rounded-xl border-2 bg-[#0f2f4f]/15 transition-all ${
                   active
-                    ? 'border-[#FF5E1A] ring-2 ring-[#FF5E1A]/30 opacity-100'
+                    ? 'border-[#0891b2] ring-2 ring-[#0891b2]/30 opacity-100'
                     : 'border-transparent opacity-75 hover:opacity-100'
                 }`}
               >
@@ -199,7 +199,7 @@ export function BranchGalleryCarousel({
                     className="h-full w-full object-cover"
                   />
                 ) : (
-                  <div className="h-full w-full flex items-center justify-center bg-[#0F4C5C]/20 text-[#0F4C5C] dark:text-teal-200">
+                  <div className="h-full w-full flex items-center justify-center bg-[#0f2f4f]/20 text-[#0f2f4f] dark:text-slate-300">
                     <Camera className="w-4 h-4" />
                   </div>
                 )}

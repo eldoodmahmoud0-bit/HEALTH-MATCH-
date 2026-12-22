@@ -45,12 +45,12 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, ErrorBoundaryS
       return (
         <div
           dir={isRtl ? 'rtl' : 'ltr'}
-          className={`min-h-screen flex items-center justify-center bg-[#F7FAF9] p-6 ${
+          className={`min-h-screen flex items-center justify-center bg-[#f8fafc] p-6 ${
             isRtl ? 'text-right' : 'text-left'
           }`}
         >
-          <div className="max-w-md w-full rounded-3xl border border-orange-200 bg-white p-6 space-y-4 shadow-lg">
-            <h1 className="font-display text-xl font-extrabold text-[#0F4C5C]">
+          <div className="max-w-md w-full rounded-3xl border border-sky-200 bg-white p-6 space-y-4 shadow-lg">
+            <h1 className="font-display text-xl font-extrabold text-[#0f2f4f]">
               {isRtl ? 'حدث توقف مؤقت في التطبيق' : 'Temporary App Recovery Needed'}
             </h1>
             <p className="text-sm text-slate-600 leading-relaxed">
@@ -61,7 +61,7 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, ErrorBoundaryS
             <button
               type="button"
               onClick={() => void this.handleRecover()}
-              className="w-full rounded-2xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-5 py-3 text-sm font-extrabold text-white shadow-md hover:brightness-105 transition-all min-h-[46px]"
+              className="w-full rounded-2xl bg-gradient-to-l from-[#0891b2] to-[#0d9488] px-5 py-3 text-sm font-extrabold text-white shadow-md hover:brightness-105 transition-all min-h-[46px]"
             >
               {isRtl ? 'إعادة تشغيل التطبيق الآن' : 'Restart App Now'}
             </button>

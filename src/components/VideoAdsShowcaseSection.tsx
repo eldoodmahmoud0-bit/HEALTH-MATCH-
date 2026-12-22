@@ -230,15 +230,15 @@ export function VideoAdsShowcaseSection({
     >
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
-          <div className="inline-flex items-center gap-2 text-xs font-extrabold text-[#FF5E1A]">
+          <div className="inline-flex items-center gap-2 text-xs font-extrabold text-[#0891b2]">
             <Film className="w-4 h-4" />
             <span>{isAr ? 'إعلانات فيديو حصرية من الإدارة' : 'Featured Video Campaigns'}</span>
           </div>
-          <h2 className="font-display text-2xl md:text-3xl font-extrabold text-[#0F4C5C] dark:text-teal-50 mt-0.5">
+          <h2 className="font-display text-2xl md:text-3xl font-extrabold text-[#0f2f4f] dark:text-sky-50 mt-0.5">
             {isAr ? 'شاهد فيديوهات إعلانات الشركات' : 'Watch Partner Video Ads'}
           </h2>
         </div>
-        <p className="text-xs text-slate-600 dark:text-teal-200/80">
+        <p className="text-xs text-slate-600 dark:text-slate-300/80">
           {isAr
             ? 'تتوقف موسيقى الخلفية تلقائياً بمجرد تشغيل أي فيديو إعلاني، وتعود عند إيقافه أو انتهائه.'
             : 'Background music pauses automatically whenever any video ad plays and resumes afterwards.'}
@@ -260,7 +260,7 @@ export function VideoAdsShowcaseSection({
             <article
               key={ad.id}
               data-hm-ad-player="true"
-              className="rounded-3xl border border-orange-200/80 dark:border-teal-800 bg-white dark:bg-[#081F26] overflow-hidden flex flex-col justify-between hm-shadow-card transition-all hover:-translate-y-1"
+              className="rounded-3xl border border-sky-200/80 dark:border-slate-700 bg-white dark:bg-[#0f172a] overflow-hidden flex flex-col justify-between hm-shadow-card transition-all hover:-translate-y-1"
             >
               <div>
                 <div className="relative aspect-video w-full bg-[#07242C] overflow-hidden">
@@ -297,7 +297,7 @@ export function VideoAdsShowcaseSection({
                         </div>
                       </div>
                     ) : (
-                      <div className="w-full h-full flex flex-col items-center justify-center p-4 text-center text-xs text-teal-100 gap-1.5">
+                      <div className="w-full h-full flex flex-col items-center justify-center p-4 text-center text-xs text-slate-100 gap-1.5">
                         <Film className="w-6 h-6 text-amber-300" />
                         <span>{isAr ? 'تعذر تشغيل ملف الفيديو حالياً.' : 'Video unavailable.'}</span>
                       </div>
@@ -345,16 +345,16 @@ export function VideoAdsShowcaseSection({
                     <button
                       type="button"
                       onClick={() => void handleTogglePlay(ad.id)}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 dark:border-teal-700 bg-[#F0FDFA] dark:bg-[#0B2832] px-3 py-1.5 text-xs font-extrabold text-[#0F4C5C] dark:text-teal-100 hover:border-[#FF5E1A] min-h-[36px]"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 dark:border-slate-600 bg-[#ecfeff] dark:bg-[#15223e] px-3 py-1.5 text-xs font-extrabold text-[#0f2f4f] dark:text-slate-100 hover:border-[#0891b2] min-h-[36px]"
                     >
                       {isPlaying ? (
                         <>
-                          <Pause className="w-3.5 h-3.5 text-[#FF5E1A]" />
+                          <Pause className="w-3.5 h-3.5 text-[#0891b2]" />
                           <span>{isAr ? 'إيقاف' : 'Pause'}</span>
                         </>
                       ) : (
                         <>
-                          <Play className="w-3.5 h-3.5 text-[#059669]" />
+                          <Play className="w-3.5 h-3.5 text-[#10b981]" />
                           <span>{isAr ? 'تشغيل' : 'Play'}</span>
                         </>
                       )}
@@ -363,7 +363,7 @@ export function VideoAdsShowcaseSection({
                     <button
                       type="button"
                       onClick={() => void handleToggleMute(ad.id)}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-orange-200 dark:border-teal-700 bg-[#FFF8EE] dark:bg-[#0B2832] px-3 py-1.5 text-xs font-extrabold text-[#0F4C5C] dark:text-teal-100 hover:border-[#FF5E1A] min-h-[36px]"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 dark:border-slate-600 bg-[#e6f9f8] dark:bg-[#15223e] px-3 py-1.5 text-xs font-extrabold text-[#0f2f4f] dark:text-slate-100 hover:border-[#0891b2] min-h-[36px]"
                     >
                       {isMuted ? (
                         <>
@@ -372,7 +372,7 @@ export function VideoAdsShowcaseSection({
                         </>
                       ) : (
                         <>
-                          <Volume2 className="w-3.5 h-3.5 text-[#059669]" />
+                          <Volume2 className="w-3.5 h-3.5 text-[#10b981]" />
                           <span>{isAr ? 'كتم الصوت' : 'Mute'}</span>
                         </>
                       )}
@@ -381,7 +381,7 @@ export function VideoAdsShowcaseSection({
                     <button
                       type="button"
                       onClick={() => handleDismissAd(ad.id)}
-                      className="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-teal-800 px-3 py-1.5 text-xs font-bold text-slate-600 dark:text-teal-200 hover:text-red-600 min-h-[36px]"
+                      className="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs font-bold text-slate-600 dark:text-slate-300 hover:text-red-600 min-h-[36px]"
                     >
                       <span>{isAr ? 'تخطي' : 'Skip'}</span>
                     </button>
@@ -390,28 +390,28 @@ export function VideoAdsShowcaseSection({
 
                 <div className="p-4 sm:p-5 space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span className="font-extrabold text-[#FF5E1A]">{ad.sponsorName}</span>
+                    <span className="font-extrabold text-[#0891b2]">{ad.sponsorName}</span>
                     {isSafe && (
-                      <span className="inline-flex items-center gap-1 font-bold text-[#059669] dark:text-emerald-300">
+                      <span className="inline-flex items-center gap-1 font-bold text-[#10b981] dark:text-emerald-300">
                         <ShieldCheck className="w-3.5 h-3.5" />
                         <span>{isAr ? `آمن لـ ${activeProfile.name}` : 'Safe for you'}</span>
                       </span>
                     )}
                   </div>
 
-                  <h3 className="font-display text-base sm:text-lg font-extrabold text-[#0F4C5C] dark:text-teal-50 leading-snug">
+                  <h3 className="font-display text-base sm:text-lg font-extrabold text-[#0f2f4f] dark:text-sky-50 leading-snug">
                     {ad.title}
                   </h3>
 
                   {ad.description && (
-                    <p className="text-xs text-slate-600 dark:text-teal-200/80 leading-relaxed line-clamp-2">
+                    <p className="text-xs text-slate-600 dark:text-slate-300/80 leading-relaxed line-clamp-2">
                       {ad.description}
                     </p>
                   )}
                 </div>
               </div>
 
-              <div className="px-4 sm:px-5 pb-4 pt-3 border-t border-orange-100/80 dark:border-teal-800/70 flex flex-wrap items-center gap-2">
+              <div className="px-4 sm:px-5 pb-4 pt-3 border-t border-sky-100/80 dark:border-slate-700/70 flex flex-wrap items-center gap-2">
                 {ad.brandId && ad.brandId !== 'all' && (
                   <button
                     type="button"
@@ -419,7 +419,7 @@ export function VideoAdsShowcaseSection({
                       pauseAllVideos();
                       onSelectBrand(ad.brandId!);
                     }}
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-4 py-2.5 text-xs font-extrabold text-white shadow-xs hover:brightness-105 min-h-[40px]"
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-l from-[#0891b2] to-[#0d9488] px-4 py-2.5 text-xs font-extrabold text-white shadow-xs hover:brightness-105 min-h-[40px]"
                   >
                     <span>{isAr ? 'تسوق منتجات الشركة' : 'Shop Brand'}</span>
                     {isRtl ? <ArrowLeft className="w-3.5 h-3.5" /> : <ArrowRight className="w-3.5 h-3.5" />}
@@ -430,16 +430,16 @@ export function VideoAdsShowcaseSection({
                   <button
                     type="button"
                     onClick={() => void handleCopyCode(ad.id, ad.promoCode!)}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-teal-200 dark:border-teal-700 bg-[#F0FDFA] dark:bg-[#0B2832] px-3.5 py-2.5 text-xs font-mono font-bold text-[#0F4C5C] dark:text-teal-100 hover:border-[#FF5E1A] min-h-[40px]"
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-sky-200 dark:border-slate-600 bg-[#ecfeff] dark:bg-[#15223e] px-3.5 py-2.5 text-xs font-mono font-bold text-[#0f2f4f] dark:text-slate-100 hover:border-[#0891b2] min-h-[40px]"
                   >
                     {copiedId === ad.id ? (
                       <>
-                        <Check className="w-3.5 h-3.5 text-[#059669]" />
+                        <Check className="w-3.5 h-3.5 text-[#10b981]" />
                         <span>{ad.promoCode}</span>
                       </>
                     ) : (
                       <>
-                        <Copy className="w-3.5 h-3.5 text-[#FF5E1A]" />
+                        <Copy className="w-3.5 h-3.5 text-[#0891b2]" />
                         <span>{ad.promoCode}</span>
                       </>
                     )}

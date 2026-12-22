@@ -56,7 +56,7 @@ export function LoyaltyPointsCard({
   return (
     <div
       dir={dir}
-      className="rounded-3xl border border-amber-300/80 bg-gradient-to-br from-[#0F4C5C] via-[#135E6E] to-[#0B3945] text-white p-5 sm:p-6 shadow-[0_14px_34px_-14px_rgba(15,76,92,0.55)]"
+      className="rounded-3xl border border-amber-300/80 bg-gradient-to-br from-[#0f2f4f] via-[#135E6E] to-[#0B3945] text-white p-5 sm:p-6 shadow-[0_14px_34px_-14px_rgba(15,47,79,0.55)]"
     >
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
         {/* Member Loyalty Details */}
@@ -66,12 +66,12 @@ export function LoyaltyPointsCard({
               <Award className="w-4 h-4" />
               <span>{t.loyalty.barcodeCardTitle}</span>
             </div>
-            <span className="font-mono text-xs text-teal-200">{loyaltyId}</span>
+            <span className="font-mono text-xs text-slate-300">{loyaltyId}</span>
           </div>
 
           <div className="flex flex-wrap items-baseline justify-between gap-4">
             <div>
-              <p className="text-xs text-teal-100/85">
+              <p className="text-xs text-slate-100/85">
                 {isAr ? 'صاحب الكرت' : 'Cardholder'}
               </p>
               <h3 className="font-display text-xl font-extrabold text-white">
@@ -86,7 +86,7 @@ export function LoyaltyPointsCard({
             </div>
           </div>
 
-          <p className="text-xs text-teal-50/90 leading-relaxed flex items-center gap-1.5">
+          <p className="text-xs text-sky-50/90 leading-relaxed flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5 text-amber-300 shrink-0" />
             <span>
               {unlockedRewardsCount > 0
@@ -107,7 +107,7 @@ export function LoyaltyPointsCard({
                 setWheelOpen((v) => !v);
               }}
               aria-expanded={wheelOpen}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-amber-400 to-amber-300 px-4 py-2 text-xs font-extrabold text-[#093642] shadow-sm hover:from-amber-300 hover:to-amber-200 active:scale-[0.97] transition-all min-h-[40px]"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-amber-400 to-amber-300 px-4 py-2 text-xs font-extrabold text-[#0f2f4f] shadow-sm hover:from-amber-300 hover:to-amber-200 active:scale-[0.97] transition-all min-h-[40px]"
             >
               <Gift className="w-3.5 h-3.5" />
               <span>
@@ -126,7 +126,7 @@ export function LoyaltyPointsCard({
                   playHapticFeedback('tap');
                   onScanLoyaltyCode(ean13);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF9500] px-4 py-2 text-xs font-bold text-white shadow-sm hover:from-[#E64D0D] hover:to-[#F57C00] active:scale-[0.97] transition-all min-h-[40px]"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#0891b2] to-[#10b981] px-4 py-2 text-xs font-bold text-white shadow-sm hover:from-[#0e7490] hover:to-[#0891b2] active:scale-[0.97] transition-all min-h-[40px]"
               >
                 <ScanLine className="w-3.5 h-3.5" />
                 <span>{isAr ? 'فحص وتفعيل الكرت بالماسح' : t.common.scanNow}</span>
@@ -152,9 +152,9 @@ export function LoyaltyPointsCard({
 
         {/* Scannable EAN-13 Sticker */}
         <div className="lg:col-span-5 bg-white text-slate-900 rounded-2xl p-3.5 sm:p-4 flex flex-col items-center justify-center shadow-inner">
-          <div className="w-full flex items-center justify-between text-[10px] font-bold text-[#0F4C5C] mb-1.5 px-1">
+          <div className="w-full flex items-center justify-between text-[10px] font-bold text-[#0f2f4f] mb-1.5 px-1">
             <span>HEALTH MATCH LOYALTY</span>
-            <span className="font-mono text-[#FF5E1A]">{healthPoints} PTS</span>
+            <span className="font-mono text-[#0891b2]">{healthPoints} PTS</span>
           </div>
           <svg
             viewBox={`0 0 ${modules.length} 46`}

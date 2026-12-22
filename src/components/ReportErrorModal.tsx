@@ -87,7 +87,7 @@ export function ReportErrorModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.18 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#093642]/60 backdrop-blur-xs p-4 overflow-y-auto"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0f2f4f]/60 backdrop-blur-xs p-4 overflow-y-auto"
           role="dialog"
           aria-modal="true"
           aria-label={isAr ? 'بلّغ عن معلومة غير صحيحة' : 'Report Product Data Error'}
@@ -99,11 +99,11 @@ export function ReportErrorModal({
             exit={{ opacity: 0, scale: 0.96, y: 8 }}
             transition={{ duration: 0.2 }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-3xl bg-white border border-orange-200/80 p-5 sm:p-6 space-y-4 my-auto hm-shadow-hero"
+            className="w-full max-w-md rounded-3xl bg-white border border-sky-200/80 p-5 sm:p-6 space-y-4 my-auto hm-shadow-hero"
           >
-            <div className="flex items-center justify-between gap-3 border-b border-orange-100 pb-3">
-              <div className="flex items-center gap-2 text-[#0F4C5C]">
-                <Flag className="w-5 h-5 text-[#FF5E1A]" />
+            <div className="flex items-center justify-between gap-3 border-b border-sky-100 pb-3">
+              <div className="flex items-center gap-2 text-[#0f2f4f]">
+                <Flag className="w-5 h-5 text-[#0891b2]" />
                 <h2 className="font-display text-lg font-extrabold">
                   {isAr ? 'بلّغ عن غلط في البيانات' : 'Report Data Issue'}
                 </h2>
@@ -112,7 +112,7 @@ export function ReportErrorModal({
                 type="button"
                 onClick={resetAndClose}
                 aria-label={t.common.close}
-                className="flex h-9 w-9 items-center justify-center rounded-xl border border-orange-200 text-[#0F4C5C] hover:bg-[#FFF5EA]"
+                className="flex h-9 w-9 items-center justify-center rounded-xl border border-sky-200 text-[#0f2f4f] hover:bg-[#ecfeff]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -120,10 +120,10 @@ export function ReportErrorModal({
 
             {submittedId ? (
               <div className="py-4 text-center space-y-3">
-                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-100 text-[#059669]">
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-100 text-[#10b981]">
                   <CheckCircle2 className="w-6 h-6" />
                 </div>
-                <h3 className="font-display text-base font-extrabold text-[#0F4C5C]">
+                <h3 className="font-display text-base font-extrabold text-[#0f2f4f]">
                   {isAr
                     ? 'شكراً لحرصك! تم استلام بلاغك للمراجعة الفورية'
                     : 'Thank you! Your report was submitted for review'}
@@ -136,15 +136,15 @@ export function ReportErrorModal({
                 <button
                   type="button"
                   onClick={resetAndClose}
-                  className="rounded-xl bg-[#0F4C5C] px-6 py-2.5 text-xs font-bold text-white hover:bg-[#0B3B49] min-h-[40px]"
+                  className="rounded-xl bg-[#0f2f4f] px-6 py-2.5 text-xs font-bold text-white hover:bg-[#0c4a6e] min-h-[40px]"
                 >
                   {t.common.close}
                 </button>
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="rounded-xl bg-[#FFF8EE] border border-orange-200/70 px-3.5 py-2.5 text-xs">
-                  <p className="font-bold text-[#0F4C5C] truncate">{itemName}</p>
+                <div className="rounded-xl bg-[#e6f9f8] border border-sky-200/70 px-3.5 py-2.5 text-xs">
+                  <p className="font-bold text-[#0f2f4f] truncate">{itemName}</p>
                   {barcode && (
                     <p className="font-mono text-[11px] text-slate-500 mt-0.5 tabular-nums">
                       {t.scanner.barcodeTab}: {barcode}
@@ -153,13 +153,13 @@ export function ReportErrorModal({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
+                  <label className="block text-xs font-bold text-[#0f2f4f] mb-1.5">
                     {isAr ? 'نوع الخطأ المكتشف' : 'Issue Type'}
                   </label>
                   <select
                     value={reason}
                     onChange={(e) => setReason(e.target.value)}
-                    className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-800 focus:border-[#FF5E1A] focus:outline-none min-h-[42px]"
+                    className="w-full rounded-xl border border-sky-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-800 focus:border-[#0891b2] focus:outline-none min-h-[42px]"
                   >
                     {reasonsList.map((r) => (
                       <option key={r} value={r}>
@@ -170,7 +170,7 @@ export function ReportErrorModal({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
+                  <label className="block text-xs font-bold text-[#0f2f4f] mb-1.5">
                     {isAr
                       ? 'تفاصيل الملاحظة (ما المكتوب على العبوة؟)'
                       : 'Details (What does the physical label state?)'}
@@ -184,7 +184,7 @@ export function ReportErrorModal({
                         ? 'مثال: مكتوب على العبوة قد يحتوي على آثار مكسرات أو شرش لبن...'
                         : 'e.g. Label mentions trace nuts or whey derivative...'
                     }
-                    className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-xs text-slate-800 focus:border-[#FF5E1A] focus:outline-none"
+                    className="w-full rounded-xl border border-sky-200 bg-white px-3.5 py-2.5 text-xs text-slate-800 focus:border-[#0891b2] focus:outline-none"
                   />
                 </div>
 
@@ -198,14 +198,14 @@ export function ReportErrorModal({
                   <button
                     type="button"
                     onClick={resetAndClose}
-                    className="rounded-xl border border-orange-200 px-4 py-2 text-xs font-bold text-[#0F4C5C] min-h-[40px]"
+                    className="rounded-xl border border-sky-200 px-4 py-2 text-xs font-bold text-[#0f2f4f] min-h-[40px]"
                   >
                     {t.common.cancel}
                   </button>
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-5 py-2 text-xs font-bold text-white shadow-sm disabled:opacity-50 min-h-[40px]"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#0891b2] to-[#0d9488] px-5 py-2 text-xs font-bold text-white shadow-sm disabled:opacity-50 min-h-[40px]"
                   >
                     {submitting ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />

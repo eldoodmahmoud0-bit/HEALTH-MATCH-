@@ -284,15 +284,15 @@ export function exportOwnerMultiSheetExcel(overview: OwnerOverviewData) {
  <Styles>
   <Style ss:ID="Header">
    <Font ss:Bold="1" ss:Color="#FFFFFF" ss:Size="11"/>
-   <Interior ss:Color="#0F4C5C" ss:Pattern="Solid"/>
+   <Interior ss:Color="#0f2f4f" ss:Pattern="Solid"/>
    <Alignment ss:Horizontal="Right" ss:Vertical="Center"/>
   </Style>
   <Style ss:ID="Body">
-   <Font ss:Color="#17252A" ss:Size="10"/>
+   <Font ss:Color="#0f172a" ss:Size="10"/>
    <Alignment ss:Horizontal="Right" ss:Vertical="Center" ss:WrapText="1"/>
   </Style>
   <Style ss:ID="BodyNum">
-   <Font ss:Color="#0F4C5C" ss:Bold="1" ss:Size="10"/>
+   <Font ss:Color="#0f2f4f" ss:Bold="1" ss:Size="10"/>
    <Alignment ss:Horizontal="Right" ss:Vertical="Center"/>
   </Style>
  </Styles>

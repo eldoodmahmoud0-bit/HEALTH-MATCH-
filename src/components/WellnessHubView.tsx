@@ -499,14 +499,14 @@ export function WellnessHubView({
 
   return (
     <div dir={dir} className="space-y-8 pb-16">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-orange-200/70 dark:border-teal-800/70 pb-6">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-sky-200/70 dark:border-slate-700/70 pb-6">
         <div>
-          <h1 className="font-display text-2xl md:text-3xl font-extrabold text-[#0F4C5C] dark:text-teal-50 text-balance">
+          <h1 className="font-display text-2xl md:text-3xl font-extrabold text-[#0f2f4f] dark:text-sky-50 text-balance">
             {t.wellness.title}
           </h1>
-          <p className="text-sm text-slate-600 dark:text-teal-200/80 mt-1">
+          <p className="text-sm text-slate-600 dark:text-slate-300/80 mt-1">
             {isAr ? 'مخصص لملف' : 'Tailored for'}{' '}
-            <span className="font-bold text-[#0F4C5C] dark:text-white">{activeProfile.name}</span>
+            <span className="font-bold text-[#0f2f4f] dark:text-white">{activeProfile.name}</span>
             {activeProfile.allergies.length > 0
               ? ` · ${isAr ? 'يتجنب:' : 'Avoiding:'} ${activeProfile.allergies
                   .map((a) => translateAllergyLabel(a, language, formatAllergyLabel(a)))
@@ -515,7 +515,7 @@ export function WellnessHubView({
           </p>
         </div>
 
-        <div className="inline-flex flex-wrap sm:flex-nowrap items-center gap-1 rounded-2xl bg-gradient-to-l from-[#FFF0DC] to-[#E6FBF3] dark:from-[#0C2933] dark:to-[#0A2229] border border-orange-200/80 dark:border-teal-800 p-1.5 self-start hm-shadow-card max-w-full">
+        <div className="inline-flex flex-wrap sm:flex-nowrap items-center gap-1 rounded-2xl bg-gradient-to-l from-[#e0f2fe] to-[#d1fae5] dark:from-[#172747] dark:to-[#111e38] border border-sky-200/80 dark:border-slate-700 p-1.5 self-start hm-shadow-card max-w-full">
           <button
             type="button"
             onClick={() => {
@@ -524,15 +524,15 @@ export function WellnessHubView({
             }}
             className={`relative inline-flex items-center gap-1.5 sm:gap-2 rounded-xl px-3 sm:px-4 py-2 text-xs sm:text-sm font-bold transition-colors min-h-[40px] whitespace-nowrap shrink-0 ${
               section === 'recipes'
-                ? 'text-[#FF5E1A] dark:text-amber-300'
-                : 'text-slate-600 dark:text-teal-200 hover:text-[#0F4C5C] dark:hover:text-white'
+                ? 'text-[#0891b2] dark:text-amber-300'
+                : 'text-slate-600 dark:text-slate-300 hover:text-[#0f2f4f] dark:hover:text-white'
             }`}
           >
             {section === 'recipes' && (
               <motion.span
                 layoutId="wellness-tab-pill"
                 transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                className="absolute inset-0 rounded-xl bg-white dark:bg-[#103844] shadow-sm"
+                className="absolute inset-0 rounded-xl bg-white dark:bg-[#163a5f] shadow-sm"
               />
             )}
             <ChefHat className="w-4 h-4 relative z-10" />
@@ -546,15 +546,15 @@ export function WellnessHubView({
             }}
             className={`relative inline-flex items-center gap-1.5 sm:gap-2 rounded-xl px-3 sm:px-4 py-2 text-xs sm:text-sm font-bold transition-colors min-h-[40px] whitespace-nowrap shrink-0 ${
               section === 'shopping'
-                ? 'text-[#FF5E1A] dark:text-amber-300'
-                : 'text-slate-600 dark:text-teal-200 hover:text-[#0F4C5C] dark:hover:text-white'
+                ? 'text-[#0891b2] dark:text-amber-300'
+                : 'text-slate-600 dark:text-slate-300 hover:text-[#0f2f4f] dark:hover:text-white'
             }`}
           >
             {section === 'shopping' && (
               <motion.span
                 layoutId="wellness-tab-pill"
                 transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                className="absolute inset-0 rounded-xl bg-white dark:bg-[#103844] shadow-sm"
+                className="absolute inset-0 rounded-xl bg-white dark:bg-[#163a5f] shadow-sm"
               />
             )}
             <ShoppingCart className="w-4 h-4 relative z-10" />
@@ -571,15 +571,15 @@ export function WellnessHubView({
             }}
             className={`relative inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition-colors min-h-[40px] whitespace-nowrap shrink-0 ${
               section === 'assistant'
-                ? 'text-[#FF5E1A] dark:text-amber-300'
-                : 'text-slate-600 dark:text-teal-200 hover:text-[#0F4C5C] dark:hover:text-white'
+                ? 'text-[#0891b2] dark:text-amber-300'
+                : 'text-slate-600 dark:text-slate-300 hover:text-[#0f2f4f] dark:hover:text-white'
             }`}
           >
             {section === 'assistant' && (
               <motion.span
                 layoutId="wellness-tab-pill"
                 transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                className="absolute inset-0 rounded-xl bg-white dark:bg-[#103844] shadow-sm"
+                className="absolute inset-0 rounded-xl bg-white dark:bg-[#163a5f] shadow-sm"
               />
             )}
             <Bot className="w-4 h-4 relative z-10" />
@@ -593,15 +593,15 @@ export function WellnessHubView({
             }}
             className={`relative inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition-colors min-h-[40px] whitespace-nowrap shrink-0 ${
               section === 'reviews'
-                ? 'text-[#FF5E1A] dark:text-amber-300'
-                : 'text-slate-600 dark:text-teal-200 hover:text-[#0F4C5C] dark:hover:text-white'
+                ? 'text-[#0891b2] dark:text-amber-300'
+                : 'text-slate-600 dark:text-slate-300 hover:text-[#0f2f4f] dark:hover:text-white'
             }`}
           >
             {section === 'reviews' && (
               <motion.span
                 layoutId="wellness-tab-pill"
                 transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                className="absolute inset-0 rounded-xl bg-white dark:bg-[#103844] shadow-sm"
+                className="absolute inset-0 rounded-xl bg-white dark:bg-[#163a5f] shadow-sm"
               />
             )}
             <MessageSquare className="w-4 h-4 relative z-10" />
@@ -615,15 +615,15 @@ export function WellnessHubView({
             }}
             className={`relative inline-flex items-center gap-1.5 sm:gap-2 rounded-xl px-3 sm:px-4 py-2 text-xs sm:text-sm font-bold transition-colors min-h-[40px] whitespace-nowrap shrink-0 ${
               section === 'gaza'
-                ? 'text-[#059669] dark:text-emerald-300'
-                : 'text-slate-600 dark:text-teal-200 hover:text-[#059669] dark:hover:text-emerald-300'
+                ? 'text-[#10b981] dark:text-emerald-300'
+                : 'text-slate-600 dark:text-slate-300 hover:text-[#10b981] dark:hover:text-emerald-300'
             }`}
           >
             {section === 'gaza' && (
               <motion.span
                 layoutId="wellness-tab-pill"
                 transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                className="absolute inset-0 rounded-xl bg-white dark:bg-[#103844] shadow-sm"
+                className="absolute inset-0 rounded-xl bg-white dark:bg-[#163a5f] shadow-sm"
               />
             )}
             <HandHeart className="w-4 h-4 relative z-10" />
@@ -644,25 +644,25 @@ export function WellnessHubView({
           className="space-y-6"
         >
           {/* Auto Profile Match Summary + Quick Allergy Filters */}
-          <div className="rounded-3xl border border-teal-200/80 dark:border-teal-800 bg-white dark:bg-[#081F26] p-5 space-y-4 hm-shadow-card">
+          <div className="rounded-3xl border border-sky-200/80 dark:border-slate-700 bg-white dark:bg-[#0f172a] p-5 space-y-4 hm-shadow-card">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
               <div className="space-y-1">
-                <div className="flex items-center gap-2 text-sm font-extrabold text-[#0F4C5C] dark:text-teal-50">
-                  <Sparkles className="w-4 h-4 text-[#137868] dark:text-emerald-400 shrink-0" />
+                <div className="flex items-center gap-2 text-sm font-extrabold text-[#0f2f4f] dark:text-sky-50">
+                  <Sparkles className="w-4 h-4 text-[#0891b2] dark:text-emerald-400 shrink-0" />
                   <span>
                     {isAr
                       ? 'فلاتر الحساسيات والحالة الصحية (متاحة أوفلاين)'
                       : 'Allergy & Health Filters (Offline Ready)'}
                   </span>
                 </div>
-                <p className="text-xs text-slate-600 dark:text-teal-200/80 leading-relaxed">
+                <p className="text-xs text-slate-600 dark:text-slate-300/80 leading-relaxed">
                   {activeProfile.allergies.length > 0 ? (
                     isAr ? (
                       <>
                         تمت مطابقة الوصفات تلقائياً مع ملف{' '}
-                        <strong className="text-[#0F4C5C] dark:text-white">{activeProfile.name}</strong> (
+                        <strong className="text-[#0f2f4f] dark:text-white">{activeProfile.name}</strong> (
                         {activeProfile.allergies.map(formatAllergyLabel).join('، ')}) — تتوفر{' '}
-                        <span className="font-bold text-[#059669] dark:text-emerald-300 tabular-nums">
+                        <span className="font-bold text-[#10b981] dark:text-emerald-300 tabular-nums">
                           {profileSafeCount} وصفات
                         </span>{' '}
                         مناسبة مباشرة، مع بدائل آمنة للبقية.
@@ -670,12 +670,12 @@ export function WellnessHubView({
                     ) : (
                       <>
                         Recipes auto-matched for{' '}
-                        <strong className="text-[#0F4C5C] dark:text-white">{activeProfile.name}</strong> (
+                        <strong className="text-[#0f2f4f] dark:text-white">{activeProfile.name}</strong> (
                         {activeProfile.allergies
                           .map((a) => translateAllergyLabel(a, language, formatAllergyLabel(a)))
                           .join(', ')}
                         ) —{' '}
-                        <span className="font-bold text-[#059669] dark:text-emerald-300 tabular-nums">
+                        <span className="font-bold text-[#10b981] dark:text-emerald-300 tabular-nums">
                           {profileSafeCount} safe recipes
                         </span>{' '}
                         ready with safe swaps for others.
@@ -708,7 +708,7 @@ export function WellnessHubView({
                     </span>
                   </button>
                 )}
-                <div className="text-xs font-semibold text-slate-500 dark:text-teal-300/80 tabular-nums">
+                <div className="text-xs font-semibold text-slate-500 dark:text-sky-300/80 tabular-nums">
                   {isAr
                     ? `المعروض الآن: ${filteredRecipes.length} من ${enrichedRecipes.length} وصفة`
                     : `Showing ${filteredRecipes.length} of ${enrichedRecipes.length}`}
@@ -726,10 +726,10 @@ export function WellnessHubView({
                   {activeCrossRules.map((rule) => (
                     <div
                       key={rule.id}
-                      className="rounded-xl border border-amber-200/70 dark:border-amber-800/60 bg-white dark:bg-[#081F26] p-3 space-y-1 text-xs"
+                      className="rounded-xl border border-amber-200/70 dark:border-amber-800/60 bg-white dark:bg-[#0f172a] p-3 space-y-1 text-xs"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-extrabold text-[#0F4C5C] dark:text-teal-50">
+                        <span className="font-extrabold text-[#0f2f4f] dark:text-sky-50">
                           {formatAllergyLabel(rule.primaryAllergy)}
                         </span>
                         <span className="text-[11px] font-bold text-amber-800 dark:text-amber-300">
@@ -739,10 +739,10 @@ export function WellnessHubView({
                       <p className="font-bold text-amber-900 dark:text-amber-200">
                         {rule.triggerGroupLabel}
                       </p>
-                      <p className="text-slate-600 dark:text-teal-200/80 leading-relaxed">
+                      <p className="text-slate-600 dark:text-slate-300/80 leading-relaxed">
                         {rule.explanation}
                       </p>
-                      <p className="text-[#059669] dark:text-emerald-300 font-semibold">
+                      <p className="text-[#10b981] dark:text-emerald-300 font-semibold">
                         بديل آمن: {rule.safeAlternativeTip}
                       </p>
                     </div>
@@ -764,14 +764,14 @@ export function WellnessHubView({
                     }}
                     className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition-colors min-h-[44px] whitespace-nowrap shrink-0 ${
                       active
-                        ? 'border-[#137868] bg-gradient-to-l from-[#137868] to-[#0F4C5C] text-white shadow-sm'
-                        : 'border-teal-200/80 dark:border-teal-800 bg-[#F8FDFC] dark:bg-[#0C2933] text-[#0F4C5C] dark:text-teal-100 hover:border-[#137868]'
+                        ? 'border-[#0891b2] bg-gradient-to-l from-[#0891b2] to-[#0f2f4f] text-white shadow-sm'
+                        : 'border-sky-200/80 dark:border-slate-700 bg-[#f6fefc] dark:bg-[#172747] text-[#0f2f4f] dark:text-slate-100 hover:border-[#0891b2]'
                     }`}
                   >
                     <span>{opt.label}</span>
                     <span
                       className={`font-mono text-[11px] tabular-nums ${
-                        active ? 'text-emerald-200' : 'text-slate-500 dark:text-teal-300/80'
+                        active ? 'text-emerald-200' : 'text-slate-500 dark:text-sky-300/80'
                       }`}
                     >
                       ({opt.count})
@@ -783,8 +783,8 @@ export function WellnessHubView({
           </div>
 
           {filteredRecipes.length === 0 ? (
-            <div className="rounded-3xl border border-teal-200/80 dark:border-teal-800 bg-white dark:bg-[#081F26] p-8 text-center space-y-3 hm-shadow-card">
-              <p className="text-sm font-bold text-[#0F4C5C] dark:text-teal-50">
+            <div className="rounded-3xl border border-sky-200/80 dark:border-slate-700 bg-white dark:bg-[#0f172a] p-8 text-center space-y-3 hm-shadow-card">
+              <p className="text-sm font-bold text-[#0f2f4f] dark:text-sky-50">
                 لا توجد وصفات مطابقة لهذا الفلتر حالياً.
               </p>
               <button
@@ -793,7 +793,7 @@ export function WellnessHubView({
                   playHapticFeedback('tap');
                   setRecipeFilter('all');
                 }}
-                className="inline-flex items-center justify-center rounded-xl bg-[#137868] px-5 py-2.5 text-xs font-bold text-white min-h-[44px]"
+                className="inline-flex items-center justify-center rounded-xl bg-[#0891b2] px-5 py-2.5 text-xs font-bold text-white min-h-[44px]"
               >
                 عرض جميع الوصفات
               </button>
@@ -818,10 +818,10 @@ export function WellnessHubView({
                   return (
                     <article
                       key={recipe.id}
-                      className="group rounded-3xl border border-orange-200/80 dark:border-teal-800/80 bg-white dark:bg-[#081F26] overflow-hidden flex flex-col justify-between hm-shadow-card transition-all duration-300 hover:-translate-y-1 hover:border-teal-300 dark:hover:border-teal-600 hover:hm-shadow-card-hover"
+                      className="group rounded-3xl border border-sky-200/80 dark:border-slate-700/80 bg-white dark:bg-[#0f172a] overflow-hidden flex flex-col justify-between hm-shadow-card transition-all duration-300 hover:-translate-y-1 hover:border-sky-300 dark:hover:border-sky-600 hover:hm-shadow-card-hover"
                     >
                       <div>
-                        <div className="aspect-[4/3] w-full bg-gradient-to-br from-[#FFF1DF] to-[#ECFDF5] dark:from-[#0E2F39] dark:to-[#071C22] overflow-hidden">
+                        <div className="aspect-[4/3] w-full bg-gradient-to-br from-[#cffafe] to-[#ECFDF5] dark:from-[#0E2F39] dark:to-[#071C22] overflow-hidden">
                           {!imageFailed && recipe.image ? (
                             <img
                               src={recipe.image}
@@ -833,7 +833,7 @@ export function WellnessHubView({
                               className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
                             />
                           ) : (
-                            <div className="h-full w-full flex flex-col items-center justify-center gap-2 p-6 text-center text-[#0F4C5C] dark:text-teal-200">
+                            <div className="h-full w-full flex flex-col items-center justify-center gap-2 p-6 text-center text-[#0f2f4f] dark:text-slate-300">
                               <UtensilsCrossed className="w-8 h-8 opacity-75" />
                               <span className="text-xs font-bold">{recipe.title}</span>
                             </div>
@@ -842,9 +842,9 @@ export function WellnessHubView({
 
                         <div className="p-5 space-y-3.5">
                           {/* Unboxed Single-Line Metadata */}
-                          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-teal-300/85 tabular-nums">
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-sky-300/85 tabular-nums">
                             <span className="inline-flex items-center gap-1.5">
-                              <Clock className="w-3.5 h-3.5 text-[#FF5E1A] shrink-0" />
+                              <Clock className="w-3.5 h-3.5 text-[#0891b2] shrink-0" />
                               <span>
                                 {recipe.prepMinutes} دقيقة · {recipe.servings} حصص
                                 {recipe.caloriesEstimate ? ` · ${recipe.caloriesEstimate}` : ''}
@@ -856,7 +856,7 @@ export function WellnessHubView({
                                   ? 'text-rose-700 dark:text-rose-300'
                                   : hasCrossReactivity
                                     ? 'text-amber-800 dark:text-amber-300'
-                                    : 'text-[#059669] dark:text-emerald-300'
+                                    : 'text-[#10b981] dark:text-emerald-300'
                               }`}
                             >
                               {!safeForUser ? (
@@ -881,22 +881,22 @@ export function WellnessHubView({
                           </div>
 
                           <div className="space-y-1">
-                            <h2 className="font-display text-lg font-extrabold text-[#0F4C5C] dark:text-teal-50 leading-snug text-balance">
+                            <h2 className="font-display text-lg font-extrabold text-[#0f2f4f] dark:text-sky-50 leading-snug text-balance">
                               {recipe.title}
                             </h2>
-                            <p className="inline-flex items-center gap-1.5 text-xs font-bold text-[#137868] dark:text-emerald-300">
+                            <p className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0891b2] dark:text-emerald-300">
                               <Leaf className="w-3.5 h-3.5 shrink-0" />
                               <span>مستوى الخفة الصحية: {recipe.lightnessLevel}</span>
                             </p>
                           </div>
 
-                          <p className="text-xs text-slate-600 dark:text-teal-100/80 leading-relaxed">
+                          <p className="text-xs text-slate-600 dark:text-slate-100/80 leading-relaxed">
                             {recipe.summary}
                           </p>
 
                           {/* Allergen Alerts Block */}
-                          <div className="pt-2.5 border-t border-slate-200/80 dark:border-teal-800/70 space-y-2">
-                            <p className="text-xs font-extrabold text-[#0F4C5C] dark:text-teal-100">
+                          <div className="pt-2.5 border-t border-slate-200/80 dark:border-slate-700/70 space-y-2">
+                            <p className="text-xs font-extrabold text-[#0f2f4f] dark:text-slate-100">
                               بطاقات تنبيه الحساسيات
                             </p>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
@@ -934,7 +934,7 @@ export function WellnessHubView({
                                   {crossReactivityMatches[0].explanation}
                                 </p>
                                 {crossReactivityMatches[0].safeAlternativeTip && (
-                                  <p className="text-[11px] font-bold text-[#0F4C5C] dark:text-teal-200">
+                                  <p className="text-[11px] font-bold text-[#0f2f4f] dark:text-slate-300">
                                     البديل الآمن: {crossReactivityMatches[0].safeAlternativeTip}
                                   </p>
                                 )}
@@ -943,11 +943,11 @@ export function WellnessHubView({
                           </div>
 
                           {/* Key Ingredients */}
-                          <div className="space-y-1.5 pt-2.5 border-t border-slate-200/80 dark:border-teal-800/70">
-                            <p className="text-xs font-extrabold text-[#0F4C5C] dark:text-teal-100">
+                          <div className="space-y-1.5 pt-2.5 border-t border-slate-200/80 dark:border-slate-700/70">
+                            <p className="text-xs font-extrabold text-[#0f2f4f] dark:text-slate-100">
                               {t.wellness.ingredientsLabel}
                             </p>
-                            <ul className="space-y-1.5 text-xs text-slate-600 dark:text-teal-100/80 list-disc ps-4">
+                            <ul className="space-y-1.5 text-xs text-slate-600 dark:text-slate-100/80 list-disc ps-4">
                               {ingredientAnalyses.map(({ ingredient, analysis }, i) => {
                                 const topMatch = analysis.matchedAllergens[0];
                                 return (
@@ -980,11 +980,11 @@ export function WellnessHubView({
                           </div>
 
                         {/* Prep Steps */}
-                        <div className="space-y-1.5 pt-2.5 border-t border-slate-200/80 dark:border-teal-800/70">
-                          <p className="text-xs font-extrabold text-[#0F4C5C] dark:text-teal-100">
+                        <div className="space-y-1.5 pt-2.5 border-t border-slate-200/80 dark:border-slate-700/70">
+                          <p className="text-xs font-extrabold text-[#0f2f4f] dark:text-slate-100">
                             {t.wellness.stepsLabel}
                           </p>
-                          <ol className="space-y-1 text-xs text-slate-600 dark:text-teal-100/80 list-decimal ps-4">
+                          <ol className="space-y-1 text-xs text-slate-600 dark:text-slate-100/80 list-decimal ps-4">
                             {recipe.steps.map((step, i) => (
                               <li key={i}>{step}</li>
                             ))}
@@ -992,7 +992,7 @@ export function WellnessHubView({
                         </div>
 
                         {/* Smart Safe Shopping List + Complete Recipe Points Buttons */}
-                        <div className="pt-2 border-t border-slate-200/80 dark:border-teal-800/70 space-y-2">
+                        <div className="pt-2 border-t border-slate-200/80 dark:border-slate-700/70 space-y-2">
                           <div className="flex items-center gap-2">
                             <button
                               type="button"
@@ -1001,9 +1001,9 @@ export function WellnessHubView({
                                 onAddRecipeIngredientsToShoppingList(recipe);
                                 setAddedRecipeIds((prev) => ({ ...prev, [recipe.id]: true }));
                               }}
-                              className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl border border-teal-300 dark:border-teal-600 bg-[#F0FDFA] dark:bg-[#0D2E38] px-3.5 py-2.5 text-xs font-extrabold text-[#0F4C5C] dark:text-teal-100 hover:border-[#137868] hover:bg-[#E1FAF4] dark:hover:bg-[#123D4A] transition-colors min-h-[44px]"
+                              className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl border border-sky-300 dark:border-sky-600 bg-[#ecfeff] dark:bg-[#162a4c] px-3.5 py-2.5 text-xs font-extrabold text-[#0f2f4f] dark:text-slate-100 hover:border-[#0891b2] hover:bg-[#E1FAF4] dark:hover:bg-[#123D4A] transition-colors min-h-[44px]"
                             >
-                              <ShoppingCart className="w-4 h-4 shrink-0 text-[#137868] dark:text-emerald-300" />
+                              <ShoppingCart className="w-4 h-4 shrink-0 text-[#0891b2] dark:text-emerald-300" />
                               <span>
                                 {isAr ? 'أضف المكونات لقائمة التسوق' : `Add ${t.wellness.ingredientsLabel} to List`}
                               </span>
@@ -1016,7 +1016,7 @@ export function WellnessHubView({
                                   playHapticFeedback('tap');
                                   setSection('shopping');
                                 }}
-                                className="inline-flex items-center justify-center gap-1 rounded-xl bg-[#0F4C5C] px-3 py-2.5 text-xs font-bold text-white hover:bg-[#0B3A46] min-h-[44px] whitespace-nowrap shrink-0"
+                                className="inline-flex items-center justify-center gap-1 rounded-xl bg-[#0f2f4f] px-3 py-2.5 text-xs font-bold text-white hover:bg-[#0B3A46] min-h-[44px] whitespace-nowrap shrink-0"
                               >
                                 <ListChecks className="w-4 h-4" />
                                 <span>{t.wellness.shoppingTab}</span>
@@ -1031,7 +1031,7 @@ export function WellnessHubView({
                             className={`w-full inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-extrabold transition-all min-h-[44px] ${
                               completedRecipeIds.includes(recipe.id)
                                 ? 'border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 cursor-default'
-                                : 'border border-orange-300 dark:border-amber-600/60 bg-gradient-to-l from-[#FFF3E3] to-[#FFF9EE] dark:from-amber-950/40 dark:to-[#0C2933] text-[#FF5E1A] dark:text-amber-300 hover:border-[#FF5E1A]'
+                                : 'border border-sky-300 dark:border-amber-600/60 bg-gradient-to-l from-[#cffafe] to-[#f0fdfa] dark:from-amber-950/40 dark:to-[#172747] text-[#0891b2] dark:text-amber-300 hover:border-[#0891b2]'
                             }`}
                           >
                             <Award className="w-4 h-4 shrink-0" />
@@ -1044,7 +1044,7 @@ export function WellnessHubView({
                         </div>
 
                         {/* Interactive Safe Alternative / Health Tip Button */}
-                        <div className="pt-2 border-t border-slate-200/80 dark:border-teal-800/70 space-y-2.5">
+                        <div className="pt-2 border-t border-slate-200/80 dark:border-slate-700/70 space-y-2.5">
                           <button
                             type="button"
                             onClick={() => toggleRecipeSafeTip(recipe.id, recipe.title)}
@@ -1052,7 +1052,7 @@ export function WellnessHubView({
                             className={`w-full inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-extrabold transition-colors min-h-[44px] ${
                               !safeForUser || tipExpanded
                                 ? 'border-amber-300 dark:border-amber-700/80 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/50'
-                                : 'border-teal-200 dark:border-teal-700 bg-[#F0FDFA] dark:bg-[#0D2E38] text-[#0F4C5C] dark:text-teal-100 hover:border-[#137868]'
+                                : 'border-sky-200 dark:border-slate-600 bg-[#ecfeff] dark:bg-[#162a4c] text-[#0f2f4f] dark:text-slate-100 hover:border-[#0891b2]'
                             }`}
                           >
                             <Lightbulb className="w-4 h-4 shrink-0 text-amber-500" />
@@ -1069,7 +1069,7 @@ export function WellnessHubView({
 
                           {tipExpanded && (
                             <div className="rounded-2xl border border-amber-200/90 dark:border-amber-800/70 bg-[#FFFBEB] dark:bg-amber-950/35 p-3.5 text-xs text-slate-700 dark:text-amber-100 leading-relaxed space-y-1">
-                              <p className="font-extrabold text-[#0F4C5C] dark:text-amber-200">
+                              <p className="font-extrabold text-[#0f2f4f] dark:text-amber-200">
                                 إرشاد التعديل الآمن للحساسيات:
                               </p>
                               <p>{recipe.safeSwapTip}</p>
@@ -1080,14 +1080,14 @@ export function WellnessHubView({
                     </div>
 
                     {linkedProducts.length > 0 && (
-                      <div className="px-5 pb-5 pt-3 border-t border-orange-100 dark:border-teal-800/70 space-y-3 bg-[#FFFCF7] dark:bg-[#0A252D]">
+                      <div className="px-5 pb-5 pt-3 border-t border-sky-100 dark:border-slate-700/70 space-y-3 bg-[#f8fcff] dark:bg-[#12203b]">
                         <div className="flex items-center gap-3">
                           <ProductStudioImage product={linkedProducts[0]} variant="thumb" />
                           <div className="min-w-0 flex-1">
-                            <p className="text-xs font-bold text-[#0F4C5C] dark:text-teal-50 truncate">
+                            <p className="text-xs font-bold text-[#0f2f4f] dark:text-sky-50 truncate">
                               {linkedProducts[0].name}
                             </p>
-                            <p className="text-[11px] text-slate-500 dark:text-teal-300/80">
+                            <p className="text-[11px] text-slate-500 dark:text-sky-300/80">
                               {linkedProducts[0].brandName} · {linkedProducts[0].unit}
                             </p>
                           </div>
@@ -1098,7 +1098,7 @@ export function WellnessHubView({
                             playHapticFeedback('success');
                             linkedProducts.forEach((p) => onAddToCart(p));
                           }}
-                          className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-4 py-2.5 text-xs font-bold text-white shadow-sm shadow-orange-500/20 hover:from-[#E64D0D] hover:to-[#F57C00] transition-all min-h-[44px]"
+                          className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#0891b2] to-[#0d9488] px-4 py-2.5 text-xs font-bold text-white shadow-sm shadow-sky-500/20 hover:from-[#0e7490] hover:to-[#0891b2] transition-all min-h-[44px]"
                         >
                           <Plus className="w-4 h-4 shrink-0" />
                           <span>
@@ -1128,16 +1128,16 @@ export function WellnessHubView({
           className="space-y-6"
         >
           {/* Stats & Controls Header */}
-          <div className="rounded-3xl border border-teal-200/80 dark:border-teal-800 bg-white dark:bg-[#081F26] p-5 sm:p-6 space-y-5 hm-shadow-card">
+          <div className="rounded-3xl border border-sky-200/80 dark:border-slate-700 bg-white dark:bg-[#0f172a] p-5 sm:p-6 space-y-5 hm-shadow-card">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div className="space-y-1">
-                <div className="flex items-center gap-2 text-sm font-extrabold text-[#0F4C5C] dark:text-teal-50">
-                  <ListChecks className="w-5 h-5 text-[#137868] dark:text-emerald-400 shrink-0" />
+                <div className="flex items-center gap-2 text-sm font-extrabold text-[#0f2f4f] dark:text-sky-50">
+                  <ListChecks className="w-5 h-5 text-[#0891b2] dark:text-emerald-400 shrink-0" />
                   <span>قائمة التسوق الذكية المفحوصة ضد الحساسيات</span>
                 </div>
-                <p className="text-xs text-slate-600 dark:text-teal-200/80 leading-relaxed">
+                <p className="text-xs text-slate-600 dark:text-slate-300/80 leading-relaxed">
                   يتم فحص كل مكون أو منتج تلقائياً أمام ملف{' '}
-                  <strong className="text-[#0F4C5C] dark:text-white">{activeProfile.name}</strong> (
+                  <strong className="text-[#0f2f4f] dark:text-white">{activeProfile.name}</strong> (
                   {activeProfile.allergies.length > 0
                     ? activeProfile.allergies.map(formatAllergyLabel).join('، ')
                     : 'فحص عام للحساسية'}
@@ -1150,7 +1150,7 @@ export function WellnessHubView({
                   <button
                     type="button"
                     onClick={() => void handleCopyShoppingSummary()}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 dark:border-teal-700 bg-[#F0FDFA] dark:bg-[#0D2B35] px-4 py-2 text-xs font-bold text-[#0F4C5C] dark:text-teal-100 hover:border-[#FF5E1A] transition-colors min-h-[42px] whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 dark:border-slate-600 bg-[#ecfeff] dark:bg-[#1e293b] px-4 py-2 text-xs font-bold text-[#0f2f4f] dark:text-slate-100 hover:border-[#0891b2] transition-colors min-h-[42px] whitespace-nowrap"
                   >
                     {copiedShoppingSummary ? (
                       <>
@@ -1159,7 +1159,7 @@ export function WellnessHubView({
                       </>
                     ) : (
                       <>
-                        <Copy className="w-3.5 h-3.5 text-[#FF5E1A]" />
+                        <Copy className="w-3.5 h-3.5 text-[#0891b2]" />
                         <span>نسخ ملخص القائمة</span>
                       </>
                     )}
@@ -1170,7 +1170,7 @@ export function WellnessHubView({
                   <button
                     type="button"
                     onClick={onClearPurchasedShoppingItems}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-orange-200 dark:border-teal-700 bg-[#FFF8F0] dark:bg-[#0D2B35] px-4 py-2 text-xs font-bold text-[#0F4C5C] dark:text-teal-100 hover:border-[#FF5E1A] hover:text-[#FF5E1A] transition-colors min-h-[42px] whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 dark:border-slate-600 bg-[#f0fdfb] dark:bg-[#1e293b] px-4 py-2 text-xs font-bold text-[#0f2f4f] dark:text-slate-100 hover:border-[#0891b2] hover:text-[#0891b2] transition-colors min-h-[42px] whitespace-nowrap"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     <span>
@@ -1183,11 +1183,11 @@ export function WellnessHubView({
 
             {/* Summary Metrics */}
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-              <div className="rounded-2xl border border-orange-100 dark:border-teal-800 bg-[#FFFCF7] dark:bg-[#0B262F] p-3.5">
-                <div className="text-[11px] font-bold text-slate-500 dark:text-teal-300/80">
+              <div className="rounded-2xl border border-sky-100 dark:border-slate-700 bg-[#f8fcff] dark:bg-[#142340] p-3.5">
+                <div className="text-[11px] font-bold text-slate-500 dark:text-sky-300/80">
                   إجمالي العناصر
                 </div>
-                <div className="font-display text-xl font-extrabold text-[#0F4C5C] dark:text-white tabular-nums mt-0.5">
+                <div className="font-display text-xl font-extrabold text-[#0f2f4f] dark:text-white tabular-nums mt-0.5">
                   {shoppingStats.total}
                 </div>
               </div>
@@ -1195,7 +1195,7 @@ export function WellnessHubView({
                 <div className="text-[11px] font-bold text-emerald-800 dark:text-emerald-300">
                   آمنة لملفك
                 </div>
-                <div className="font-display text-xl font-extrabold text-[#059669] dark:text-emerald-200 tabular-nums mt-0.5">
+                <div className="font-display text-xl font-extrabold text-[#10b981] dark:text-emerald-200 tabular-nums mt-0.5">
                   {shoppingStats.safeRemaining}
                 </div>
               </div>
@@ -1215,11 +1215,11 @@ export function WellnessHubView({
                   {shoppingStats.crossAlerts}
                 </div>
               </div>
-              <div className="col-span-2 sm:col-span-1 rounded-2xl border border-teal-200/80 dark:border-teal-800 bg-[#F0FDFA] dark:bg-[#0D2E38] p-3.5">
-                <div className="text-[11px] font-bold text-[#0F4C5C] dark:text-teal-200">
+              <div className="col-span-2 sm:col-span-1 rounded-2xl border border-sky-200/80 dark:border-slate-700 bg-[#ecfeff] dark:bg-[#162a4c] p-3.5">
+                <div className="text-[11px] font-bold text-[#0f2f4f] dark:text-slate-300">
                   تم شراؤها
                 </div>
-                <div className="font-display text-xl font-extrabold text-[#0F4C5C] dark:text-teal-50 tabular-nums mt-0.5">
+                <div className="font-display text-xl font-extrabold text-[#0f2f4f] dark:text-sky-50 tabular-nums mt-0.5">
                   {shoppingStats.purchased}
                 </div>
               </div>
@@ -1251,8 +1251,8 @@ export function WellnessHubView({
                       }}
                       className={`inline-flex items-center rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors whitespace-nowrap shrink-0 min-h-[38px] ${
                         active
-                          ? 'border-[#137868] bg-[#137868] text-white shadow-sm'
-                          : 'border-teal-200/80 dark:border-teal-800 bg-[#F8FDFC] dark:bg-[#0C2933] text-[#0F4C5C] dark:text-teal-100 hover:border-[#137868]'
+                          ? 'border-[#0891b2] bg-[#0891b2] text-white shadow-sm'
+                          : 'border-sky-200/80 dark:border-slate-700 bg-[#f6fefc] dark:bg-[#172747] text-[#0f2f4f] dark:text-slate-100 hover:border-[#0891b2]'
                       }`}
                     >
                       {tab.label}
@@ -1277,12 +1277,12 @@ export function WellnessHubView({
                 value={manualItemInput}
                 onChange={(e) => setManualItemInput(e.target.value)}
                 placeholder={t.wellness.addIngredientPlaceholder}
-                className="flex-1 rounded-xl border border-orange-200 dark:border-teal-700 bg-white dark:bg-[#0D2B35] text-slate-900 dark:text-teal-50 placeholder:text-slate-400 dark:placeholder:text-teal-300/60 px-4 py-2.5 text-sm min-h-[46px] focus:border-[#FF5E1A] focus:outline-none"
+                className="flex-1 rounded-xl border border-sky-200 dark:border-slate-600 bg-white dark:bg-[#1e293b] text-slate-900 dark:text-sky-50 placeholder:text-slate-400 dark:placeholder:text-sky-300/60 px-4 py-2.5 text-sm min-h-[46px] focus:border-[#0891b2] focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={!manualItemInput.trim()}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:from-[#E64D0D] hover:to-[#F57C00] disabled:opacity-50 min-h-[46px] whitespace-nowrap shrink-0"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#0891b2] to-[#0d9488] px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:from-[#0e7490] hover:to-[#0891b2] disabled:opacity-50 min-h-[46px] whitespace-nowrap shrink-0"
               >
                 <Plus className="w-4 h-4" />
                 <span>{t.wellness.addBtn}</span>
@@ -1292,14 +1292,14 @@ export function WellnessHubView({
 
           {/* Checklist Items */}
           {shoppingList.length === 0 ? (
-            <div className="rounded-3xl border border-dashed border-orange-200 dark:border-teal-700 bg-white dark:bg-[#081F26] p-8 sm:p-10 text-center space-y-3 hm-shadow-card">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FFF3E3] dark:bg-[#0D2E38] text-[#FF5E1A]">
+            <div className="rounded-3xl border border-dashed border-sky-200 dark:border-slate-600 bg-white dark:bg-[#0f172a] p-8 sm:p-10 text-center space-y-3 hm-shadow-card">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#cffafe] dark:bg-[#162a4c] text-[#0891b2]">
                 <ShoppingCart className="w-6 h-6" />
               </div>
-              <h2 className="font-display text-lg font-extrabold text-[#0F4C5C] dark:text-teal-50">
+              <h2 className="font-display text-lg font-extrabold text-[#0f2f4f] dark:text-sky-50">
                 قائمة التسوق الآمنة فارغة حالياً
               </h2>
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-teal-200/80 max-w-md mx-auto leading-relaxed">
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300/80 max-w-md mx-auto leading-relaxed">
                 اضغط على «أضف المكونات لقائمة التسوق» داخل أي وصفة في تبويب الوصفات، أو أضف أي منتج يدوياً بالأعلى لفحصه تلقائياً ضد الحساسيات المباشرة والمتقاطعة.
               </p>
               <button
@@ -1308,21 +1308,21 @@ export function WellnessHubView({
                   playHapticFeedback('tap');
                   setSection('recipes');
                 }}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#137868] px-5 py-2.5 text-xs font-bold text-white min-h-[44px]"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#0891b2] px-5 py-2.5 text-xs font-bold text-white min-h-[44px]"
               >
                 <ChefHat className="w-4 h-4" />
                 <span>تصفح الوصفات الصحية</span>
               </button>
             </div>
           ) : filteredShoppingList.length === 0 ? (
-            <div className="rounded-3xl border border-teal-200/80 dark:border-teal-800 bg-white dark:bg-[#081F26] p-8 text-center space-y-3 hm-shadow-card">
-              <p className="text-sm font-bold text-[#0F4C5C] dark:text-teal-50">
+            <div className="rounded-3xl border border-sky-200/80 dark:border-slate-700 bg-white dark:bg-[#0f172a] p-8 text-center space-y-3 hm-shadow-card">
+              <p className="text-sm font-bold text-[#0f2f4f] dark:text-sky-50">
                 لا توجد عناصر في هذا التصنيف حالياً.
               </p>
               <button
                 type="button"
                 onClick={() => setShoppingFilter('all')}
-                className="inline-flex items-center justify-center rounded-xl bg-[#137868] px-4 py-2 text-xs font-bold text-white min-h-[40px]"
+                className="inline-flex items-center justify-center rounded-xl bg-[#0891b2] px-4 py-2 text-xs font-bold text-white min-h-[40px]"
               >
                 عرض جميع العناصر
               </button>
@@ -1337,12 +1337,12 @@ export function WellnessHubView({
                     key={item.id}
                     className={`rounded-2xl border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all hm-shadow-card ${
                       item.purchased
-                        ? 'border-slate-200 dark:border-teal-900 bg-slate-50/80 dark:bg-[#07181E] opacity-75'
+                        ? 'border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-[#07181E] opacity-75'
                         : isRed
                           ? 'border-rose-300 dark:border-rose-700/80 bg-rose-50/60 dark:bg-rose-950/30'
                           : isOrange
                             ? 'border-amber-300 dark:border-amber-700/80 bg-amber-50/60 dark:bg-amber-950/25'
-                            : 'border-emerald-200/80 dark:border-teal-800 bg-white dark:bg-[#081F26]'
+                            : 'border-emerald-200/80 dark:border-slate-700 bg-white dark:bg-[#0f172a]'
                     }`}
                   >
                     <div className="flex items-start gap-3 min-w-0 flex-1">
@@ -1354,12 +1354,12 @@ export function WellnessHubView({
                             ? `إلغاء تحديد ${item.name} كتم شراؤها`
                             : `تحديد ${item.name} كتم شراؤها`
                         }
-                        className="mt-0.5 text-[#137868] dark:text-emerald-300 hover:scale-110 transition-transform shrink-0"
+                        className="mt-0.5 text-[#0891b2] dark:text-emerald-300 hover:scale-110 transition-transform shrink-0"
                       >
                         {item.purchased ? (
                           <CheckSquare className="w-5 h-5" />
                         ) : (
-                          <Square className="w-5 h-5 text-slate-400 dark:text-teal-400" />
+                          <Square className="w-5 h-5 text-slate-400 dark:text-sky-400" />
                         )}
                       </button>
 
@@ -1369,26 +1369,26 @@ export function WellnessHubView({
                             className={`text-sm font-extrabold ${
                               item.purchased
                                 ? 'line-through text-slate-400 dark:text-slate-500'
-                                : 'text-[#0F4C5C] dark:text-teal-50'
+                                : 'text-[#0f2f4f] dark:text-sky-50'
                             }`}
                           >
                             {item.name}
                           </span>
-                          <span className="text-[11px] font-semibold text-slate-500 dark:text-teal-300/80">
+                          <span className="text-[11px] font-semibold text-slate-500 dark:text-sky-300/80">
                             ·{' '}
                             {item.sourceRecipeTitle
                               ? `وصفة: ${item.sourceRecipeTitle}`
                               : 'إضافة يدوية'}
                           </span>
                           {item.purchased && (
-                            <span className="text-[11px] font-bold text-[#059669] dark:text-emerald-300">
+                            <span className="text-[11px] font-bold text-[#10b981] dark:text-emerald-300">
                               · تم شراؤها
                             </span>
                           )}
                         </div>
 
                         {item.alertLevel === 'safe' ? (
-                          <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#059669] dark:text-emerald-300">
+                          <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#10b981] dark:text-emerald-300">
                             <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                             <span>آمن ومناسب لملف {activeProfile.name} (خالي من المباشرة والمتقاطعة)</span>
                           </div>
@@ -1428,7 +1428,7 @@ export function WellnessHubView({
                                     {match.explanation}
                                   </p>
                                   {match.safeAlternativeTip && (
-                                    <p className="inline-flex items-start gap-1 text-[11px] font-bold text-[#059669] dark:text-emerald-300">
+                                    <p className="inline-flex items-start gap-1 text-[11px] font-bold text-[#10b981] dark:text-emerald-300">
                                       <Info className="w-3.5 h-3.5 shrink-0 mt-0.5" />
                                       <span>البديل الآمن: {match.safeAlternativeTip}</span>
                                     </p>
@@ -1447,8 +1447,8 @@ export function WellnessHubView({
                         onClick={() => onToggleShoppingItem(item.id)}
                         className={`rounded-xl px-3 py-2 text-xs font-bold transition-colors min-h-[38px] ${
                           item.purchased
-                            ? 'border border-slate-200 dark:border-teal-700 bg-white dark:bg-[#0D2B35] text-slate-600 dark:text-teal-200'
-                            : 'bg-[#ECFDF5] dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-700 text-[#059669] dark:text-emerald-300 hover:bg-emerald-100'
+                            ? 'border border-slate-200 dark:border-slate-600 bg-white dark:bg-[#1e293b] text-slate-600 dark:text-slate-300'
+                            : 'bg-[#ECFDF5] dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-700 text-[#10b981] dark:text-emerald-300 hover:bg-emerald-100'
                         }`}
                       >
                         {item.purchased ? 'تراجع' : 'تم شراؤها'}
@@ -1481,12 +1481,12 @@ export function WellnessHubView({
           transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
           className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
         >
-          <div className="lg:col-span-4 rounded-3xl border border-orange-200/80 dark:border-teal-800 bg-gradient-to-br from-[#FFEDD6] via-[#FFF9F0] to-[#DFF9EE] dark:from-[#0C2933] dark:via-[#081F26] dark:to-[#092825] p-5 space-y-4 hm-shadow-card">
-            <div className="flex items-center gap-2 text-sm font-extrabold text-[#FF5E1A] dark:text-amber-300">
+          <div className="lg:col-span-4 rounded-3xl border border-sky-200/80 dark:border-slate-700 bg-gradient-to-br from-[#bae6fd] via-[#f0fdfa] to-[#ccfbf1] dark:from-[#172747] dark:via-[#0f172a] dark:to-[#10203a] p-5 space-y-4 hm-shadow-card">
+            <div className="flex items-center gap-2 text-sm font-extrabold text-[#0891b2] dark:text-amber-300">
               <Bot className="w-5 h-5" />
               <span>{isAr ? 'سياق الملف الشخصي' : 'Active Profile Context'}</span>
             </div>
-            <p className="text-xs text-slate-700 dark:text-teal-100 leading-relaxed">
+            <p className="text-xs text-slate-700 dark:text-slate-100 leading-relaxed">
               {isAr ? (
                 <>
                   تعتمد الإجابات تلقائياً على بيانات <strong>{activeProfile.name}</strong> ({activeProfile.age}{' '}
@@ -1509,8 +1509,8 @@ export function WellnessHubView({
                 </>
               )}
             </p>
-            <div className="space-y-2 pt-2 border-t border-orange-200/70 dark:border-teal-800">
-              <p className="text-xs font-bold text-[#0F4C5C] dark:text-teal-50">
+            <div className="space-y-2 pt-2 border-t border-sky-200/70 dark:border-slate-700">
+              <p className="text-xs font-bold text-[#0f2f4f] dark:text-sky-50">
                 {isAr ? 'أسئلة مقترحة' : 'Suggested Prompts'}
               </p>
               {(isAr ? SUGGESTED_PROMPTS_AR : SUGGESTED_PROMPTS_EN).map((q) => (
@@ -1518,7 +1518,7 @@ export function WellnessHubView({
                   key={q}
                   type="button"
                   onClick={() => void sendMessage(q)}
-                  className="w-full text-start rounded-xl border border-orange-200 dark:border-teal-800 bg-white dark:bg-[#0D2B35] px-3.5 py-2.5 text-xs font-medium text-[#17252A] dark:text-teal-100 hover:border-[#FF5E1A] hover:bg-[#FFF8F0] dark:hover:bg-[#123946] transition-colors min-h-[44px]"
+                  className="w-full text-start rounded-xl border border-sky-200 dark:border-slate-700 bg-white dark:bg-[#1e293b] px-3.5 py-2.5 text-xs font-medium text-[#0f172a] dark:text-slate-100 hover:border-[#0891b2] hover:bg-[#f0fdfb] dark:hover:bg-[#163a5f] transition-colors min-h-[44px]"
                 >
                   {q}
                 </button>
@@ -1526,7 +1526,7 @@ export function WellnessHubView({
             </div>
           </div>
 
-          <div className="lg:col-span-8 rounded-3xl border border-orange-200/80 dark:border-teal-800 bg-white dark:bg-[#081F26] flex flex-col h-[480px] sm:h-[520px] hm-shadow-card">
+          <div className="lg:col-span-8 rounded-3xl border border-sky-200/80 dark:border-slate-700 bg-white dark:bg-[#0f172a] flex flex-col h-[480px] sm:h-[520px] hm-shadow-card">
             <div ref={chatScrollRef} className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
               {messages.map((msg, i) => (
                 <div
@@ -1536,8 +1536,8 @@ export function WellnessHubView({
                   <div
                     className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed whitespace-pre-line ${
                       msg.role === 'user'
-                        ? 'bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] text-white shadow-sm'
-                        : 'bg-[#F0FDFA] dark:bg-[#0D2D36] border border-teal-100 dark:border-teal-800 text-[#0F4C5C] dark:text-teal-50'
+                        ? 'bg-gradient-to-l from-[#0891b2] to-[#0d9488] text-white shadow-sm'
+                        : 'bg-[#ecfeff] dark:bg-[#16294a] border border-sky-100 dark:border-slate-700 text-[#0f2f4f] dark:text-sky-50'
                     }`}
                   >
                     {msg.text}
@@ -1546,8 +1546,8 @@ export function WellnessHubView({
               ))}
               {chatLoading && (
                 <div className="flex justify-end">
-                  <div className="inline-flex items-center gap-2 rounded-2xl bg-[#FFF5EA] dark:bg-[#0D2D36] px-4 py-3 text-xs text-[#0F4C5C] dark:text-teal-100">
-                    <Loader2 className="w-4 h-4 animate-spin text-[#FF5E1A]" />
+                  <div className="inline-flex items-center gap-2 rounded-2xl bg-[#ecfeff] dark:bg-[#16294a] px-4 py-3 text-xs text-[#0f2f4f] dark:text-slate-100">
+                    <Loader2 className="w-4 h-4 animate-spin text-[#0891b2]" />
                     <span>{t.scanner.analyzing}</span>
                   </div>
                 </div>
@@ -1564,19 +1564,19 @@ export function WellnessHubView({
                 e.preventDefault();
                 void sendMessage();
               }}
-              className="border-t border-orange-100 dark:border-teal-800 p-4 flex items-center gap-2"
+              className="border-t border-sky-100 dark:border-slate-700 p-4 flex items-center gap-2"
             >
               <input
                 type="text"
                 value={chatInput}
                 onChange={(e) => setChatInput(e.target.value)}
                 placeholder={t.scanner.askAssistantPlaceholder}
-                className="flex-1 rounded-xl border border-orange-200 dark:border-teal-800 bg-white dark:bg-[#0D2B35] text-slate-900 dark:text-teal-50 placeholder:text-slate-400 dark:placeholder:text-teal-300/60 px-4 py-2.5 text-sm focus:border-[#FF5E1A] focus:outline-none min-h-[44px]"
+                className="flex-1 rounded-xl border border-sky-200 dark:border-slate-700 bg-white dark:bg-[#1e293b] text-slate-900 dark:text-sky-50 placeholder:text-slate-400 dark:placeholder:text-sky-300/60 px-4 py-2.5 text-sm focus:border-[#0891b2] focus:outline-none min-h-[44px]"
               />
               <button
                 type="submit"
                 disabled={chatLoading || !chatInput.trim()}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-5 py-2.5 text-sm font-bold text-white shadow-sm shadow-orange-500/20 hover:from-[#E64D0D] hover:to-[#F57C00] disabled:opacity-50 min-h-[44px] whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#0891b2] to-[#0d9488] px-5 py-2.5 text-sm font-bold text-white shadow-sm shadow-sky-500/20 hover:from-[#0e7490] hover:to-[#0891b2] disabled:opacity-50 min-h-[44px] whitespace-nowrap shrink-0"
               >
                 <Send className="w-4 h-4" />
                 <span>{isAr ? 'إرسال' : 'Send'}</span>
@@ -1606,8 +1606,8 @@ export function WellnessHubView({
                 }}
                 className={`rounded-xl px-3.5 py-2 text-xs font-bold min-h-[44px] whitespace-nowrap shrink-0 transition-all ${
                   reviewFilterAllergy === 'all'
-                    ? 'bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] text-white shadow-sm'
-                    : 'bg-[#FFF4E6] dark:bg-[#0D2B35] text-[#0F4C5C] dark:text-teal-100 hover:bg-orange-100 dark:hover:bg-[#123946]'
+                    ? 'bg-gradient-to-l from-[#0891b2] to-[#0d9488] text-white shadow-sm'
+                    : 'bg-[#ecfeff] dark:bg-[#1e293b] text-[#0f2f4f] dark:text-slate-100 hover:bg-sky-100 dark:hover:bg-[#163a5f]'
                 }`}
               >
                 {t.common.all}
@@ -1622,8 +1622,8 @@ export function WellnessHubView({
                   }}
                   className={`rounded-xl px-3.5 py-2 text-xs font-bold min-h-[44px] whitespace-nowrap shrink-0 transition-all ${
                     reviewFilterAllergy === cat.id
-                      ? 'bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] text-white shadow-sm'
-                      : 'bg-[#FFF4E6] dark:bg-[#0D2B35] text-[#0F4C5C] dark:text-teal-100 hover:bg-orange-100 dark:hover:bg-[#123946]'
+                      ? 'bg-gradient-to-l from-[#0891b2] to-[#0d9488] text-white shadow-sm'
+                      : 'bg-[#ecfeff] dark:bg-[#1e293b] text-[#0f2f4f] dark:text-slate-100 hover:bg-sky-100 dark:hover:bg-[#163a5f]'
                   }`}
                 >
                   {translateAllergyLabel(cat.id, language, cat.shortLabel)}
@@ -1635,32 +1635,32 @@ export function WellnessHubView({
               {filteredReviews.map((rev) => (
                 <article
                   key={rev.id}
-                  className="rounded-2xl border border-orange-200/70 dark:border-teal-800 bg-white dark:bg-[#081F26] p-5 space-y-2.5 hm-shadow-card transition-all hover:-translate-y-0.5"
+                  className="rounded-2xl border border-sky-200/70 dark:border-slate-700 bg-white dark:bg-[#0f172a] p-5 space-y-2.5 hm-shadow-card transition-all hover:-translate-y-0.5"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <div className="flex items-center gap-2">
-                        <h3 className="font-display text-sm font-extrabold text-[#0F4C5C] dark:text-teal-50">
+                        <h3 className="font-display text-sm font-extrabold text-[#0f2f4f] dark:text-sky-50">
                           {rev.authorName}
                         </h3>
                         {rev.verifiedPurchase && (
-                          <span className="inline-flex items-center gap-1 text-xs font-bold text-[#059669] dark:text-emerald-300">
+                          <span className="inline-flex items-center gap-1 text-xs font-bold text-[#10b981] dark:text-emerald-300">
                             <ShieldCheck className="w-3.5 h-3.5" />
                             {isAr ? 'شراء موثق' : 'Verified Purchase'}
                           </span>
                         )}
                       </div>
-                      <p className="text-xs text-slate-500 dark:text-teal-300/80 mt-0.5">
+                      <p className="text-xs text-slate-500 dark:text-sky-300/80 mt-0.5">
                         {rev.brandName} · {rev.productName} · {rev.dateLabel}
                       </p>
                     </div>
-                    <div className="flex items-center gap-1 text-[#FF8A00] text-xs font-bold tabular-nums">
+                    <div className="flex items-center gap-1 text-[#0d9488] text-xs font-bold tabular-nums">
                       <Star className="w-3.5 h-3.5 fill-current" />
                       <span>{rev.rating}.0</span>
                     </div>
                   </div>
-                  <p className="text-sm text-slate-700 dark:text-teal-100/90 leading-relaxed">{rev.comment}</p>
-                  <p className="text-xs text-slate-500 dark:text-teal-300/80">
+                  <p className="text-sm text-slate-700 dark:text-slate-100/90 leading-relaxed">{rev.comment}</p>
+                  <p className="text-xs text-slate-500 dark:text-sky-300/80">
                     {t.home.allergensLabel}{' '}
                     {rev.allergies
                       .map((a) => translateAllergyLabel(a, language, formatAllergyLabel(a)))
@@ -1673,19 +1673,19 @@ export function WellnessHubView({
 
           <form
             onSubmit={handleReviewSubmit}
-            className="lg:col-span-5 rounded-3xl border border-orange-200/80 dark:border-teal-800 bg-gradient-to-br from-[#FFEDD6] via-[#FFF9F0] to-[#DFF9EE] dark:from-[#0C2933] dark:via-[#081F26] dark:to-[#092825] p-6 space-y-4 hm-shadow-card"
+            className="lg:col-span-5 rounded-3xl border border-sky-200/80 dark:border-slate-700 bg-gradient-to-br from-[#bae6fd] via-[#f0fdfa] to-[#ccfbf1] dark:from-[#172747] dark:via-[#0f172a] dark:to-[#10203a] p-6 space-y-4 hm-shadow-card"
           >
-            <h3 className="font-display text-lg font-extrabold text-[#0F4C5C] dark:text-teal-50">
+            <h3 className="font-display text-lg font-extrabold text-[#0f2f4f] dark:text-sky-50">
               {isAr ? 'شارك تجربتك مع المنتج' : 'Share Your Product Experience'}
             </h3>
-            <p className="text-xs text-slate-600 dark:text-teal-200/80">
+            <p className="text-xs text-slate-600 dark:text-slate-300/80">
               {isAr
                 ? 'ساعد عائلات الإسكندرية والساحل في اختيار المنتجات الآمنة واحصل على +25 نقطة صحة.'
                 : 'Help other allergy families choose safe products and earn +25 health points.'}
             </p>
 
             <div>
-              <label className="block text-xs font-bold text-[#0F4C5C] dark:text-teal-100 mb-1">
+              <label className="block text-xs font-bold text-[#0f2f4f] dark:text-slate-100 mb-1">
                 {t.onboarding.nameLabel}
               </label>
               <input
@@ -1693,19 +1693,19 @@ export function WellnessHubView({
                 value={reviewAuthor}
                 onChange={(e) => setReviewAuthor(e.target.value)}
                 required
-                className="w-full rounded-xl border border-orange-200 dark:border-teal-800 bg-white dark:bg-[#0D2B35] text-slate-900 dark:text-teal-50 px-3.5 py-2.5 text-sm min-h-[44px] focus:border-[#FF5E1A] focus:outline-none"
+                className="w-full rounded-xl border border-sky-200 dark:border-slate-700 bg-white dark:bg-[#1e293b] text-slate-900 dark:text-sky-50 px-3.5 py-2.5 text-sm min-h-[44px] focus:border-[#0891b2] focus:outline-none"
               />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-bold text-[#0F4C5C] dark:text-teal-100 mb-1">
+                <label className="block text-xs font-bold text-[#0f2f4f] dark:text-slate-100 mb-1">
                   {isAr ? 'الشركة' : 'Brand'}
                 </label>
                 <select
                   value={reviewBrand}
                   onChange={(e) => setReviewBrand(e.target.value)}
-                  className="w-full rounded-xl border border-orange-200 dark:border-teal-800 bg-white dark:bg-[#0D2B35] text-slate-900 dark:text-teal-50 px-3 py-2.5 text-sm min-h-[44px] focus:border-[#FF5E1A] focus:outline-none"
+                  className="w-full rounded-xl border border-sky-200 dark:border-slate-700 bg-white dark:bg-[#1e293b] text-slate-900 dark:text-sky-50 px-3 py-2.5 text-sm min-h-[44px] focus:border-[#0891b2] focus:outline-none"
                 >
                   {BRANDS_DIRECTORY.map((b) => (
                     <option key={b.id} value={b.name}>
@@ -1715,13 +1715,13 @@ export function WellnessHubView({
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-bold text-[#0F4C5C] dark:text-teal-100 mb-1">
+                <label className="block text-xs font-bold text-[#0f2f4f] dark:text-slate-100 mb-1">
                   {isAr ? 'التقييم' : 'Rating'}
                 </label>
                 <select
                   value={reviewRating}
                   onChange={(e) => setReviewRating(Number(e.target.value))}
-                  className="w-full rounded-xl border border-orange-200 dark:border-teal-800 bg-white dark:bg-[#0D2B35] text-slate-900 dark:text-teal-50 px-3 py-2.5 text-sm min-h-[44px] focus:border-[#FF5E1A] focus:outline-none"
+                  className="w-full rounded-xl border border-sky-200 dark:border-slate-700 bg-white dark:bg-[#1e293b] text-slate-900 dark:text-sky-50 px-3 py-2.5 text-sm min-h-[44px] focus:border-[#0891b2] focus:outline-none"
                 >
                   {[5, 4, 3, 2, 1].map((n) => (
                     <option key={n} value={n}>
@@ -1733,13 +1733,13 @@ export function WellnessHubView({
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#0F4C5C] dark:text-teal-100 mb-1">
+              <label className="block text-xs font-bold text-[#0f2f4f] dark:text-slate-100 mb-1">
                 {isAr ? 'المنتج' : 'Product'}
               </label>
               <select
                 value={reviewProduct}
                 onChange={(e) => setReviewProduct(e.target.value)}
-                className="w-full rounded-xl border border-orange-200 dark:border-teal-800 bg-white dark:bg-[#0D2B35] text-slate-900 dark:text-teal-50 px-3 py-2.5 text-sm min-h-[44px] focus:border-[#FF5E1A] focus:outline-none"
+                className="w-full rounded-xl border border-sky-200 dark:border-slate-700 bg-white dark:bg-[#1e293b] text-slate-900 dark:text-sky-50 px-3 py-2.5 text-sm min-h-[44px] focus:border-[#0891b2] focus:outline-none"
               >
                 {PRODUCTS_CATALOG.slice(0, 7).map((p) => (
                   <option key={p.id} value={p.name}>
@@ -1750,7 +1750,7 @@ export function WellnessHubView({
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#0F4C5C] dark:text-teal-100 mb-1">
+              <label className="block text-xs font-bold text-[#0f2f4f] dark:text-slate-100 mb-1">
                 {isAr ? 'رأيك وتجربتك' : 'Your Review'}
               </label>
               <textarea
@@ -1763,13 +1763,13 @@ export function WellnessHubView({
                     ? 'اكتب تجربتك مع المكونات أو التوصيل من الفرع...'
                     : 'Share your thoughts on ingredients, safety, or branch delivery...'
                 }
-                className="w-full rounded-xl border border-orange-200 dark:border-teal-800 bg-white dark:bg-[#0D2B35] text-slate-900 dark:text-teal-50 placeholder:text-slate-400 dark:placeholder:text-teal-300/60 px-3.5 py-2.5 text-sm focus:border-[#FF5E1A] focus:outline-none"
+                className="w-full rounded-xl border border-sky-200 dark:border-slate-700 bg-white dark:bg-[#1e293b] text-slate-900 dark:text-sky-50 placeholder:text-slate-400 dark:placeholder:text-sky-300/60 px-3.5 py-2.5 text-sm focus:border-[#0891b2] focus:outline-none"
               />
             </div>
 
             <button
               type="submit"
-              className="w-full rounded-xl bg-gradient-to-l from-[#FF5E1A] via-[#FF7715] to-[#FF9800] px-5 py-3 text-sm font-bold text-white shadow-[0_10px_22px_-8px_rgba(255,94,26,0.45)] hover:from-[#E64D0D] hover:to-[#F57C00] active:scale-[0.97] transition-all min-h-[44px]"
+              className="w-full rounded-xl bg-gradient-to-l from-[#0891b2] via-[#0ea5e9] to-[#38bdf8] px-5 py-3 text-sm font-bold text-white shadow-[0_10px_22px_-8px_rgba(8,145,178,0.45)] hover:from-[#0e7490] hover:to-[#0891b2] active:scale-[0.97] transition-all min-h-[44px]"
             >
               {isAr ? 'نشر التقييم (+25 نقطة صحة)' : 'Publish Review (+25 pts)'}
             </button>

@@ -27,7 +27,7 @@ export function PWAInstallButton({ compact = false }: PWAInstallButtonProps) {
           void install();
         }}
         title={isAr ? 'تثبيت تطبيق HEALTH MATCH على جهازك' : 'Install HEALTH MATCH app'}
-        className={`inline-flex items-center gap-1.5 rounded-xl border border-[#137868]/30 bg-[#137868] text-white font-extrabold shadow-xs hover:bg-[#0F4C5C] active:scale-[0.97] transition-all whitespace-nowrap shrink-0 ${
+        className={`inline-flex items-center gap-1.5 rounded-xl border border-[#0891b2]/30 bg-[#0891b2] text-white font-extrabold shadow-xs hover:bg-[#0f2f4f] active:scale-[0.97] transition-all whitespace-nowrap shrink-0 ${
           compact ? 'px-2.5 py-2 text-[11px] min-h-[38px]' : 'px-3.5 py-2 text-xs min-h-[40px]'
         }`}
       >
@@ -49,7 +49,7 @@ export function PWAInstallButton({ compact = false }: PWAInstallButtonProps) {
             setShowIOSGuide(true);
           }}
           title={isAr ? 'تثبيت التطبيق على آيفون وآيباد' : 'Install on iPhone & iPad'}
-          className={`inline-flex items-center gap-1.5 rounded-xl border border-[#137868]/30 bg-[#ECFDF5] text-[#137868] font-extrabold hover:bg-[#137868] hover:text-white active:scale-[0.97] transition-all whitespace-nowrap shrink-0 ${
+          className={`inline-flex items-center gap-1.5 rounded-xl border border-[#0891b2]/30 bg-[#ECFDF5] text-[#0891b2] font-extrabold hover:bg-[#0891b2] hover:text-white active:scale-[0.97] transition-all whitespace-nowrap shrink-0 ${
             compact ? 'px-2.5 py-2 text-[11px] min-h-[38px]' : 'px-3.5 py-2 text-xs min-h-[40px]'
           }`}
         >
@@ -61,7 +61,7 @@ export function PWAInstallButton({ compact = false }: PWAInstallButtonProps) {
 
         {showIOSGuide && (
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-[#093642]/60 backdrop-blur-xs p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#0f2f4f]/60 backdrop-blur-xs p-4"
             role="dialog"
             aria-modal="true"
             aria-label={isAr ? 'تثبيت التطبيق على آيفون وآيباد' : 'Install on iOS'}
@@ -69,26 +69,26 @@ export function PWAInstallButton({ compact = false }: PWAInstallButtonProps) {
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className={`w-full max-w-sm rounded-3xl bg-white border border-teal-200 p-6 space-y-4 hm-shadow-hero ${
+              className={`w-full max-w-sm rounded-3xl bg-white border border-sky-200 p-6 space-y-4 hm-shadow-hero ${
                 isRtl ? 'text-right' : 'text-left'
               }`}
             >
-              <div className="flex items-center justify-between gap-2 border-b border-teal-100 pb-3">
-                <h3 className="font-display text-base font-extrabold text-[#137868]">
+              <div className="flex items-center justify-between gap-2 border-b border-sky-100 pb-3">
+                <h3 className="font-display text-base font-extrabold text-[#0891b2]">
                   {isAr ? 'تثبيت HEALTH MATCH على آيفون' : 'Install HEALTH MATCH on iOS'}
                 </h3>
                 <button
                   type="button"
                   onClick={() => setShowIOSGuide(false)}
                   aria-label={t.common.close}
-                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-teal-200 text-[#0F4C5C] hover:bg-teal-50"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-sky-200 text-[#0f2f4f] hover:bg-sky-50"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
               <ol className="space-y-2.5 text-xs text-slate-700 leading-relaxed">
                 <li className="flex items-center gap-2">
-                  <Share className="w-4 h-4 text-[#137868] shrink-0" />
+                  <Share className="w-4 h-4 text-[#0891b2] shrink-0" />
                   <span>
                     {isAr
                       ? '1. اضغط على زر المشاركة (Share) أسفل متصفح Safari.'
@@ -109,7 +109,7 @@ export function PWAInstallButton({ compact = false }: PWAInstallButtonProps) {
               <button
                 type="button"
                 onClick={() => setShowIOSGuide(false)}
-                className="w-full rounded-xl bg-[#137868] py-2.5 text-xs font-bold text-white hover:bg-[#0F4C5C] min-h-[42px]"
+                className="w-full rounded-xl bg-[#0891b2] py-2.5 text-xs font-bold text-white hover:bg-[#0f2f4f] min-h-[42px]"
               >
                 {isAr ? 'فهمت' : 'Got it'}
               </button>

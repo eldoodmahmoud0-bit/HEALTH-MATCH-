@@ -68,13 +68,13 @@ export function GazaSupportBanner() {
           ? 'دعم أهل غزة وفلسطين — مساهمة إنسانية'
           : 'Support for Gaza & Palestine — Humanitarian Contribution'
       }
-      className="rounded-3xl border border-emerald-300/80 dark:border-emerald-700/70 bg-gradient-to-l from-[#ECFDF5] via-white to-[#FFF5EA] dark:from-[#072620] dark:via-[#081F26] dark:to-[#0A252D] p-5 sm:p-7 space-y-6 hm-shadow-card"
+      className="rounded-3xl border border-emerald-300/80 dark:border-emerald-700/70 bg-gradient-to-l from-[#ECFDF5] via-white to-[#ecfeff] dark:from-[#0f243a] dark:via-[#0f172a] dark:to-[#12203b] p-5 sm:p-7 space-y-6 hm-shadow-card"
     >
       {/* Top Row: Paired Egypt + Palestine Flags & Section Header */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-emerald-200/70 dark:border-emerald-800/60 pb-5">
         <div className="flex flex-col sm:flex-row sm:items-center gap-4">
           {/* Palestine & Egypt Solidarity Cause Emblem */}
-          <div className="overflow-hidden rounded-2xl border border-emerald-200/90 dark:border-emerald-700/70 bg-white/95 dark:bg-[#0B2832] p-1 shadow-xs self-start shrink-0">
+          <div className="overflow-hidden rounded-2xl border border-emerald-200/90 dark:border-emerald-700/70 bg-white/95 dark:bg-[#15223e] p-1 shadow-xs self-start shrink-0">
             <img
               src="/assets/aistudio/Gemini_Generated_Image_2b78k22b78k22b78_45e9fc4d.jpeg"
               alt={isAr ? 'شعار فلسطين قضيتنا — مصر وفلسطين يد واحدة' : 'Palestine is Our Cause — Egypt and Palestine One Hand'}
@@ -83,7 +83,7 @@ export function GazaSupportBanner() {
           </div>
 
           <div className="space-y-1.5">
-            <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#059669] dark:text-emerald-300">
+            <div className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#10b981] dark:text-emerald-300">
               <HandHeart className="w-4 h-4 shrink-0" />
               <span>
                 {isAr
@@ -91,12 +91,12 @@ export function GazaSupportBanner() {
                   : 'This Application Supports Gaza & Palestine · Official Egyptian Relief Channels'}
               </span>
             </div>
-            <h2 className="font-display text-lg sm:text-2xl font-extrabold text-[#0F4C5C] dark:text-emerald-50">
+            <h2 className="font-display text-lg sm:text-2xl font-extrabold text-[#0f2f4f] dark:text-emerald-50">
               {isAr
                 ? 'دعم أهل غزة وفلسطين — مساهمة إنسانية'
                 : 'Support for Gaza & Palestine — Humanitarian Contribution'}
             </h2>
-            <p className="text-xs sm:text-sm text-slate-600 dark:text-teal-200/85 max-w-3xl leading-relaxed">
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300/85 max-w-3xl leading-relaxed">
               {isAr
                 ? 'يتيح لك هذا القسم الوصول السريع إلى قنوات التبرع الرسمية المعتمدة لإغاثة ودعم الأشقاء في غزة وفلسطين، مع توضيح أرقام الحسابات والأكواد المباشرة لسهولة إتمام التبرع عبر الجهات المعتمدة.'
                 : 'This section gives you quick access to verified official donation channels supporting Gaza and Palestine, detailing direct bank account numbers, SMS shortcodes, and hotlines for safe contributions.'}
@@ -120,14 +120,14 @@ export function GazaSupportBanner() {
                 }}
                 className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-extrabold transition-all min-h-[40px] ${
                   isGazaAudioPlaying
-                    ? 'border-[#059669] bg-[#059669] text-white'
-                    : 'border-emerald-300 dark:border-emerald-700 bg-white dark:bg-[#0B2832] text-[#0F4C5C] dark:text-emerald-200 hover:border-[#059669]'
+                    ? 'border-[#10b981] bg-[#10b981] text-white'
+                    : 'border-emerald-300 dark:border-emerald-700 bg-white dark:bg-[#15223e] text-[#0f2f4f] dark:text-emerald-200 hover:border-[#10b981]'
                 }`}
               >
                 {isGazaAudioPlaying ? (
                   <Square className="w-3.5 h-3.5 fill-current" />
                 ) : (
-                  <Volume2 className="w-4 h-4 text-[#059669]" />
+                  <Volume2 className="w-4 h-4 text-[#10b981]" />
                 )}
                 <span>
                   {isGazaAudioPlaying
@@ -145,14 +145,14 @@ export function GazaSupportBanner() {
       </div>
 
       {/* Flexible Donation Intention Selector (1 EGP or Any Amount) */}
-      <div className="rounded-2xl border border-emerald-200/80 dark:border-teal-800 bg-white/95 dark:bg-[#0B2832] p-4 space-y-3">
+      <div className="rounded-2xl border border-emerald-200/80 dark:border-slate-700 bg-white/95 dark:bg-[#15223e] p-4 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <p className="text-xs font-extrabold text-[#0F4C5C] dark:text-teal-100">
+          <p className="text-xs font-extrabold text-[#0f2f4f] dark:text-slate-100">
             {isAr
               ? 'اختر قيمة مساهمتك (تبرع بجنيه أو بشيء من مقدرتك عبر الجهات الرسمية أدناه):'
               : 'Select your intended contribution (donate 1 EGP or any amount via official channels below):'}
           </p>
-          <span className="text-[11px] font-bold text-[#059669] dark:text-emerald-300">
+          <span className="text-[11px] font-bold text-[#10b981] dark:text-emerald-300">
             {isAr ? `المساهمة المختارة: ${chosenLabel}` : `Selected: ${chosenLabel}`}
           </span>
         </div>
@@ -170,8 +170,8 @@ export function GazaSupportBanner() {
                 }}
                 className={`rounded-xl border px-3.5 py-2 text-xs font-extrabold transition-all min-h-[38px] ${
                   active
-                    ? 'border-[#059669] bg-[#059669] text-white shadow-xs'
-                    : 'border-emerald-200 dark:border-teal-700 bg-[#F4FCFA] dark:bg-[#081F26] text-[#0F4C5C] dark:text-teal-100 hover:border-[#059669]'
+                    ? 'border-[#10b981] bg-[#10b981] text-white shadow-xs'
+                    : 'border-emerald-200 dark:border-slate-600 bg-[#f0fdfa] dark:bg-[#0f172a] text-[#0f2f4f] dark:text-slate-100 hover:border-[#10b981]'
                 }`}
               >
                 {isAr ? tier.labelAr : tier.labelEn}
@@ -187,7 +187,7 @@ export function GazaSupportBanner() {
               value={customAmount}
               onChange={(e) => setCustomAmount(e.target.value)}
               placeholder={isAr ? 'اكتب المبلغ بالجنيه' : 'Enter amount (EGP)'}
-              className="w-40 rounded-xl border border-emerald-300 dark:border-teal-700 bg-white dark:bg-[#081F26] px-3 py-2 text-xs font-bold text-[#0F4C5C] dark:text-teal-50 focus:border-[#059669] focus:outline-none min-h-[38px]"
+              className="w-40 rounded-xl border border-emerald-300 dark:border-slate-600 bg-white dark:bg-[#0f172a] px-3 py-2 text-xs font-bold text-[#0f2f4f] dark:text-sky-50 focus:border-[#10b981] focus:outline-none min-h-[38px]"
             />
           )}
         </div>
@@ -195,16 +195,16 @@ export function GazaSupportBanner() {
 
       {/* Official Summary Table (Exact Verified Egyptian Channels) */}
       <div className="space-y-2.5">
-        <h3 className="font-display text-sm sm:text-base font-extrabold text-[#0F4C5C] dark:text-teal-100">
+        <h3 className="font-display text-sm sm:text-base font-extrabold text-[#0f2f4f] dark:text-slate-100">
           {isAr
             ? 'جدول أرقام وقنوات التبرع الرسمية لدعم غزة وفلسطين (من داخل مصر)'
             : 'Official Gaza & Palestine Donation Numbers & Channels (From Inside Egypt)'}
         </h3>
 
-        <div className="overflow-x-auto rounded-2xl border border-teal-200/90 dark:border-teal-800 bg-white dark:bg-[#081F26]">
+        <div className="overflow-x-auto rounded-2xl border border-sky-200/90 dark:border-slate-700 bg-white dark:bg-[#0f172a]">
           <table className="w-full min-w-[740px] text-start border-collapse text-xs">
             <thead>
-              <tr className="bg-[#0F4C5C] text-white">
+              <tr className="bg-[#0f2f4f] text-white">
                 <th className="p-3 font-extrabold text-start">
                   {isAr ? 'الجهة الرسمية' : 'Official Organization'}
                 </th>
@@ -220,14 +220,14 @@ export function GazaSupportBanner() {
               </tr>
             </thead>
             <tbody className="divide-y divide-teal-100 dark:divide-teal-800/70">
-              <tr className="bg-white dark:bg-[#081F26]">
+              <tr className="bg-white dark:bg-[#0f172a]">
                 <td className="p-3.5 font-extrabold text-[#CE1126] dark:text-rose-300 align-top">
                   {isAr ? 'الهلال الأحمر المصري' : 'Egyptian Red Crescent'}
                 </td>
-                <td className="p-3.5 font-mono font-extrabold text-[#0F4C5C] dark:text-teal-100 align-top" dir="ltr">
+                <td className="p-3.5 font-mono font-extrabold text-[#0f2f4f] dark:text-slate-100 align-top" dir="ltr">
                   15322
                 </td>
-                <td className="p-3.5 text-slate-700 dark:text-teal-100 space-y-1 align-top leading-relaxed">
+                <td className="p-3.5 text-slate-700 dark:text-slate-100 space-y-1 align-top leading-relaxed">
                   <div>
                     • {isAr ? 'فوري: كود' : 'Fawry Code:'}{' '}
                     <span dir="ltr" className="font-mono font-extrabold">99981</span>
@@ -246,25 +246,25 @@ export function GazaSupportBanner() {
                     {isAr ? '(اكتب: فلسطين)' : '(Text: فلسطين)'}
                   </div>
                 </td>
-                <td className="p-3.5 text-slate-700 dark:text-teal-100 align-top leading-relaxed">
+                <td className="p-3.5 text-slate-700 dark:text-slate-100 align-top leading-relaxed">
                   <div>
                     • {isAr ? 'بنك القاهرة:' : 'Banque du Caire:'}{' '}
                     <span dir="ltr" className="font-mono font-extrabold">8384/501/30</span>
                   </div>
-                  <div className="text-[11px] font-mono text-slate-500 dark:text-teal-300 break-all mt-0.5" dir="ltr">
+                  <div className="text-[11px] font-mono text-slate-500 dark:text-sky-300 break-all mt-0.5" dir="ltr">
                     IBAN: EG440004103000000305010008384
                   </div>
                 </td>
               </tr>
 
-              <tr className="bg-[#F8FCFB] dark:bg-[#0B2832]">
-                <td className="p-3.5 font-extrabold text-[#059669] dark:text-emerald-300 align-top">
+              <tr className="bg-[#f5fdfc] dark:bg-[#15223e]">
+                <td className="p-3.5 font-extrabold text-[#10b981] dark:text-emerald-300 align-top">
                   {isAr ? 'بيت الزكاة والصدقات المصري' : 'Egyptian Zakat & Charity House'}
                 </td>
-                <td className="p-3.5 font-mono font-extrabold text-[#0F4C5C] dark:text-teal-100 align-top" dir="ltr">
+                <td className="p-3.5 font-mono font-extrabold text-[#0f2f4f] dark:text-slate-100 align-top" dir="ltr">
                   15111
                 </td>
-                <td className="p-3.5 text-slate-700 dark:text-teal-100 space-y-1 align-top leading-relaxed">
+                <td className="p-3.5 text-slate-700 dark:text-slate-100 space-y-1 align-top leading-relaxed">
                   <div>
                     • {isAr ? 'فوري: كود' : 'Fawry Code:'}{' '}
                     <span dir="ltr" className="font-mono font-extrabold">90080</span>
@@ -280,7 +280,7 @@ export function GazaSupportBanner() {
                     <span dir="ltr" className="font-mono font-extrabold">15111</span>
                   </div>
                 </td>
-                <td className="p-3.5 text-slate-700 dark:text-teal-100 align-top leading-relaxed">
+                <td className="p-3.5 text-slate-700 dark:text-slate-100 align-top leading-relaxed">
                   <div>
                     • {isAr ? 'بنك مصر (إغاثة غزة):' : 'Banque Misr (Gaza Relief):'}{' '}
                     <span dir="ltr" className="font-mono font-extrabold">4750199000000411</span> /{' '}
@@ -296,13 +296,13 @@ export function GazaSupportBanner() {
       {/* Interactive Action Cards (Copy / Call Hotline / SMS / Official Website) */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Card 1: Egyptian Red Crescent */}
-        <article className="rounded-2xl border border-rose-200/80 dark:border-rose-800/60 bg-white dark:bg-[#0B2832] p-4 sm:p-5 space-y-3.5">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-teal-800 pb-3">
+        <article className="rounded-2xl border border-rose-200/80 dark:border-rose-800/60 bg-white dark:bg-[#15223e] p-4 sm:p-5 space-y-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-700 pb-3">
             <div>
               <span className="text-[11px] font-extrabold text-[#CE1126] dark:text-rose-300">
                 {isAr ? 'القناة الرسمية الأولى' : 'Official Channel #1'}
               </span>
-              <h4 className="font-display text-base font-extrabold text-[#0F4C5C] dark:text-teal-50">
+              <h4 className="font-display text-base font-extrabold text-[#0f2f4f] dark:text-sky-50">
                 {isAr ? 'الهلال الأحمر المصري' : 'Egyptian Red Crescent'}
               </h4>
             </div>
@@ -356,20 +356,20 @@ export function GazaSupportBanner() {
               return (
                 <div
                   key={row.value}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 dark:border-teal-800 bg-[#FCFDFD] dark:bg-[#081F26] px-3 py-2"
+                  className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-[#FCFDFD] dark:bg-[#0f172a] px-3 py-2"
                 >
-                  <span className="inline-flex items-center gap-1.5 font-semibold text-slate-600 dark:text-teal-200 min-w-0">
-                    <Icon className="w-3.5 h-3.5 text-[#FF5E1A] shrink-0" />
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-slate-600 dark:text-slate-300 min-w-0">
+                    <Icon className="w-3.5 h-3.5 text-[#0891b2] shrink-0" />
                     <span className="truncate">{isAr ? row.labelAr : row.labelEn}</span>
                   </span>
                   <div className="flex items-center gap-1.5 shrink-0">
-                    <span dir="ltr" className="font-mono font-extrabold text-[#0F4C5C] dark:text-amber-300 text-[11px] sm:text-xs">
+                    <span dir="ltr" className="font-mono font-extrabold text-[#0f2f4f] dark:text-amber-300 text-[11px] sm:text-xs">
                       {row.value}
                     </span>
                     {row.smsHref && (
                       <a
                         href={row.smsHref}
-                        className="rounded-lg bg-[#0F4C5C] px-2 py-1 text-[10px] font-bold text-white"
+                        className="rounded-lg bg-[#0f2f4f] px-2 py-1 text-[10px] font-bold text-white"
                       >
                         SMS
                       </a>
@@ -377,11 +377,11 @@ export function GazaSupportBanner() {
                     <button
                       type="button"
                       onClick={() => void handleCopy(row.value)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-teal-700 bg-white dark:bg-[#0B2832] px-2.5 py-1 text-[11px] font-bold text-[#0F4C5C] dark:text-teal-100 hover:border-[#059669]"
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-[#15223e] px-2.5 py-1 text-[11px] font-bold text-[#0f2f4f] dark:text-slate-100 hover:border-[#10b981]"
                     >
                       {copiedCode === row.value ? (
                         <>
-                          <Check className="w-3 h-3 text-[#059669]" />
+                          <Check className="w-3 h-3 text-[#10b981]" />
                           <span>{isAr ? 'تم النسخ' : 'Copied'}</span>
                         </>
                       ) : (
@@ -399,13 +399,13 @@ export function GazaSupportBanner() {
         </article>
 
         {/* Card 2: Egyptian Zakat & Charity House */}
-        <article className="rounded-2xl border border-emerald-200/80 dark:border-emerald-800/60 bg-white dark:bg-[#0B2832] p-4 sm:p-5 space-y-3.5">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-teal-800 pb-3">
+        <article className="rounded-2xl border border-emerald-200/80 dark:border-emerald-800/60 bg-white dark:bg-[#15223e] p-4 sm:p-5 space-y-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-700 pb-3">
             <div>
-              <span className="text-[11px] font-extrabold text-[#059669] dark:text-emerald-300">
+              <span className="text-[11px] font-extrabold text-[#10b981] dark:text-emerald-300">
                 {isAr ? 'تحت إشراف الأزهر الشريف' : 'Under Al-Azhar Supervision'}
               </span>
-              <h4 className="font-display text-base font-extrabold text-[#0F4C5C] dark:text-teal-50">
+              <h4 className="font-display text-base font-extrabold text-[#0f2f4f] dark:text-sky-50">
                 {isAr ? 'بيت الزكاة والصدقات المصري' : 'Egyptian Zakat & Charity House'}
               </h4>
             </div>
@@ -413,7 +413,7 @@ export function GazaSupportBanner() {
               <a
                 href="tel:15111"
                 onClick={() => playHapticFeedback('tap')}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#059669] px-3 py-2 text-xs font-extrabold text-white hover:opacity-95"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#10b981] px-3 py-2 text-xs font-extrabold text-white hover:opacity-95"
               >
                 <Phone className="w-3.5 h-3.5" />
                 <span>{isAr ? 'اتصال 15111' : 'Call 15111'}</span>
@@ -422,7 +422,7 @@ export function GazaSupportBanner() {
                 href="https://www.baitzakat.org.eg/ar/donationChannels"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 px-3 py-2 text-xs font-extrabold text-[#059669] dark:text-emerald-200 hover:bg-emerald-100 transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 px-3 py-2 text-xs font-extrabold text-[#10b981] dark:text-emerald-200 hover:bg-emerald-100 transition-colors"
               >
                 <span>{isAr ? 'قنوات التبرع الرسمية' : 'Donation Channels'}</span>
                 <ExternalLink className="w-3.5 h-3.5" />
@@ -459,20 +459,20 @@ export function GazaSupportBanner() {
               return (
                 <div
                   key={`${row.labelAr}-${row.value}`}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 dark:border-teal-800 bg-[#FCFDFD] dark:bg-[#081F26] px-3 py-2"
+                  className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 dark:border-slate-700 bg-[#FCFDFD] dark:bg-[#0f172a] px-3 py-2"
                 >
-                  <span className="inline-flex items-center gap-1.5 font-semibold text-slate-600 dark:text-teal-200 min-w-0">
-                    <Icon className="w-3.5 h-3.5 text-[#059669] shrink-0" />
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-slate-600 dark:text-slate-300 min-w-0">
+                    <Icon className="w-3.5 h-3.5 text-[#10b981] shrink-0" />
                     <span className="truncate">{isAr ? row.labelAr : row.labelEn}</span>
                   </span>
                   <div className="flex items-center gap-1.5 shrink-0">
-                    <span dir="ltr" className="font-mono font-extrabold text-[#0F4C5C] dark:text-amber-300 text-[11px] sm:text-xs">
+                    <span dir="ltr" className="font-mono font-extrabold text-[#0f2f4f] dark:text-amber-300 text-[11px] sm:text-xs">
                       {row.value}
                     </span>
                     {row.smsHref && (
                       <a
                         href={row.smsHref}
-                        className="rounded-lg bg-[#059669] px-2 py-1 text-[10px] font-bold text-white"
+                        className="rounded-lg bg-[#10b981] px-2 py-1 text-[10px] font-bold text-white"
                       >
                         SMS
                       </a>
@@ -480,11 +480,11 @@ export function GazaSupportBanner() {
                     <button
                       type="button"
                       onClick={() => void handleCopy(row.value)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-teal-700 bg-white dark:bg-[#0B2832] px-2.5 py-1 text-[11px] font-bold text-[#0F4C5C] dark:text-teal-100 hover:border-[#059669]"
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-[#15223e] px-2.5 py-1 text-[11px] font-bold text-[#0f2f4f] dark:text-slate-100 hover:border-[#10b981]"
                     >
                       {copiedCode === row.value ? (
                         <>
-                          <Check className="w-3 h-3 text-[#059669]" />
+                          <Check className="w-3 h-3 text-[#10b981]" />
                           <span>{isAr ? 'تم النسخ' : 'Copied'}</span>
                         </>
                       ) : (
@@ -503,9 +503,9 @@ export function GazaSupportBanner() {
       </div>
 
       {/* Direct Verified Donation Portals (Egypt & Palestine) */}
-      <div className="rounded-2xl border border-teal-200/80 dark:border-teal-800 bg-white/95 dark:bg-[#0B2832] p-4 sm:p-5 space-y-3">
-        <div className="flex items-center gap-2 text-xs sm:text-sm font-extrabold text-[#0F4C5C] dark:text-teal-50">
-          <ExternalLink className="w-4 h-4 text-[#059669] shrink-0" />
+      <div className="rounded-2xl border border-sky-200/80 dark:border-slate-700 bg-white/95 dark:bg-[#15223e] p-4 sm:p-5 space-y-3">
+        <div className="flex items-center gap-2 text-xs sm:text-sm font-extrabold text-[#0f2f4f] dark:text-sky-50">
+          <ExternalLink className="w-4 h-4 text-[#10b981] shrink-0" />
           <span>
             {isAr
               ? 'روابط المواقع الرسمية المباشرة للتبرع لغزة وفلسطين:'
@@ -528,7 +528,7 @@ export function GazaSupportBanner() {
             href="https://www.baitzakat.org.eg/ar/donationChannels"
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200/80 dark:border-emerald-800/60 bg-emerald-50/70 dark:bg-emerald-950/30 px-3.5 py-2.5 text-xs font-extrabold text-[#059669] dark:text-emerald-200 hover:bg-emerald-100 dark:hover:bg-emerald-950/50 transition-colors"
+            className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200/80 dark:border-emerald-800/60 bg-emerald-50/70 dark:bg-emerald-950/30 px-3.5 py-2.5 text-xs font-extrabold text-[#10b981] dark:text-emerald-200 hover:bg-emerald-100 dark:hover:bg-emerald-950/50 transition-colors"
           >
             <span>{isAr ? 'قنوات التبرع — بيت الزكاة' : 'Bait Zakat Channels'}</span>
             <ExternalLink className="w-3.5 h-3.5 shrink-0" />
@@ -538,7 +538,7 @@ export function GazaSupportBanner() {
             href="https://www.baitzakat.org.eg/ar"
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center justify-between gap-2 rounded-xl border border-teal-200/80 dark:border-teal-700 bg-[#F0FDFA] dark:bg-[#081F26] px-3.5 py-2.5 text-xs font-extrabold text-[#0F4C5C] dark:text-teal-100 hover:border-[#059669] transition-colors"
+            className="flex items-center justify-between gap-2 rounded-xl border border-sky-200/80 dark:border-slate-600 bg-[#ecfeff] dark:bg-[#0f172a] px-3.5 py-2.5 text-xs font-extrabold text-[#0f2f4f] dark:text-slate-100 hover:border-[#10b981] transition-colors"
           >
             <span>{isAr ? 'موقع بيت الزكاة والصدقات' : 'Bait Zakat Portal'}</span>
             <ExternalLink className="w-3.5 h-3.5 shrink-0" />
@@ -548,7 +548,7 @@ export function GazaSupportBanner() {
             href="https://www.palestinercs.org/ar"
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center justify-between gap-2 rounded-xl border border-emerald-300/80 dark:border-emerald-700 bg-gradient-to-l from-[#ECFDF5] to-[#FFF5EA] dark:from-emerald-950/50 dark:to-[#081F26] px-3.5 py-2.5 text-xs font-extrabold text-[#0F4C5C] dark:text-emerald-200 hover:border-[#CE1126] transition-colors"
+            className="flex items-center justify-between gap-2 rounded-xl border border-emerald-300/80 dark:border-emerald-700 bg-gradient-to-l from-[#ECFDF5] to-[#ecfeff] dark:from-emerald-950/50 dark:to-[#0f172a] px-3.5 py-2.5 text-xs font-extrabold text-[#0f2f4f] dark:text-emerald-200 hover:border-[#CE1126] transition-colors"
           >
             <span>{isAr ? 'الهلال الأحمر الفلسطيني' : 'Palestine Red Crescent'}</span>
             <ExternalLink className="w-3.5 h-3.5 shrink-0" />
@@ -558,8 +558,8 @@ export function GazaSupportBanner() {
 
       {/* Transparency & Guidance Notice */}
       <div className="rounded-2xl border border-amber-300/80 dark:border-amber-700/60 bg-amber-50/85 dark:bg-amber-950/25 p-4 space-y-2.5 text-xs leading-relaxed">
-        <div className="flex items-start gap-2 text-[#0F4C5C] dark:text-amber-100">
-          <ShieldCheck className="w-4 h-4 text-[#059669] shrink-0 mt-0.5" />
+        <div className="flex items-start gap-2 text-[#0f2f4f] dark:text-amber-100">
+          <ShieldCheck className="w-4 h-4 text-[#10b981] shrink-0 mt-0.5" />
           <p>
             <strong>{isAr ? 'تنبيه شفافية:' : 'Transparency Notice:'}</strong>{' '}
             {isAr
@@ -568,7 +568,7 @@ export function GazaSupportBanner() {
           </p>
         </div>
         <div className="flex items-start gap-2 text-amber-950 dark:text-amber-200 border-t border-amber-200/80 dark:border-amber-800/50 pt-2">
-          <Info className="w-4 h-4 text-[#FF5E1A] shrink-0 mt-0.5" />
+          <Info className="w-4 h-4 text-[#0891b2] shrink-0 mt-0.5" />
           <p>
             <strong>{isAr ? 'ملاحظة:' : 'Note:'}</strong>{' '}
             {isAr

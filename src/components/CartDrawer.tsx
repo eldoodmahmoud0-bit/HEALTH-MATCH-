@@ -110,7 +110,7 @@ export function CartDrawer({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className="fixed inset-0 z-50 flex justify-end bg-[#093642]/50 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex justify-end bg-[#0f2f4f]/50 backdrop-blur-xs"
           role="dialog"
           aria-modal="true"
           aria-label={t.cart.title}
@@ -125,13 +125,13 @@ export function CartDrawer({
             exit={{ opacity: 0, x: isRtl ? -36 : 36 }}
             transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-md bg-[#FFFCF7] h-full flex flex-col hm-shadow-hero border-e border-orange-200/70"
+            className="relative w-full max-w-md bg-[#f8fcff] h-full flex flex-col hm-shadow-hero border-e border-sky-200/70"
           >
             {/* Header */}
-            <div className="flex items-center justify-between border-b border-orange-200/70 bg-gradient-to-l from-[#FFF8EE] to-white px-6 py-4">
+            <div className="flex items-center justify-between border-b border-sky-200/70 bg-gradient-to-l from-[#e6f9f8] to-white px-6 py-4">
           <div className="flex items-center gap-2.5">
-            <ShoppingBag className="w-5 h-5 text-[#FF5E1A]" />
-            <h2 className="font-display text-lg font-extrabold text-[#0F4C5C]">
+            <ShoppingBag className="w-5 h-5 text-[#0891b2]" />
+            <h2 className="font-display text-lg font-extrabold text-[#0f2f4f]">
               {t.cart.title} · 15260
             </h2>
           </div>
@@ -143,7 +143,7 @@ export function CartDrawer({
               onClose();
             }}
             aria-label={t.common.close}
-            className="flex h-10 w-10 items-center justify-center rounded-xl text-[#0F4C5C] hover:bg-[#FFF5EA]"
+            className="flex h-10 w-10 items-center justify-center rounded-xl text-[#0f2f4f] hover:bg-[#ecfeff]"
           >
             <X className="w-5 h-5" />
           </button>
@@ -182,7 +182,7 @@ export function CartDrawer({
                         onClose();
                         onOpenDeliveryPage();
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#FF5E1A] bg-white px-3.5 py-2 text-xs font-bold text-[#FF5E1A] hover:bg-[#FFF5EA]"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-[#0891b2] bg-white px-3.5 py-2 text-xs font-bold text-[#0891b2] hover:bg-[#ecfeff]"
                     >
                       <Truck className="w-3.5 h-3.5" />
                       <span>تتبع الدليفري</span>
@@ -194,7 +194,7 @@ export function CartDrawer({
                       setConfirmedOrder(null);
                       onClose();
                     }}
-                    className="rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-4 py-2 text-xs font-bold text-white"
+                    className="rounded-xl bg-gradient-to-l from-[#0891b2] to-[#0d9488] px-4 py-2 text-xs font-bold text-white"
                   >
                     تم
                   </button>
@@ -204,10 +204,10 @@ export function CartDrawer({
           ) : (
             <>
               {/* Hotline & Full Delivery Banner */}
-              <div className="rounded-2xl bg-gradient-to-l from-[#FFF3E3] via-[#FFF9F0] to-[#ECFDF5] border border-orange-200 p-4 space-y-3">
+              <div className="rounded-2xl bg-gradient-to-l from-[#cffafe] via-[#f0fdfa] to-[#ECFDF5] border border-sky-200 p-4 space-y-3">
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <p className="text-xs font-extrabold text-[#FF5E1A]">الخط الساخن للتوصيل السريع</p>
+                    <p className="text-xs font-extrabold text-[#0891b2]">الخط الساخن للتوصيل السريع</p>
                     <p className="text-xs text-slate-600 mt-0.5">
                       اتصل الآن لبدائل الحساسية الفورية والاستفسارات
                     </p>
@@ -215,7 +215,7 @@ export function CartDrawer({
                   <a
                     href="tel:15260"
                     onClick={() => playHapticFeedback('tap')}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-4 py-2 text-xs font-mono font-bold text-white shadow-sm hover:from-[#E64D0D] hover:to-[#F57C00] shrink-0 min-h-[40px]"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#0891b2] to-[#0d9488] px-4 py-2 text-xs font-mono font-bold text-white shadow-sm hover:from-[#0e7490] hover:to-[#0891b2] shrink-0 min-h-[40px]"
                   >
                     <Phone className="w-3.5 h-3.5" />
                     <span>15260</span>
@@ -229,7 +229,7 @@ export function CartDrawer({
                       onClose();
                       onOpenDeliveryPage();
                     }}
-                    className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-[#FF5E1A]/40 bg-white py-2 text-xs font-bold text-[#FF5E1A] hover:bg-[#FF5E1A] hover:text-white transition-colors min-h-[38px]"
+                    className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-[#0891b2]/40 bg-white py-2 text-xs font-bold text-[#0891b2] hover:bg-[#0891b2] hover:text-white transition-colors min-h-[38px]"
                   >
                     <Truck className="w-3.5 h-3.5" />
                     <span>فتح خانة الدليفري الكاملة وتتبع الطلب</span>
@@ -239,8 +239,8 @@ export function CartDrawer({
 
               {/* Branch Selector */}
               <div className="space-y-2">
-                <label className="flex items-center gap-1.5 text-xs font-bold text-[#0F4C5C]">
-                  <MapPin className="w-3.5 h-3.5 text-[#FF5E1A]" />
+                <label className="flex items-center gap-1.5 text-xs font-bold text-[#0f2f4f]">
+                  <MapPin className="w-3.5 h-3.5 text-[#0891b2]" />
                   <span>{t.delivery.selectedBranchLabel}</span>
                 </label>
                 <select
@@ -249,7 +249,7 @@ export function CartDrawer({
                     playHapticFeedback('tap');
                     onChangeBranch(e.target.value);
                   }}
-                  className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm font-medium text-[#0F4C5C] min-h-[44px] focus:border-[#FF5E1A] focus:outline-none"
+                  className="w-full rounded-xl border border-sky-200 bg-white px-3.5 py-2.5 text-sm font-medium text-[#0f2f4f] min-h-[44px] focus:border-[#0891b2] focus:outline-none"
                 >
                   {BRANCH_SEEDS.map((b) => (
                     <option key={b.id} value={b.name}>
@@ -260,7 +260,7 @@ export function CartDrawer({
               </div>
 
               {/* Delivery vs Pickup */}
-              <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#FFF4E6] border border-orange-200/70 p-1">
+              <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#ecfeff] border border-sky-200/70 p-1">
                 <button
                   type="button"
                   onClick={() => {
@@ -269,7 +269,7 @@ export function CartDrawer({
                   }}
                   className={`rounded-lg py-2 text-xs font-bold transition-colors min-h-[38px] ${
                     fulfillmentType === 'delivery'
-                      ? 'bg-white text-[#FF5E1A] shadow-xs'
+                      ? 'bg-white text-[#0891b2] shadow-xs'
                       : 'text-slate-600'
                   }`}
                 >
@@ -283,7 +283,7 @@ export function CartDrawer({
                   }}
                   className={`rounded-lg py-2 text-xs font-bold transition-colors min-h-[38px] ${
                     fulfillmentType === 'pickup'
-                      ? 'bg-white text-[#FF5E1A] shadow-xs'
+                      ? 'bg-white text-[#0891b2] shadow-xs'
                       : 'text-slate-600'
                   }`}
                 >
@@ -293,9 +293,9 @@ export function CartDrawer({
 
               {/* Cart Items */}
               {items.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-orange-300 bg-white p-8 text-center space-y-2">
-                  <ShoppingBag className="w-7 h-7 text-[#FF8A00] mx-auto" />
-                  <p className="text-sm font-bold text-[#0F4C5C]">{t.cart.emptyTitle}</p>
+                <div className="rounded-2xl border border-dashed border-sky-300 bg-white p-8 text-center space-y-2">
+                  <ShoppingBag className="w-7 h-7 text-[#0d9488] mx-auto" />
+                  <p className="text-sm font-bold text-[#0f2f4f]">{t.cart.emptyTitle}</p>
                   <p className="text-xs text-slate-500">{t.cart.emptySubtitle}</p>
                 </div>
               ) : (
@@ -303,12 +303,12 @@ export function CartDrawer({
                   {items.map((item) => (
                     <div
                       key={item.product.id}
-                      className="flex items-center justify-between gap-3 rounded-xl border border-orange-200/70 bg-white p-3.5"
+                      className="flex items-center justify-between gap-3 rounded-xl border border-sky-200/70 bg-white p-3.5"
                     >
                       <div className="flex items-center gap-3 min-w-0 flex-1">
                         <ProductStudioImage product={item.product} variant="thumb" />
                         <div className="min-w-0 flex-1">
-                          <p className="text-sm font-bold text-[#0F4C5C] truncate">
+                          <p className="text-sm font-bold text-[#0f2f4f] truncate">
                             {item.product.name}
                           </p>
                           <p className="text-xs text-slate-500">
@@ -325,11 +325,11 @@ export function CartDrawer({
                             onUpdateQty(item.product.id, -1);
                           }}
                           aria-label="إنقاص الكمية"
-                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-orange-200 text-[#0F4C5C] hover:bg-[#FFF5EA]"
+                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-sky-200 text-[#0f2f4f] hover:bg-[#ecfeff]"
                         >
                           <Minus className="w-3.5 h-3.5" />
                         </button>
-                        <span className="w-6 text-center text-xs font-bold text-[#0F4C5C] tabular-nums">
+                        <span className="w-6 text-center text-xs font-bold text-[#0f2f4f] tabular-nums">
                           {item.quantity}
                         </span>
                         <button
@@ -339,7 +339,7 @@ export function CartDrawer({
                             onUpdateQty(item.product.id, 1);
                           }}
                           aria-label="زيادة الكمية"
-                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-orange-200 text-[#0F4C5C] hover:bg-[#FFF5EA]"
+                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-sky-200 text-[#0f2f4f] hover:bg-[#ecfeff]"
                         >
                           <Plus className="w-3.5 h-3.5" />
                         </button>
@@ -363,14 +363,14 @@ export function CartDrawer({
               {/* Checkout Form */}
               {items.length > 0 && (
                 <form id="branch-checkout-form" onSubmit={handleCheckout} className="space-y-3 pt-2">
-                  <p className="text-xs font-bold text-[#0F4C5C]">بيانات العميل والتوصيل</p>
+                  <p className="text-xs font-bold text-[#0f2f4f]">بيانات العميل والتوصيل</p>
                   <input
                     type="text"
                     required
                     value={customerName}
                     onChange={(e) => setCustomerName(e.target.value)}
                     placeholder="الاسم الكامل"
-                    className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm min-h-[42px] focus:border-[#FF5E1A] focus:outline-none"
+                    className="w-full rounded-xl border border-sky-200 bg-white px-3.5 py-2.5 text-sm min-h-[42px] focus:border-[#0891b2] focus:outline-none"
                   />
                   <input
                     type="tel"
@@ -378,7 +378,7 @@ export function CartDrawer({
                     value={customerPhone}
                     onChange={(e) => setCustomerPhone(e.target.value)}
                     placeholder="رقم الموبايل (مثال: 010...)"
-                    className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm tabular-nums min-h-[42px] focus:border-[#FF5E1A] focus:outline-none"
+                    className="w-full rounded-xl border border-sky-200 bg-white px-3.5 py-2.5 text-sm tabular-nums min-h-[42px] focus:border-[#0891b2] focus:outline-none"
                   />
                   {fulfillmentType === 'delivery' && (
                     <input
@@ -387,7 +387,7 @@ export function CartDrawer({
                       value={deliveryAddress}
                       onChange={(e) => setDeliveryAddress(e.target.value)}
                       placeholder={`الشارع ورقم العقار بالقرب من ${selectedBranchName}`}
-                      className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm min-h-[42px] focus:border-[#FF5E1A] focus:outline-none"
+                      className="w-full rounded-xl border border-sky-200 bg-white px-3.5 py-2.5 text-sm min-h-[42px] focus:border-[#0891b2] focus:outline-none"
                     />
                   )}
                   <div className="grid grid-cols-2 gap-2 pt-1">
@@ -399,8 +399,8 @@ export function CartDrawer({
                       }}
                       className={`rounded-xl border py-2 text-xs font-bold min-h-[40px] ${
                         paymentMethod === 'cod'
-                          ? 'border-[#FF5E1A] bg-[#FFF5EA] text-[#FF5E1A]'
-                          : 'border-orange-200 bg-white text-[#0F4C5C]'
+                          ? 'border-[#0891b2] bg-[#ecfeff] text-[#0891b2]'
+                          : 'border-sky-200 bg-white text-[#0f2f4f]'
                       }`}
                     >
                       الدفع عند الاستلام
@@ -413,8 +413,8 @@ export function CartDrawer({
                       }}
                       className={`rounded-xl border py-2 text-xs font-bold min-h-[40px] ${
                         paymentMethod === 'card'
-                          ? 'border-[#FF5E1A] bg-[#FFF5EA] text-[#FF5E1A]'
-                          : 'border-orange-200 bg-white text-[#0F4C5C]'
+                          ? 'border-[#0891b2] bg-[#ecfeff] text-[#0891b2]'
+                          : 'border-sky-200 bg-white text-[#0f2f4f]'
                       }`}
                     >
                       بالبطاقة عند الاستلام
@@ -428,15 +428,15 @@ export function CartDrawer({
 
         {/* Footer Order Summary */}
         {!confirmedOrder && items.length > 0 && (
-          <div className="border-t border-orange-200/70 bg-white p-6 space-y-3">
+          <div className="border-t border-sky-200/70 bg-white p-6 space-y-3">
             <div className="space-y-1.5 text-xs text-slate-600 tabular-nums">
               <div className="flex justify-between">
                 <span>{isAr ? 'الفرع المختار' : 'Selected Branch'}</span>
-                <span className="font-bold text-[#0F4C5C]">{selectedBranchName}</span>
+                <span className="font-bold text-[#0f2f4f]">{selectedBranchName}</span>
               </div>
               <div className="flex justify-between">
                 <span>{isAr ? 'طريقة الاستلام' : 'Fulfillment'}</span>
-                <span className="font-semibold text-[#059669]">
+                <span className="font-semibold text-[#10b981]">
                   {fulfillmentType === 'pickup'
                     ? isAr
                       ? 'استلام من الفرع'
@@ -447,12 +447,12 @@ export function CartDrawer({
                 </span>
               </div>
               {activeReward && (
-                <div className="flex justify-between text-[#FF5E1A] font-bold">
+                <div className="flex justify-between text-[#0891b2] font-bold">
                   <span>{isAr ? 'المكافأة المفعلة' : 'Active Reward'}</span>
                   <span>{activeReward.title}</span>
                 </div>
               )}
-              <div className="flex justify-between text-sm font-extrabold text-[#0F4C5C] pt-1.5 border-t border-orange-100">
+              <div className="flex justify-between text-sm font-extrabold text-[#0f2f4f] pt-1.5 border-t border-sky-100">
                 <span>{isAr ? 'إجمالي القطع' : 'Total Items'}</span>
                 <span>
                   {itemsCount} {isAr ? 'منتجات' : 'items'}
@@ -463,7 +463,7 @@ export function CartDrawer({
             <button
               type="submit"
               form="branch-checkout-form"
-              className="w-full rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] py-3 text-sm font-bold text-white shadow-sm shadow-orange-500/25 hover:from-[#E64D0D] hover:to-[#F57C00] transition-all min-h-[46px]"
+              className="w-full rounded-xl bg-gradient-to-l from-[#0891b2] to-[#0d9488] py-3 text-sm font-bold text-white shadow-sm shadow-sky-500/25 hover:from-[#0e7490] hover:to-[#0891b2] transition-all min-h-[46px]"
             >
               {t.delivery.submitOrderBtn}
             </button>

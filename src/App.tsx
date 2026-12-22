@@ -36,7 +36,11 @@ import { DeliveryView } from './components/DeliveryView';
 import { EmergencyAllergyCard } from './components/EmergencyAllergyCard';
 import { EntryScreen3D } from './components/EntryScreen3D';
 import { HomeView } from './components/HomeView';
-import { HealthMatchLogo } from './components/Logo';
+import {
+  DEFAULT_BRAND_NAME,
+  HealthMatchLogo,
+  setActiveBrandLogoUrl,
+} from './components/Logo';
 import { LoyaltyPointsTabView } from './components/LoyaltyPointsTabView';
 import { MaintenanceView } from './components/MaintenanceView';
 import { OnboardingView } from './components/OnboardingView';
@@ -46,7 +50,7 @@ import { ScannerView } from './components/ScannerView';
 import { SettingsView } from './components/SettingsView';
 import { WellnessHubView } from './components/WellnessHubView';
 import { useAppUpdate } from './hooks/useAppUpdate';
-import { BRANCH_SEEDS, INITIAL_REVIEWS } from './data/catalog';
+import { BRANCH_SEEDS, INITIAL_REVIEWS, PRODUCT_DATA_LAST_UPDATED } from './data/catalog';
 import { DEFAULT_SEASONAL_OFFERS } from './data/seasonalOffers';
 import { useI18n } from './i18n/I18nContext';
 import { WORLD_LANGUAGES } from './i18n/languages';
@@ -251,7 +255,25 @@ export default function App() {
   const [emergencyBarcodeToScan, setEmergencyBarcodeToScan] = useState<string | null>(null);
   const [hapticEnabled, setHapticEnabled] = useState(true);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
-  const [adminToken, setAdminToken] = useState<string | null>(null);
+  const [adminToken, setAdminTokenState] = useState<string | null>(() => {
+    try {
+      return window.localStorage.getItem('hm_admin_session_token_v1');
+    } catch {
+      return null;
+    }
+  });
+  const setAdminToken = useCallback((token: string | null) => {
+    setAdminTokenState(token);
+    try {
+      if (token) {
+        window.localStorage.setItem('hm_admin_session_token_v1', token);
+      } else {
+        window.localStorage.removeItem('hm_admin_session_token_v1');
+      }
+    } catch {
+      // Ignore storage quota/privacy mode errors
+    }
+  }, []);
   const [promotionsRefreshKey, setPromotionsRefreshKey] = useState(0);
   const [focusAllergySignal, setFocusAllergySignal] = useState(0);
 
@@ -300,6 +322,12 @@ export default function App() {
       window.HEALTH_MATCH_WELCOME_URL = appSettings.welcome_audio_url;
     }
   }, [appSettings.welcome_audio_url]);
+
+  useEffect(() => {
+    if (appSettings.logo_url !== undefined) {
+      setActiveBrandLogoUrl(appSettings.logo_url || null);
+    }
+  }, [appSettings.logo_url]);
 
   useEffect(() => {
     const handleEnterFrom3D = () => {
@@ -1411,16 +1439,16 @@ export default function App() {
 
   if (!onboardingComplete && activeTab === 'admin') {
     return (
-      <div className="min-h-screen text-[#17252A] flex flex-col bg-gradient-to-b from-[#FFF8EE] via-[#FFFCF7] to-[#F3FCF9]">
-        <header className="sticky top-0 z-30 border-b border-orange-200/70 bg-white/95 backdrop-blur-md">
+      <div className="min-h-screen text-[#0f172a] flex flex-col bg-gradient-to-b from-[#e6f9f8] via-[#f8fcff] to-[#ecfdf9]">
+        <header className="sticky top-0 z-30 border-b border-sky-200/70 bg-white/95 backdrop-blur-md">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
               <HealthMatchLogo className="w-9 h-9 shrink-0" />
               <div className="min-w-0">
-                <span className="font-display text-base sm:text-lg font-extrabold tracking-tight text-[#0F4C5C] block leading-none">
+                <span className="font-display text-base sm:text-lg font-extrabold tracking-tight text-[#0f2f4f] block leading-none">
                   HEALTH MATCH
                 </span>
-                <span className="text-[11px] font-bold text-[#FF5E1A] block mt-0.5">
+                <span className="text-[11px] font-bold text-[#0891b2] block mt-0.5">
                   {t.admin.portalTitle}
                 </span>
               </div>
@@ -1432,7 +1460,7 @@ export default function App() {
                 playHapticFeedback('tap');
                 setActiveTab('home');
               }}
-              className="rounded-xl border border-orange-200 bg-white px-3.5 py-2 text-xs font-bold text-[#0F4C5C] hover:border-[#FF5E1A] hover:text-[#FF5E1A] transition-colors min-h-[40px] shrink-0"
+              className="rounded-xl border border-sky-200 bg-white px-3.5 py-2 text-xs font-bold text-[#0f2f4f] hover:border-[#0891b2] hover:text-[#0891b2] transition-colors min-h-[40px] shrink-0"
             >
               {t.admin.backToAppBtn}
             </button>
@@ -1468,8 +1496,8 @@ export default function App() {
             }}
           />
         </main>
-        <footer className="border-t border-emerald-200/70 bg-gradient-to-l from-[#ECFDF5] via-[#FFFCF7] to-[#FFF4E6] px-4 py-3 text-center">
-          <div className="mx-auto max-w-7xl flex flex-wrap items-center justify-center gap-2.5 text-xs font-extrabold text-[#0F4C5C]">
+        <footer className="border-t border-emerald-200/70 bg-gradient-to-l from-[#ECFDF5] via-[#f8fcff] to-[#ecfeff] px-4 py-3 text-center">
+          <div className="mx-auto max-w-7xl flex flex-wrap items-center justify-center gap-2.5 text-xs font-extrabold text-[#0f2f4f]">
             <img
               src="/assets/aistudio/Gemini_Generated_Image_2b78k22b78k22b78_45e9fc4d.jpeg"
               alt={isAr ? 'فلسطين قضيتنا — مصر وفلسطين يد واحدة' : 'Palestine is Our Cause'}
@@ -1523,6 +1551,13 @@ export default function App() {
       <>
         <OnboardingView
           initialProfile={activeProfile}
+          brandName={appSettings.brand_name?.trim() || DEFAULT_BRAND_NAME}
+          brandSlogan={
+            isAr
+              ? appSettings.app_slogan_ar?.trim()
+              : appSettings.app_slogan_en?.trim()
+          }
+          logoUrl={appSettings.logo_url}
           onBackToWelcome={() => {
             setEntryDismissed(false);
           }}
@@ -1558,7 +1593,7 @@ export default function App() {
   const featuredLanguages = WORLD_LANGUAGES.filter((item) => item.featured);
 
   return (
-    <div dir={dir} className="min-h-screen text-[#17252A] dark:text-slate-100 flex flex-col">
+    <div dir={dir} className="min-h-screen text-[#0f172a] dark:text-slate-100 flex flex-col">
       {quotaExceeded && (
         <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2.5 text-xs md:text-sm text-center sticky top-0 z-50 shadow-sm">
           <span>
@@ -1578,7 +1613,7 @@ export default function App() {
       )}
 
       {/* Strict 3-Zone Top Bar Contract */}
-      <header className="sticky top-0 z-30 bg-gradient-to-l from-[#FFFBF4]/95 via-white/95 to-[#F3FCF8]/95 dark:from-[#071D24]/95 dark:via-[#08222B]/95 dark:to-[#072421]/95 backdrop-blur-md border-b border-orange-200/70 dark:border-teal-800/60 shadow-[0_8px_28px_-12px_rgba(255,94,26,0.18)]">
+      <header className="sticky top-0 z-30 bg-gradient-to-l from-[#f4fcff]/95 via-white/95 to-[#eefcf8]/95 dark:from-[#0b1326]/95 dark:via-[#0f1c36]/95 dark:to-[#0d1a32]/95 backdrop-blur-md border-b border-sky-200/70 dark:border-slate-700/60 shadow-[0_8px_28px_-12px_rgba(8,145,178,0.18)]">
         <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8 h-14 md:h-16 flex items-center justify-between gap-2 sm:gap-4 lg:gap-6">
           {/* Zone 1: Single-line Brand Wordmark */}
           <button
@@ -1589,9 +1624,13 @@ export default function App() {
             }}
             className="flex items-center gap-2 whitespace-nowrap shrink-0 text-start group active:scale-[0.98] transition-transform"
           >
-            <HealthMatchLogo className="w-8 h-8 sm:w-10 sm:h-10 transition-transform duration-200 group-hover:scale-105" />
-            <span className="font-display text-sm sm:text-lg font-extrabold tracking-tight text-[#0F4C5C] dark:text-teal-100">
-              HEALTH MATCH
+            <HealthMatchLogo
+              className="w-8 h-8 sm:w-10 sm:h-10 transition-transform duration-200 group-hover:scale-105"
+              srcOverride={appSettings.logo_url}
+              altOverride={appSettings.brand_name?.trim() || DEFAULT_BRAND_NAME}
+            />
+            <span className="font-display text-sm sm:text-lg font-extrabold tracking-tight text-[#0f2f4f] dark:text-slate-100">
+              {appSettings.brand_name?.trim() || DEFAULT_BRAND_NAME}
             </span>
           </button>
 
@@ -1609,8 +1648,8 @@ export default function App() {
                   }}
                   className={`relative py-2 text-sm font-bold whitespace-nowrap shrink-0 transition-colors active:scale-[0.97] ${
                     isActive
-                      ? 'text-[#FF5E1A] dark:text-amber-300'
-                      : 'text-slate-600 dark:text-slate-300 hover:text-[#0F4C5C] dark:hover:text-white'
+                      ? 'text-[#0891b2] dark:text-amber-300'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-[#0f2f4f] dark:hover:text-white'
                   }`}
                 >
                   {item.label}
@@ -1618,7 +1657,7 @@ export default function App() {
                     <motion.span
                       layoutId="desktop-nav-indicator"
                       transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                      className="absolute right-0 left-0 bottom-0 h-0.5 rounded-full bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00]"
+                      className="absolute right-0 left-0 bottom-0 h-0.5 rounded-full bg-gradient-to-l from-[#0891b2] to-[#0d9488]"
                     />
                   )}
                 </button>
@@ -1667,9 +1706,9 @@ export default function App() {
                   }}
                   aria-label={isAr ? 'تبديل ملف العائلة السريع' : 'Switch Family Profile'}
                   title={isAr ? `الملف النشط: ${activeProfile.name}` : activeProfile.name}
-                  className="inline-flex h-10 items-center gap-1 rounded-xl border border-teal-200/90 dark:border-teal-700/70 bg-[#F0FDFA] dark:bg-[#0B2832] px-2.5 text-xs font-extrabold text-[#0F4C5C] dark:text-teal-100 hover:border-[#FF5E1A] transition-colors shrink-0 max-w-[130px]"
+                  className="inline-flex h-10 items-center gap-1 rounded-xl border border-sky-200/90 dark:border-slate-600/70 bg-[#ecfeff] dark:bg-[#15223e] px-2.5 text-xs font-extrabold text-[#0f2f4f] dark:text-slate-100 hover:border-[#0891b2] transition-colors shrink-0 max-w-[130px]"
                 >
-                  <Users className="w-3.5 h-3.5 text-[#137868] dark:text-emerald-400 shrink-0" />
+                  <Users className="w-3.5 h-3.5 text-[#0891b2] dark:text-emerald-400 shrink-0" />
                   <span className="truncate hidden sm:inline">{activeProfile.name}</span>
                   <ChevronDown className="w-3 h-3 opacity-70 shrink-0 hidden sm:inline" />
                 </button>
@@ -1677,16 +1716,16 @@ export default function App() {
                 {profileMenuOpen && (
                   <div
                     role="menu"
-                    className="absolute top-12 end-0 w-64 rounded-2xl border border-teal-200 dark:border-teal-700 bg-white dark:bg-[#081F26] p-2.5 shadow-xl z-50 space-y-1.5"
+                    className="absolute top-12 end-0 w-64 rounded-2xl border border-sky-200 dark:border-slate-600 bg-white dark:bg-[#0f172a] p-2.5 shadow-xl z-50 space-y-1.5"
                   >
-                    <div className="flex items-center justify-between px-2 py-1 border-b border-teal-100 dark:border-teal-800">
-                      <span className="text-[11px] font-extrabold text-[#0F4C5C] dark:text-teal-100">
+                    <div className="flex items-center justify-between px-2 py-1 border-b border-sky-100 dark:border-slate-700">
+                      <span className="text-[11px] font-extrabold text-[#0f2f4f] dark:text-slate-100">
                         {isAr ? `ملفات العائلة (${profiles.length})` : `Family Profiles (${profiles.length})`}
                       </span>
                       <button
                         type="button"
                         onClick={() => setProfileMenuOpen(false)}
-                        className="text-slate-400 hover:text-[#0F4C5C]"
+                        className="text-slate-400 hover:text-[#0f2f4f]"
                         aria-label={t.common.close}
                       >
                         <X className="w-3.5 h-3.5" />
@@ -1711,15 +1750,15 @@ export default function App() {
                             }}
                             className={`w-full rounded-xl px-2.5 py-2 text-start text-xs transition-colors flex items-center justify-between gap-2 ${
                               isCurrent
-                                ? 'bg-[#0F4C5C] text-white font-bold'
-                                : 'hover:bg-[#F0FDFA] dark:hover:bg-[#0D2B35] text-[#0F4C5C] dark:text-teal-100 font-semibold'
+                                ? 'bg-[#0f2f4f] text-white font-bold'
+                                : 'hover:bg-[#ecfeff] dark:hover:bg-[#1e293b] text-[#0f2f4f] dark:text-slate-100 font-semibold'
                             }`}
                           >
                             <div className="min-w-0">
                               <div className="truncate">{prof.name}</div>
                               <div
                                 className={`text-[10px] truncate ${
-                                  isCurrent ? 'text-teal-100' : 'text-slate-500 dark:text-teal-300/80'
+                                  isCurrent ? 'text-slate-100' : 'text-slate-500 dark:text-sky-300/80'
                                 }`}
                               >
                                 {prof.relation} ·{' '}
@@ -1759,25 +1798,25 @@ export default function App() {
                 }}
                 aria-label={t.header.languageQuickBtn}
                 title={t.language.sectionTitle}
-                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-orange-200/80 dark:border-teal-700/70 bg-white dark:bg-[#0B2832] px-2.5 text-xs font-extrabold text-[#0F4C5C] dark:text-teal-100 hover:border-[#FF5E1A] transition-colors shrink-0"
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-sky-200/80 dark:border-slate-600/70 bg-white dark:bg-[#15223e] px-2.5 text-xs font-extrabold text-[#0f2f4f] dark:text-slate-100 hover:border-[#0891b2] transition-colors shrink-0"
               >
-                <Globe className="w-3.5 h-3.5 text-[#FF5E1A]" />
+                <Globe className="w-3.5 h-3.5 text-[#0891b2]" />
                 <span className="font-mono">{languageMeta.shortBadge}</span>
               </button>
 
               {langMenuOpen && (
                 <div
                   role="menu"
-                  className="absolute top-12 end-0 w-64 rounded-2xl border border-orange-200 dark:border-teal-700 bg-white dark:bg-[#081F26] p-2.5 shadow-xl z-50 space-y-1.5"
+                  className="absolute top-12 end-0 w-64 rounded-2xl border border-sky-200 dark:border-slate-600 bg-white dark:bg-[#0f172a] p-2.5 shadow-xl z-50 space-y-1.5"
                 >
-                  <div className="flex items-center justify-between px-2 py-1 border-b border-orange-100 dark:border-teal-800">
-                    <span className="text-[11px] font-extrabold text-[#FF5E1A]">
+                  <div className="flex items-center justify-between px-2 py-1 border-b border-sky-100 dark:border-slate-700">
+                    <span className="text-[11px] font-extrabold text-[#0891b2]">
                       {t.header.languageQuickBtn} ({WORLD_LANGUAGES.length})
                     </span>
                     <button
                       type="button"
                       onClick={() => setLangMenuOpen(false)}
-                      className="text-slate-400 hover:text-[#0F4C5C]"
+                      className="text-slate-400 hover:text-[#0f2f4f]"
                       aria-label={t.common.close}
                     >
                       <X className="w-3.5 h-3.5" />
@@ -1798,8 +1837,8 @@ export default function App() {
                           }}
                           className={`rounded-lg px-2 py-1.5 text-start text-xs font-bold transition-colors flex items-center justify-between gap-1 ${
                             active
-                              ? 'bg-[#FF5E1A] text-white'
-                              : 'hover:bg-[#FFF5EA] dark:hover:bg-[#0D2B35] text-[#0F4C5C] dark:text-teal-100'
+                              ? 'bg-[#0891b2] text-white'
+                              : 'hover:bg-[#ecfeff] dark:hover:bg-[#1e293b] text-[#0f2f4f] dark:text-slate-100'
                           }`}
                         >
                           <span className="truncate">{item.nativeName}</span>
@@ -1815,7 +1854,7 @@ export default function App() {
                       setLangMenuOpen(false);
                       setActiveTab('settings');
                     }}
-                    className="w-full rounded-xl bg-[#F0FDFA] dark:bg-[#0D2B35] border border-teal-200 dark:border-teal-700 py-2 text-xs font-extrabold text-[#0F4C5C] dark:text-teal-100 hover:border-[#FF5E1A]"
+                    className="w-full rounded-xl bg-[#ecfeff] dark:bg-[#1e293b] border border-sky-200 dark:border-slate-600 py-2 text-xs font-extrabold text-[#0f2f4f] dark:text-slate-100 hover:border-[#0891b2]"
                   >
                     {t.language.regionAll} ({WORLD_LANGUAGES.length}) →
                   </button>
@@ -1883,10 +1922,10 @@ export default function App() {
                   bgMusic.error
                     ? 'border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-200'
                     : bgMusic.userMuted
-                      ? 'border-slate-200 dark:border-teal-800 bg-slate-100 dark:bg-[#081C22] text-slate-500 dark:text-slate-400'
+                      ? 'border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-[#0d162c] text-slate-500 dark:text-slate-400'
                       : bgMusic.isPlaying
-                        ? 'border-emerald-300 dark:border-emerald-700 bg-[#ECFDF5] dark:bg-emerald-950/40 text-[#059669] dark:text-emerald-300'
-                        : 'border-orange-300 dark:border-teal-700 bg-[#FFF5EA] dark:bg-[#0B2832] text-[#FF5E1A] dark:text-amber-300 hover:border-[#FF5E1A]'
+                        ? 'border-emerald-300 dark:border-emerald-700 bg-[#ECFDF5] dark:bg-emerald-950/40 text-[#10b981] dark:text-emerald-300'
+                        : 'border-sky-300 dark:border-slate-600 bg-[#ecfeff] dark:bg-[#15223e] text-[#0891b2] dark:text-amber-300 hover:border-[#0891b2]'
                 }`}
               >
                 {bgMusic.userMuted ? (
@@ -1917,7 +1956,7 @@ export default function App() {
               onClick={handleToggleTheme}
               aria-label={theme === 'dark' ? t.header.themeLight : t.header.themeDark}
               title={theme === 'dark' ? t.header.themeLight : t.header.themeDark}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-orange-200/80 dark:border-teal-700/70 bg-white dark:bg-[#0B2832] text-[#0F4C5C] dark:text-amber-300 hover:border-[#FF5E1A] transition-colors shrink-0"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-sky-200/80 dark:border-slate-600/70 bg-white dark:bg-[#15223e] text-[#0f2f4f] dark:text-amber-300 hover:border-[#0891b2] transition-colors shrink-0"
             >
               {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
@@ -1931,8 +1970,8 @@ export default function App() {
               }}
               className={`inline-flex items-center gap-1.5 rounded-xl border px-2.5 sm:px-3 py-2 text-xs font-extrabold transition-all whitespace-nowrap shrink-0 min-h-[40px] ${
                 activeTab === 'admin'
-                  ? 'border-[#0F4C5C] bg-[#0F4C5C] text-white'
-                  : 'border-[#0F4C5C]/25 dark:border-teal-700/70 bg-[#F0FDFA] dark:bg-[#0B2832] text-[#0F4C5C] dark:text-teal-100 hover:border-[#0F4C5C]'
+                  ? 'border-[#0f2f4f] bg-[#0f2f4f] text-white'
+                  : 'border-[#0f2f4f]/25 dark:border-slate-600/70 bg-[#ecfeff] dark:bg-[#15223e] text-[#0f2f4f] dark:text-slate-100 hover:border-[#0f2f4f]'
               }`}
               title={t.header.ownerBtn}
             >
@@ -1946,7 +1985,7 @@ export default function App() {
                 playHapticFeedback('tap');
                 setActiveTab('delivery');
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#FF5E1A] via-[#FF7315] to-[#FF9500] px-2.5 sm:px-3.5 py-2 text-xs font-bold text-white shadow-[0_8px_20px_-6px_rgba(255,94,26,0.45)] hover:-translate-y-0.5 active:scale-[0.97] transition-all whitespace-nowrap shrink-0 min-h-[40px]"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#0891b2] via-[#0d9488] to-[#10b981] px-2.5 sm:px-3.5 py-2 text-xs font-bold text-white shadow-[0_8px_20px_-6px_rgba(8,145,178,0.45)] hover:-translate-y-0.5 active:scale-[0.97] transition-all whitespace-nowrap shrink-0 min-h-[40px]"
             >
               <Truck className="w-4 h-4" />
               <span className="tabular-nums">
@@ -2149,11 +2188,11 @@ export default function App() {
       </main>
 
       {/* Global Footer + Palestine & Gaza Solidarity Strip on Every Page */}
-      <footer className="border-t border-orange-200/70 dark:border-teal-800/60 bg-gradient-to-l from-[#FFF4E6] via-[#FFFCF7] to-[#ECFDF5] dark:from-[#071D24] dark:via-[#06161C] dark:to-[#07211D] pb-20 md:pb-0">
+      <footer className="border-t border-sky-200/70 dark:border-slate-700/60 bg-gradient-to-l from-[#ecfeff] via-[#f8fcff] to-[#ECFDF5] dark:from-[#0b1326] dark:via-[#0b1328] dark:to-[#0d1f36] pb-20 md:pb-0">
         <div className="hidden md:flex mx-auto max-w-7xl px-6 lg:px-8 py-6 flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-slate-600 dark:text-slate-300">
           <div>
-            <span className="font-display font-extrabold text-[#0F4C5C] dark:text-teal-200">
-              HEALTH MATCH
+            <span className="font-display font-extrabold text-[#0f2f4f] dark:text-slate-300">
+              {appSettings.brand_name?.trim() || DEFAULT_BRAND_NAME}
             </span>{' '}
             ·{' '}
             {isAr
@@ -2167,7 +2206,7 @@ export default function App() {
                 playHapticFeedback('tap');
                 setActiveTab('settings');
               }}
-              className="font-semibold text-[#0F4C5C] dark:text-teal-200 hover:text-[#FF5E1A] hover:underline"
+              className="font-semibold text-[#0f2f4f] dark:text-slate-300 hover:text-[#0891b2] hover:underline"
             >
               {t.nav.settings}
             </button>
@@ -2177,24 +2216,49 @@ export default function App() {
                 playHapticFeedback('tap');
                 setActiveTab('admin');
               }}
-              className="font-semibold text-[#0F4C5C] dark:text-teal-200 hover:text-[#FF5E1A] hover:underline"
+              className="font-semibold text-[#0f2f4f] dark:text-slate-300 hover:text-[#0891b2] hover:underline"
             >
               {t.header.ownerBtn}
             </button>
-            <a href="tel:15260" className="font-mono font-bold text-[#FF5E1A] hover:underline">
+            <a href="tel:15260" className="font-mono font-bold text-[#0891b2] hover:underline">
               {t.footer.hotlineStat}
             </a>
             <span>© 2027 HEALTH MATCH · Group13</span>
           </div>
         </div>
 
+        {/* Medical Disclaimer Banner (إخلاء المسؤولية الطبية) */}
+        <div className="border-t border-amber-200/80 dark:border-amber-700/50 bg-[#FFFBEB] dark:bg-amber-950/30 px-4 py-3 text-center">
+          <div className="mx-auto max-w-4xl text-[11px] sm:text-xs leading-relaxed text-[#92400E] dark:text-amber-200">
+            <strong>{isAr ? 'تنبيه طبي مهم:' : 'Medical Disclaimer:'}</strong>{' '}
+            {isAr ? (
+              <>
+                تطبيق <strong>HEALTH MATCH</strong> أداة مساعدة لتصفية المكونات وتنبيهات الحساسية
+                (بما في ذلك تنبيه Patch Test لمستحضرات التجميل)، ولا يغني عن استشارة الطبيب أو مراجعة
+                الملصق الفعلي للعبوة.
+              </>
+            ) : (
+              <>
+                <strong>HEALTH MATCH</strong> is an assistive tool for filtering ingredients and
+                allergy alerts (including Patch Test reminders for cosmetics) and does not replace
+                medical advice or checking the physical product label.
+              </>
+            )}
+            <div className="mt-1 opacity-80 font-semibold">
+              {isAr
+                ? `الإصدار 1.0 • آخر تحديث: ${PRODUCT_DATA_LAST_UPDATED} • مشروع تخرج HEALTH MATCH 2027`
+                : `Version 1.0 • Last updated: ${PRODUCT_DATA_LAST_UPDATED} • HEALTH MATCH Graduation Project 2027`}
+            </div>
+          </div>
+        </div>
+
         {/* Solidarity Footer Bar Visible on Every Page (Desktop & Mobile) */}
-        <div className="border-t border-emerald-200/70 dark:border-emerald-800/60 bg-gradient-to-l from-[#ECFDF5] via-white/90 to-[#FFF5EA] dark:from-[#072620] dark:via-[#081F26] dark:to-[#0A252D] px-4 py-3">
+        <div className="border-t border-emerald-200/70 dark:border-emerald-800/60 bg-gradient-to-l from-[#ECFDF5] via-white/90 to-[#ecfeff] dark:from-[#0f243a] dark:via-[#0f172a] dark:to-[#12203b] px-4 py-3">
           <div className="mx-auto max-w-7xl flex flex-wrap items-center justify-center gap-2.5 text-center">
             <img
               src="/assets/aistudio/Gemini_Generated_Image_2b78k22b78k22b78_45e9fc4d.jpeg"
               alt={isAr ? 'فلسطين قضيتنا — مصر وفلسطين يد واحدة' : 'Palestine is Our Cause'}
-              className="h-8 w-14 rounded-lg border border-slate-200 dark:border-teal-700 object-cover object-center shrink-0 shadow-2xs"
+              className="h-8 w-14 rounded-lg border border-slate-200 dark:border-slate-600 object-cover object-center shrink-0 shadow-2xs"
             />
             <button
               type="button"
@@ -2205,7 +2269,7 @@ export default function App() {
                   document.getElementById('gaza-support')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 }, 180);
               }}
-              className="text-xs sm:text-sm font-extrabold text-[#0F4C5C] dark:text-emerald-100 hover:text-[#059669] transition-colors"
+              className="text-xs sm:text-sm font-extrabold text-[#0f2f4f] dark:text-emerald-100 hover:text-[#10b981] transition-colors"
             >
               {isAr
                 ? 'هذا التطبيق يدعم القضية الفلسطينية وأهل غزة'
@@ -2218,7 +2282,7 @@ export default function App() {
       {/* Mobile Bottom Thumb Navigation (<= 64px height) */}
       <nav
         aria-label={t.nav.home}
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-16 bg-white/95 dark:bg-[#081E26]/95 backdrop-blur-md border-t border-orange-200/70 dark:border-teal-800/60 grid grid-cols-7 items-center px-0.5 shadow-[0_-8px_24px_-8px_rgba(255,94,26,0.16)]"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-16 bg-white/95 dark:bg-[#0e172e]/95 backdrop-blur-md border-t border-sky-200/70 dark:border-slate-700/60 grid grid-cols-7 items-center px-0.5 shadow-[0_-8px_24px_-8px_rgba(8,145,178,0.16)]"
       >
         {[
           { id: 'home' as const, label: t.nav.home, Icon: Home },
@@ -2241,21 +2305,21 @@ export default function App() {
                 setActiveTab(id);
               }}
               aria-current={active ? 'page' : undefined}
-              className={`group relative flex flex-col items-center justify-center min-h-[48px] mx-0.5 rounded-xl select-none transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-[#FF5E1A] active:bg-[#FFEAD2]/90 active:text-[#FF5E1A] ${
+              className={`group relative flex flex-col items-center justify-center min-h-[48px] mx-0.5 rounded-xl select-none transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-[#0891b2] active:bg-[#cffafe]/90 active:text-[#0891b2] ${
                 active
-                  ? 'text-[#FF5E1A]'
-                  : 'text-slate-500 hover:text-[#0F4C5C] hover:bg-orange-50/60'
+                  ? 'text-[#0891b2]'
+                  : 'text-slate-500 hover:text-[#0f2f4f] hover:bg-sky-50/60'
               }`}
             >
               {active && (
                 <motion.span
                   layoutId="mobile-bottom-nav-active-bg"
                   transition={{ type: 'spring', stiffness: 460, damping: 32 }}
-                  className="pointer-events-none absolute inset-0.5 rounded-xl bg-gradient-to-b from-[#FFF2E2] to-[#FFF9F2] border border-orange-200/70"
+                  className="pointer-events-none absolute inset-0.5 rounded-xl bg-gradient-to-b from-[#e0f7fa] to-[#f0fdfa] border border-sky-200/70"
                 />
               )}
               <Icon
-                className={`relative z-10 w-[18px] h-[18px] transition-all duration-200 group-active:scale-115 group-active:text-[#FF5E1A] ${
+                className={`relative z-10 w-[18px] h-[18px] transition-all duration-200 group-active:scale-115 group-active:text-[#0891b2] ${
                   active ? '-translate-y-0.5 scale-110' : ''
                 }`}
               />
@@ -2291,22 +2355,22 @@ export default function App() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -12, scale: 0.96 }}
             transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-            className="fixed top-18 left-4 right-4 sm:right-auto sm:w-[390px] z-50 rounded-2xl border border-orange-300 bg-gradient-to-l from-[#FFF5EA] via-white to-[#ECFDF5] p-4 shadow-[0_20px_48px_-12px_rgba(15,76,92,0.35)]"
+            className="fixed top-18 left-4 right-4 sm:right-auto sm:w-[390px] z-50 rounded-2xl border border-sky-300 bg-gradient-to-l from-[#ecfeff] via-white to-[#ECFDF5] p-4 shadow-[0_20px_48px_-12px_rgba(15,47,79,0.35)]"
           >
             <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#FF5E1A] to-[#FF8A00] text-white shrink-0">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#0891b2] to-[#0d9488] text-white shrink-0">
                 <BellRing className="w-5 h-5" />
               </div>
               <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex items-start justify-between gap-2">
-                  <p className="font-display text-sm font-extrabold text-[#FF5E1A] leading-snug">
+                  <p className="font-display text-sm font-extrabold text-[#0891b2] leading-snug">
                     {livePushAlert.title}
                   </p>
                   <button
                     type="button"
                     onClick={() => setLivePushAlert(null)}
                     aria-label="إغلاق الإشعار"
-                    className="p-1 text-slate-400 hover:text-[#0F4C5C] shrink-0"
+                    className="p-1 text-slate-400 hover:text-[#0f2f4f] shrink-0"
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -2319,19 +2383,19 @@ export default function App() {
                       setLivePushAlert(null);
                       setActiveTab('home');
                     }}
-                    className="rounded-lg bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-3 py-1.5 text-[11px] font-bold text-white"
+                    className="rounded-lg bg-gradient-to-l from-[#0891b2] to-[#0d9488] px-3 py-1.5 text-[11px] font-bold text-white"
                   >
                     استعراض الإعلان
                   </button>
                   <button
                     type="button"
                     onClick={() => void handleCopyPushPromoCode(livePushAlert.promoCode)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-orange-200 bg-white px-2.5 py-1.5 text-[11px] font-mono font-bold text-[#0F4C5C]"
+                    className="inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-white px-2.5 py-1.5 text-[11px] font-mono font-bold text-[#0f2f4f]"
                   >
                     {copiedPushCode === livePushAlert.promoCode ? (
-                      <Check className="w-3 h-3 text-[#059669]" />
+                      <Check className="w-3 h-3 text-[#10b981]" />
                     ) : (
-                      <Copy className="w-3 h-3 text-[#FF5E1A]" />
+                      <Copy className="w-3 h-3 text-[#0891b2]" />
                     )}
                     <span>{livePushAlert.promoCode}</span>
                   </button>
@@ -2350,7 +2414,7 @@ export default function App() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-[#093642]/55 backdrop-blur-xs p-4 overflow-y-auto"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#0f2f4f]/55 backdrop-blur-xs p-4 overflow-y-auto"
             role="dialog"
             aria-modal="true"
             aria-label="إشعارات الشركات والعروض"
@@ -2362,12 +2426,12 @@ export default function App() {
               exit={{ opacity: 0, scale: 0.96, y: 8 }}
               transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-lg rounded-3xl bg-white border border-orange-200/80 p-5 sm:p-6 space-y-4 my-auto max-h-[88vh] overflow-y-auto hm-shadow-hero"
+              className="w-full max-w-lg rounded-3xl bg-white border border-sky-200/80 p-5 sm:p-6 space-y-4 my-auto max-h-[88vh] overflow-y-auto hm-shadow-hero"
             >
-              <div className="flex items-center justify-between gap-3 border-b border-orange-100 pb-3">
+              <div className="flex items-center justify-between gap-3 border-b border-sky-100 pb-3">
                 <div className="flex items-center gap-2">
-                  <Bell className="w-5 h-5 text-[#FF5E1A]" />
-                  <h2 className="font-display text-lg font-extrabold text-[#0F4C5C]">
+                  <Bell className="w-5 h-5 text-[#0891b2]" />
+                  <h2 className="font-display text-lg font-extrabold text-[#0f2f4f]">
                     {t.header.notificationsTitle}
                   </h2>
                 </div>
@@ -2375,14 +2439,14 @@ export default function App() {
                   type="button"
                   onClick={() => setNotificationsModalOpen(false)}
                   aria-label={t.common.close}
-                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-orange-200 text-[#0F4C5C] hover:bg-[#FFF5EA]"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-sky-200 text-[#0f2f4f] hover:bg-[#ecfeff]"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-orange-200/70 bg-gradient-to-l from-[#FFF5EA] to-[#ECFDF5] p-3.5">
-                <div className="text-xs text-[#0F4C5C] font-semibold">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sky-200/70 bg-gradient-to-l from-[#ecfeff] to-[#ECFDF5] p-3.5">
+                <div className="text-xs text-[#0f2f4f] font-semibold">
                   {pushEnabled
                     ? isAr
                       ? 'إشعارات الدفع الفورية مفعلة لتنبيهات الشركات'
@@ -2396,8 +2460,8 @@ export default function App() {
                   onClick={() => void handleTogglePush()}
                   className={`rounded-xl px-3.5 py-2 text-xs font-bold transition-colors ${
                     pushEnabled
-                      ? 'border border-emerald-300 bg-white text-[#059669]'
-                      : 'bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] text-white'
+                      ? 'border border-emerald-300 bg-white text-[#10b981]'
+                      : 'bg-gradient-to-l from-[#0891b2] to-[#0d9488] text-white'
                   }`}
                 >
                   {pushEnabled ? t.settings.disablePush : t.settings.enablePush}
@@ -2413,17 +2477,17 @@ export default function App() {
                   notifications.map((notif) => (
                     <article
                       key={notif.id}
-                      className="rounded-2xl border border-orange-100 bg-white p-3.5 flex gap-3 items-start hm-shadow-card"
+                      className="rounded-2xl border border-sky-100 bg-white p-3.5 flex gap-3 items-start hm-shadow-card"
                     >
                       {notif.image && (
                         <img
                           src={notif.image}
                           alt={notif.title}
-                          className="w-16 h-16 rounded-xl object-cover shrink-0 bg-orange-50"
+                          className="w-16 h-16 rounded-xl object-cover shrink-0 bg-sky-50"
                         />
                       )}
                       <div className="min-w-0 flex-1 space-y-1.5">
-                        <h3 className="font-display text-sm font-extrabold text-[#0F4C5C]">
+                        <h3 className="font-display text-sm font-extrabold text-[#0f2f4f]">
                           {notif.title}
                         </h3>
                         <p className="text-xs text-slate-600 leading-relaxed">{notif.body}</p>
@@ -2431,7 +2495,7 @@ export default function App() {
                           <button
                             type="button"
                             onClick={() => void handleCopyPushPromoCode(notif.promoCode)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-orange-200 bg-[#FFF5EA] px-2.5 py-1 text-[11px] font-mono font-bold text-[#FF5E1A]"
+                            className="inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-[#ecfeff] px-2.5 py-1 text-[11px] font-mono font-bold text-[#0891b2]"
                           >
                             <Copy className="w-3 h-3" />
                             <span>{notif.promoCode}</span>
@@ -2448,7 +2512,7 @@ export default function App() {
                                 script: `${notif.title}. ${notif.body}`,
                               });
                             }}
-                            className="inline-flex items-center gap-1 rounded-lg border border-teal-200 bg-[#F0FDFA] px-2.5 py-1 text-[11px] font-bold text-[#0F4C5C]"
+                            className="inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-[#ecfeff] px-2.5 py-1 text-[11px] font-bold text-[#0f2f4f]"
                           >
                             <Volume2 className="w-3 h-3" />
                             <span>{isAr ? 'اسمع العرض' : 'Listen'}</span>
@@ -2459,7 +2523,7 @@ export default function App() {
                               setNotificationsModalOpen(false);
                               setActiveTab('home');
                             }}
-                            className="rounded-lg bg-[#0F4C5C] px-2.5 py-1 text-[11px] font-bold text-white"
+                            className="rounded-lg bg-[#0f2f4f] px-2.5 py-1 text-[11px] font-bold text-white"
                           >
                             {t.common.viewAll}
                           </button>
@@ -2484,7 +2548,7 @@ export default function App() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 10, scale: 0.96 }}
             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className="fixed bottom-20 md:bottom-6 end-4 md:end-6 z-50 rounded-2xl bg-gradient-to-l from-[#0F4C5C] to-[#0D6B73] border border-teal-300/30 px-5 py-3 text-xs font-bold text-white shadow-[0_16px_36px_-10px_rgba(15,76,92,0.45)]"
+            className="fixed bottom-20 md:bottom-6 end-4 md:end-6 z-50 rounded-2xl bg-gradient-to-l from-[#0f2f4f] to-[#0e7490] border border-sky-300/30 px-5 py-3 text-xs font-bold text-white shadow-[0_16px_36px_-10px_rgba(15,47,79,0.45)]"
           >
             {toastMsg}
           </motion.div>
@@ -2499,7 +2563,7 @@ export default function App() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-[#06181F]/70 backdrop-blur-xs p-4 overflow-y-auto"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-[#0c1429]/70 backdrop-blur-xs p-4 overflow-y-auto"
             role="dialog"
             aria-modal="true"
             aria-label={t.header.sosBtn}
@@ -2511,10 +2575,10 @@ export default function App() {
               exit={{ opacity: 0, scale: 0.96, y: 8 }}
               transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-2xl bg-white dark:bg-[#091F26] rounded-3xl hm-shadow-hero relative my-auto max-h-[92vh] overflow-y-auto p-4 sm:p-6 space-y-4 border border-red-200 dark:border-red-500/40"
+              className="w-full max-w-2xl bg-white dark:bg-[#101b33] rounded-3xl hm-shadow-hero relative my-auto max-h-[92vh] overflow-y-auto p-4 sm:p-6 space-y-4 border border-red-200 dark:border-red-500/40"
             >
-              <div className="flex items-center justify-between gap-4 border-b border-orange-100 dark:border-teal-800/60 pb-3">
-                <span className="font-display text-sm font-extrabold text-[#0F4C5C] dark:text-teal-100">
+              <div className="flex items-center justify-between gap-4 border-b border-sky-100 dark:border-slate-700/60 pb-3">
+                <span className="font-display text-sm font-extrabold text-[#0f2f4f] dark:text-slate-100">
                   {t.header.sosBtn} · {activeProfile.name}
                 </span>
                 <button
@@ -2524,7 +2588,7 @@ export default function App() {
                     setSosModalOpen(false);
                   }}
                   aria-label={t.common.close}
-                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-orange-200 dark:border-teal-700 text-[#0F4C5C] dark:text-teal-100 hover:bg-[#FFF5EA] dark:hover:bg-[#0F2E38] active:scale-[0.95]"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-sky-200 dark:border-slate-600 text-[#0f2f4f] dark:text-slate-100 hover:bg-[#ecfeff] dark:hover:bg-[#172d4d] active:scale-[0.95]"
                 >
                   <X className="w-4 h-4" />
                 </button>

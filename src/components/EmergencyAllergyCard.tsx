@@ -175,7 +175,7 @@ export function EmergencyAllergyCard({
     <div
       id="emergency-card"
       dir={dir}
-      className="rounded-2xl border-2 border-red-600 dark:border-red-500/80 bg-white dark:bg-[#091F26] p-5 sm:p-6 space-y-5 text-[#17252A] dark:text-slate-100"
+      className="rounded-2xl border-2 border-red-600 dark:border-red-500/80 bg-white dark:bg-[#101b33] p-5 sm:p-6 space-y-5 text-[#0f172a] dark:text-slate-100"
     >
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-red-100 dark:border-red-500/25 pb-4">
@@ -209,7 +209,7 @@ export function EmergencyAllergyCard({
                 playHapticFeedback('tap');
                 onScanEmergencyCode(ean13);
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#FF5E1A] bg-[#FFF5EA] dark:bg-[#FF5E1A]/15 px-3.5 py-2 text-xs font-bold text-[#FF5E1A] hover:bg-[#FF5E1A] hover:text-white transition-colors min-h-[40px]"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#0891b2] bg-[#ecfeff] dark:bg-[#0891b2]/15 px-3.5 py-2 text-xs font-bold text-[#0891b2] hover:bg-[#0891b2] hover:text-white transition-colors min-h-[40px]"
             >
               <ScanLine className="w-3.5 h-3.5" />
               <span>{t.common.scanNow}</span>
@@ -237,7 +237,7 @@ export function EmergencyAllergyCard({
           <button
             type="button"
             onClick={() => void handleShareCard()}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-teal-300 dark:border-teal-600/60 bg-[#F0FDFA] dark:bg-[#0E2F38] px-3.5 py-2 text-xs font-bold text-[#0F4C5C] dark:text-teal-100 hover:bg-[#0F4C5C] hover:text-white transition-colors min-h-[40px]"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-sky-300 dark:border-sky-600/60 bg-[#ecfeff] dark:bg-[#0E2F38] px-3.5 py-2 text-xs font-bold text-[#0f2f4f] dark:text-slate-100 hover:bg-[#0f2f4f] hover:text-white transition-colors min-h-[40px]"
           >
             <Share2 className="w-3.5 h-3.5" />
             <span>{sharedStatus || (isAr ? 'مشاركة البطاقة' : 'Share Card')}</span>
@@ -249,7 +249,7 @@ export function EmergencyAllergyCard({
               playHapticFeedback('tap');
               window.print();
             }}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-orange-200 dark:border-teal-700/60 px-3.5 py-2 text-xs font-bold text-[#0F4C5C] dark:text-teal-100 hover:bg-[#FFF5EA] dark:hover:bg-[#0F2F39] min-h-[40px]"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 dark:border-slate-600/60 px-3.5 py-2 text-xs font-bold text-[#0f2f4f] dark:text-slate-100 hover:bg-[#ecfeff] dark:hover:bg-[#172e4f] min-h-[40px]"
           >
             <Printer className="w-3.5 h-3.5" />
             <span>{isAr ? 'طباعة البطاقة' : 'Print Card'}</span>
@@ -316,7 +316,7 @@ export function EmergencyAllergyCard({
       {editingPhone && onUpdateEmergencyPhone && (
         <form
           onSubmit={handleSaveEmergencyPhone}
-          className="rounded-xl border border-orange-200 dark:border-teal-700/60 bg-[#FFF9F2] dark:bg-[#0D2B34] p-3.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5"
+          className="rounded-xl border border-sky-200 dark:border-slate-600/60 bg-[#f0fdfa] dark:bg-[#0D2B34] p-3.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5"
         >
           <input
             type="tel"
@@ -325,11 +325,11 @@ export function EmergencyAllergyCard({
             placeholder={
               isAr ? 'أدخل رقم هاتف الطوارئ (مثال: 01012345678)' : 'Enter emergency phone number...'
             }
-            className="flex-1 rounded-xl border border-orange-200 dark:border-teal-700 bg-white dark:bg-[#071A20] px-3.5 py-2 text-sm text-[#17252A] dark:text-white min-h-[42px] focus:border-[#FF5E1A] focus:outline-none"
+            className="flex-1 rounded-xl border border-sky-200 dark:border-slate-600 bg-white dark:bg-[#071A20] px-3.5 py-2 text-sm text-[#0f172a] dark:text-white min-h-[42px] focus:border-[#0891b2] focus:outline-none"
           />
           <button
             type="submit"
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0F4C5C] px-4 py-2 text-xs font-bold text-white hover:bg-[#0B3B49] min-h-[42px]"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0f2f4f] px-4 py-2 text-xs font-bold text-white hover:bg-[#0c4a6e] min-h-[42px]"
           >
             <Save className="w-3.5 h-3.5" />
             <span>{t.common.save}</span>
@@ -349,7 +349,7 @@ export function EmergencyAllergyCard({
           <p className="text-xs text-slate-500 dark:text-slate-400">
             {isAr ? 'المريض / العضو' : 'Patient / Member'}
           </p>
-          <p className="font-display text-base font-extrabold text-[#0F4C5C] dark:text-teal-200">
+          <p className="font-display text-base font-extrabold text-[#0f2f4f] dark:text-slate-300">
             {profile.name} · {profile.age} {isAr ? 'سنة' : 'yrs'} ·{' '}
             {translateGender(profile.gender, language)}
           </p>
@@ -420,9 +420,9 @@ export function EmergencyAllergyCard({
       </div>
 
       {/* Scannable Medical Emergency Barcode */}
-      <div className="rounded-xl border border-orange-200/80 dark:border-teal-700/60 bg-[#FFF9F2] dark:bg-[#0D2A33] p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div className="rounded-xl border border-sky-200/80 dark:border-slate-600/60 bg-[#f0fdfa] dark:bg-[#142645] p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
         <div className="space-y-1 text-center sm:text-start">
-          <p className="text-xs font-extrabold text-[#0F4C5C] dark:text-teal-100">
+          <p className="text-xs font-extrabold text-[#0f2f4f] dark:text-slate-100">
             {isAr ? 'الباركود الطبي السريع للطوارئ (EAN-13)' : 'Emergency Medical Barcode (EAN-13)'}
           </p>
           <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed max-w-xs">
@@ -433,12 +433,12 @@ export function EmergencyAllergyCard({
           <button
             type="button"
             onClick={handleCopyBarcode}
-            className="inline-flex items-center gap-1.5 text-xs font-mono font-bold text-[#FF5E1A] hover:underline pt-1"
+            className="inline-flex items-center gap-1.5 text-xs font-mono font-bold text-[#0891b2] hover:underline pt-1"
           >
             {copied ? (
               <>
-                <Check className="w-3.5 h-3.5 text-[#059669]" />
-                <span className="text-[#059669]">{t.common.copied}</span>
+                <Check className="w-3.5 h-3.5 text-[#10b981]" />
+                <span className="text-[#10b981]">{t.common.copied}</span>
               </>
             ) : (
               <>
@@ -454,7 +454,7 @@ export function EmergencyAllergyCard({
         {/* High-contrast white sticker for real barcode scanners */}
         <div
           dir="ltr"
-          className="rounded-xl border border-orange-200 bg-white px-4 py-3 flex flex-col items-center shrink-0"
+          className="rounded-xl border border-sky-200 bg-white px-4 py-3 flex flex-col items-center shrink-0"
         >
           <svg
             viewBox={`0 0 ${modules.length + 14} 52`}
@@ -495,7 +495,7 @@ export function EmergencyAllergyCard({
           </a>
           <a
             href="tel:15260"
-            className="inline-flex items-center gap-1 font-bold text-[#FF5E1A] hover:underline"
+            className="inline-flex items-center gap-1 font-bold text-[#0891b2] hover:underline"
           >
             <Phone className="w-3.5 h-3.5" />
             <span>{t.common.call15260}</span>

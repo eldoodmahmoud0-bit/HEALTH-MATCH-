@@ -410,16 +410,16 @@ export function AdminVideoAdsSection({
   return (
     <section dir={dir} className="space-y-6">
       {/* Header Card */}
-      <div className="rounded-3xl border border-orange-200/80 dark:border-teal-800 bg-gradient-to-l from-[#FFF8EE] via-white to-[#F0FDFA] dark:from-[#0B2933] dark:via-[#081F26] dark:to-[#072421] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hm-shadow-card">
+      <div className="rounded-3xl border border-sky-200/80 dark:border-slate-700 bg-gradient-to-l from-[#e6f9f8] via-white to-[#ecfeff] dark:from-[#162544] dark:via-[#0f172a] dark:to-[#0d1a32] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hm-shadow-card">
         <div className="flex items-start gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0F4C5C] to-[#FF5E1A] text-white shrink-0">
+          <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0f2f4f] to-[#0891b2] text-white shrink-0">
             <Film className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#0F4C5C] dark:text-teal-50">
+            <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#0f2f4f] dark:text-sky-50">
               {isAr ? 'إدارة فيديوهات الإعلانات' : 'Video Advertisements Manager'}
             </h2>
-            <p className="text-xs text-slate-600 dark:text-teal-200/80 mt-0.5">
+            <p className="text-xs text-slate-600 dark:text-slate-300/80 mt-0.5">
               {isAr
                 ? 'ارفع ملفات فيديو إعلانية (MP4 / WebM / MOV) بسرعة فائقة أو أضف رابط فيديو مباشر لتظهر في الصفحة الرئيسية.'
                 : 'Upload fast MP4/WebM/MOV ad videos or paste a direct video/YouTube URL for the Home showcase.'}
@@ -430,7 +430,7 @@ export function AdminVideoAdsSection({
         <button
           type="button"
           onClick={() => void fetchVideoAds()}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 dark:border-teal-700 bg-white dark:bg-[#0B2832] px-3.5 py-2 text-xs font-bold text-[#0F4C5C] dark:text-teal-100 hover:border-[#FF5E1A] min-h-[40px] self-start sm:self-auto"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 dark:border-slate-600 bg-white dark:bg-[#15223e] px-3.5 py-2 text-xs font-bold text-[#0f2f4f] dark:text-slate-100 hover:border-[#0891b2] min-h-[40px] self-start sm:self-auto"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           <span>{isAr ? 'تحديث القائمة' : 'Refresh'}</span>
@@ -455,12 +455,12 @@ export function AdminVideoAdsSection({
         {/* Form: Add / Edit Video Ad */}
         <form
           onSubmit={handleSubmit}
-          className="lg:col-span-6 rounded-3xl border border-orange-200/80 dark:border-teal-800 bg-white dark:bg-[#081F26] p-6 space-y-5 hm-shadow-card"
+          className="lg:col-span-6 rounded-3xl border border-sky-200/80 dark:border-slate-700 bg-white dark:bg-[#0f172a] p-6 space-y-5 hm-shadow-card"
         >
-          <div className="flex items-center justify-between gap-2 border-b border-orange-100 dark:border-teal-800 pb-3.5">
+          <div className="flex items-center justify-between gap-2 border-b border-sky-100 dark:border-slate-700 pb-3.5">
             <div className="flex items-center gap-2">
-              <Film className="w-5 h-5 text-[#FF5E1A]" />
-              <h3 className="font-display text-base sm:text-lg font-extrabold text-[#0F4C5C] dark:text-teal-50">
+              <Film className="w-5 h-5 text-[#0891b2]" />
+              <h3 className="font-display text-base sm:text-lg font-extrabold text-[#0f2f4f] dark:text-sky-50">
                 {editingId
                   ? isAr
                     ? 'تعديل فيديو الإعلان'
@@ -483,9 +483,9 @@ export function AdminVideoAdsSection({
           </div>
 
           {/* Fast Video Upload + Direct URL */}
-          <div className="rounded-2xl border border-orange-200/80 dark:border-teal-800 bg-[#FFF9F2] dark:bg-[#0B2832] p-4 space-y-3">
+          <div className="rounded-2xl border border-sky-200/80 dark:border-slate-700 bg-[#f0fdfa] dark:bg-[#15223e] p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className="text-xs font-extrabold text-[#0F4C5C] dark:text-teal-100">
+              <label className="text-xs font-extrabold text-[#0f2f4f] dark:text-slate-100">
                 {isAr ? 'ملف الفيديو الإعلاني أو الرابط المباشر' : 'Video File or Direct URL'}
               </label>
               <input
@@ -499,7 +499,7 @@ export function AdminVideoAdsSection({
                 type="button"
                 disabled={uploadingVideo}
                 onClick={() => fileInputRef.current?.click()}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-4 py-2 text-xs font-extrabold text-white shadow-xs hover:brightness-105 min-h-[38px] disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#0891b2] to-[#0d9488] px-4 py-2 text-xs font-extrabold text-white shadow-xs hover:brightness-105 min-h-[38px] disabled:opacity-60"
               >
                 {uploadingVideo ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -520,13 +520,13 @@ export function AdminVideoAdsSection({
 
             {uploadingVideo && uploadProgress !== null && (
               <div className="space-y-1">
-                <div className="flex items-center justify-between text-[11px] font-bold text-[#0F4C5C] dark:text-teal-200">
+                <div className="flex items-center justify-between text-[11px] font-bold text-[#0f2f4f] dark:text-slate-300">
                   <span>{isAr ? 'جاري رفع الفيديو إلى الخادم...' : 'Uploading video...'}</span>
                   <span dir="ltr" className="font-mono tabular-nums">{uploadProgress}%</span>
                 </div>
-                <div className="h-2 w-full overflow-hidden rounded-full bg-orange-100 dark:bg-teal-900">
+                <div className="h-2 w-full overflow-hidden rounded-full bg-sky-100 dark:bg-slate-800">
                   <div
-                    className="h-full rounded-full bg-gradient-to-l from-[#FF5E1A] to-[#059669] transition-all duration-150"
+                    className="h-full rounded-full bg-gradient-to-l from-[#0891b2] to-[#10b981] transition-all duration-150"
                     style={{ width: `${uploadProgress}%` }}
                   />
                 </div>
@@ -542,12 +542,12 @@ export function AdminVideoAdsSection({
                 value={videoUrl}
                 onChange={(e) => setVideoUrl(e.target.value)}
                 placeholder="/api/media/videos/... أو https://...mp4 أو رابط YouTube"
-                className="w-full rounded-xl border border-orange-200 dark:border-teal-700 bg-white dark:bg-[#081F26] pl-3 pr-9 py-2.5 text-xs font-mono text-[#0F4C5C] dark:text-teal-50 focus:border-[#FF5E1A] focus:outline-none min-h-[42px]"
+                className="w-full rounded-xl border border-sky-200 dark:border-slate-600 bg-white dark:bg-[#0f172a] pl-3 pr-9 py-2.5 text-xs font-mono text-[#0f2f4f] dark:text-sky-50 focus:border-[#0891b2] focus:outline-none min-h-[42px]"
               />
             </div>
 
             {videoUrl && (
-              <div className="overflow-hidden rounded-xl border border-orange-200/80 bg-black aspect-video">
+              <div className="overflow-hidden rounded-xl border border-sky-200/80 bg-black aspect-video">
                 {previewYouTubeUrl ? (
                   <iframe
                     src={previewYouTubeUrl}
@@ -572,13 +572,13 @@ export function AdminVideoAdsSection({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-bold text-[#0F4C5C] dark:text-teal-100 mb-1.5">
+              <label className="block text-xs font-bold text-[#0f2f4f] dark:text-slate-100 mb-1.5">
                 {isAr ? 'الشركة المعلنة' : 'Sponsor Company'}
               </label>
               <select
                 value={selectedBrandId}
                 onChange={(e) => setSelectedBrandId(e.target.value)}
-                className="w-full rounded-xl border border-orange-200 dark:border-teal-700 bg-white dark:bg-[#0B2832] px-3.5 py-2.5 text-sm text-[#0F4C5C] dark:text-teal-50 min-h-[44px]"
+                className="w-full rounded-xl border border-sky-200 dark:border-slate-600 bg-white dark:bg-[#15223e] px-3.5 py-2.5 text-sm text-[#0f2f4f] dark:text-sky-50 min-h-[44px]"
               >
                 {BRANDS_DIRECTORY.map((brand) => (
                   <option key={brand.id} value={brand.id}>
@@ -590,7 +590,7 @@ export function AdminVideoAdsSection({
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#0F4C5C] dark:text-teal-100 mb-1.5">
+              <label className="block text-xs font-bold text-[#0f2f4f] dark:text-slate-100 mb-1.5">
                 {isAr ? 'كود خصم (اختياري)' : 'Promo Code (Optional)'}
               </label>
               <input
@@ -598,14 +598,14 @@ export function AdminVideoAdsSection({
                 value={promoCode}
                 onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
                 placeholder="مثال: VIDEO20"
-                className="w-full rounded-xl border border-orange-200 dark:border-teal-700 bg-white dark:bg-[#0B2832] px-3.5 py-2.5 text-sm font-mono uppercase text-[#0F4C5C] dark:text-teal-50 min-h-[44px]"
+                className="w-full rounded-xl border border-sky-200 dark:border-slate-600 bg-white dark:bg-[#15223e] px-3.5 py-2.5 text-sm font-mono uppercase text-[#0f2f4f] dark:text-sky-50 min-h-[44px]"
               />
             </div>
           </div>
 
           {selectedBrandId === 'custom' && (
             <div>
-              <label className="block text-xs font-bold text-[#0F4C5C] dark:text-teal-100 mb-1.5">
+              <label className="block text-xs font-bold text-[#0f2f4f] dark:text-slate-100 mb-1.5">
                 {isAr ? 'اسم الشركة المخصص' : 'Custom Company Name'}
               </label>
               <input
@@ -614,13 +614,13 @@ export function AdminVideoAdsSection({
                 value={customSponsor}
                 onChange={(e) => setCustomSponsor(e.target.value)}
                 placeholder="مثال: شركة النيل للأغذية الصحية"
-                className="w-full rounded-xl border border-orange-200 dark:border-teal-700 bg-white dark:bg-[#0B2832] px-3.5 py-2.5 text-sm text-[#0F4C5C] dark:text-teal-50 min-h-[44px]"
+                className="w-full rounded-xl border border-sky-200 dark:border-slate-600 bg-white dark:bg-[#15223e] px-3.5 py-2.5 text-sm text-[#0f2f4f] dark:text-sky-50 min-h-[44px]"
               />
             </div>
           )}
 
           <div>
-            <label className="block text-xs font-bold text-[#0F4C5C] dark:text-teal-100 mb-1.5">
+            <label className="block text-xs font-bold text-[#0f2f4f] dark:text-slate-100 mb-1.5">
               {isAr ? 'عنوان الفيديو الإعلاني' : 'Video Ad Headline'}
             </label>
             <input
@@ -629,12 +629,12 @@ export function AdminVideoAdsSection({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="مثال: شاهد منتجات المراعي الخالية من اللاكتوز في فروعنا"
-              className="w-full rounded-xl border border-orange-200 dark:border-teal-700 bg-white dark:bg-[#0B2832] px-3.5 py-2.5 text-sm text-[#0F4C5C] dark:text-teal-50 min-h-[44px]"
+              className="w-full rounded-xl border border-sky-200 dark:border-slate-600 bg-white dark:bg-[#15223e] px-3.5 py-2.5 text-sm text-[#0f2f4f] dark:text-sky-50 min-h-[44px]"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-[#0F4C5C] dark:text-teal-100 mb-1.5">
+            <label className="block text-xs font-bold text-[#0f2f4f] dark:text-slate-100 mb-1.5">
               {isAr ? 'وصف قصير للإعلان' : 'Short Description'}
             </label>
             <textarea
@@ -642,14 +642,14 @@ export function AdminVideoAdsSection({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="تفاصيل العرض ومزايا المنتجات المتوفرة لمرضى الحساسية..."
-              className="w-full rounded-xl border border-orange-200 dark:border-teal-700 bg-white dark:bg-[#0B2832] px-3.5 py-2.5 text-sm text-[#0F4C5C] dark:text-teal-50 leading-relaxed"
+              className="w-full rounded-xl border border-sky-200 dark:border-slate-600 bg-white dark:bg-[#15223e] px-3.5 py-2.5 text-sm text-[#0f2f4f] dark:text-sky-50 leading-relaxed"
             />
           </div>
 
           {/* Optional Poster Image Picker */}
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <label className="block text-xs font-bold text-[#0F4C5C] dark:text-teal-100">
+              <label className="block text-xs font-bold text-[#0f2f4f] dark:text-slate-100">
                 {isAr
                   ? 'صورة الغلاف / البديل الاحتياطي (اختياري — الفيديو يظهر أولاً دائماً)'
                   : 'Optional Poster / Fallback Image (Video Always Has Priority)'}
@@ -677,12 +677,12 @@ export function AdminVideoAdsSection({
                     }}
                     className={`rounded-xl overflow-hidden border text-right transition-all ${
                       selected
-                        ? 'border-[#FF5E1A] ring-2 ring-[#FF5E1A]/25'
-                        : 'border-orange-200/70 dark:border-teal-800 hover:border-[#FF8A00]'
+                        ? 'border-[#0891b2] ring-2 ring-[#0891b2]/25'
+                        : 'border-sky-200/70 dark:border-slate-700 hover:border-[#0d9488]'
                     }`}
                   >
                     <img src={img.url} alt={img.label} className="w-full h-14 object-cover" />
-                    <span className="block p-1 text-[10px] font-medium text-[#0F4C5C] dark:text-teal-100 truncate">
+                    <span className="block p-1 text-[10px] font-medium text-[#0f2f4f] dark:text-slate-100 truncate">
                       {img.label}
                     </span>
                   </button>
@@ -693,7 +693,7 @@ export function AdminVideoAdsSection({
 
           {/* Safe Allergies */}
           <div className="space-y-2">
-            <label className="block text-xs font-bold text-[#0F4C5C] dark:text-teal-100">
+            <label className="block text-xs font-bold text-[#0f2f4f] dark:text-slate-100">
               {isAr ? 'آمن لملفات الحساسية التالية' : 'Safe For Allergies'}
             </label>
             <div className="flex flex-wrap gap-2">
@@ -706,8 +706,8 @@ export function AdminVideoAdsSection({
                     onClick={() => toggleAllergy(cat.id)}
                     className={`inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-bold min-h-[34px] ${
                       active
-                        ? 'bg-gradient-to-l from-[#0F4C5C] to-[#059669] text-white'
-                        : 'border border-orange-200 dark:border-teal-700 bg-white dark:bg-[#0B2832] text-[#0F4C5C] dark:text-teal-100'
+                        ? 'bg-gradient-to-l from-[#0f2f4f] to-[#10b981] text-white'
+                        : 'border border-sky-200 dark:border-slate-600 bg-white dark:bg-[#15223e] text-[#0f2f4f] dark:text-slate-100'
                     }`}
                   >
                     {active && <CheckCircle2 className="w-3.5 h-3.5" />}
@@ -721,7 +721,7 @@ export function AdminVideoAdsSection({
           <button
             type="submit"
             disabled={saving || uploadingVideo}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] py-3.5 text-sm font-extrabold text-white shadow-sm hover:brightness-105 transition-all min-h-[48px] disabled:opacity-60"
+            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#0891b2] to-[#0d9488] py-3.5 text-sm font-extrabold text-white shadow-sm hover:brightness-105 transition-all min-h-[48px] disabled:opacity-60"
           >
             {editingId ? <Save className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
             <span>
@@ -742,19 +742,19 @@ export function AdminVideoAdsSection({
 
         {/* Saved Video Ads List */}
         <div className="lg:col-span-6 space-y-4">
-          <h3 className="font-display text-lg font-extrabold text-[#0F4C5C] dark:text-teal-50">
+          <h3 className="font-display text-lg font-extrabold text-[#0f2f4f] dark:text-sky-50">
             {isAr
               ? `فيديوهات الإعلانات المحفوظة (${videoAds.length})`
               : `Saved Video Ads (${videoAds.length})`}
           </h3>
 
           {videoAds.length === 0 ? (
-            <div className="rounded-3xl border border-dashed border-orange-200 dark:border-teal-800 bg-white dark:bg-[#081F26] p-10 text-center space-y-2">
+            <div className="rounded-3xl border border-dashed border-sky-200 dark:border-slate-700 bg-white dark:bg-[#0f172a] p-10 text-center space-y-2">
               <Film className="w-8 h-8 text-slate-400 mx-auto" />
-              <p className="font-display text-base font-extrabold text-[#0F4C5C] dark:text-teal-100">
+              <p className="font-display text-base font-extrabold text-[#0f2f4f] dark:text-slate-100">
                 {isAr ? 'لا توجد فيديوهات إعلانية مضافة بعد' : 'No video ads uploaded yet'}
               </p>
-              <p className="text-xs text-slate-500 dark:text-teal-300">
+              <p className="text-xs text-slate-500 dark:text-sky-300">
                 {isAr
                   ? 'ارفع فيديو إعلان من النموذج على اليمين أو أضف رابط فيديو ليظهر فوراً للعملاء.'
                   : 'Upload an MP4/WebM video or paste a link using the form to publish it immediately.'}
@@ -767,10 +767,10 @@ export function AdminVideoAdsSection({
                 return (
                   <article
                     key={ad.id}
-                    className={`rounded-2xl border bg-white dark:bg-[#081F26] p-4 space-y-3 hm-shadow-card ${
+                    className={`rounded-2xl border bg-white dark:bg-[#0f172a] p-4 space-y-3 hm-shadow-card ${
                       ad.active
-                        ? 'border-orange-200/80 dark:border-teal-800'
-                        : 'border-slate-200 dark:border-teal-900 opacity-70'
+                        ? 'border-sky-200/80 dark:border-slate-700'
+                        : 'border-slate-200 dark:border-slate-800 opacity-70'
                     }`}
                   >
                     <div className="overflow-hidden rounded-xl bg-black aspect-video">
@@ -797,7 +797,7 @@ export function AdminVideoAdsSection({
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="space-y-1 min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2 text-xs">
-                          <span className="font-extrabold text-[#FF5E1A]">{ad.sponsorName}</span>
+                          <span className="font-extrabold text-[#0891b2]">{ad.sponsorName}</span>
                           <span className="text-slate-300">·</span>
                           <span
                             className={
@@ -817,17 +817,17 @@ export function AdminVideoAdsSection({
                           {ad.promoCode && (
                             <>
                               <span className="text-slate-300">·</span>
-                              <span className="font-mono font-bold text-[#0F4C5C] dark:text-teal-200">
+                              <span className="font-mono font-bold text-[#0f2f4f] dark:text-slate-300">
                                 {ad.promoCode}
                               </span>
                             </>
                           )}
                         </div>
-                        <h4 className="font-display text-sm sm:text-base font-extrabold text-[#0F4C5C] dark:text-teal-50">
+                        <h4 className="font-display text-sm sm:text-base font-extrabold text-[#0f2f4f] dark:text-sky-50">
                           {ad.title}
                         </h4>
                         {ad.description && (
-                          <p className="text-xs text-slate-600 dark:text-teal-200/80 leading-relaxed">
+                          <p className="text-xs text-slate-600 dark:text-slate-300/80 leading-relaxed">
                             {ad.description}
                           </p>
                         )}
@@ -837,7 +837,7 @@ export function AdminVideoAdsSection({
                         <button
                           type="button"
                           onClick={() => handleEdit(ad)}
-                          className="inline-flex items-center gap-1 rounded-xl border border-teal-200 dark:border-teal-700 bg-[#F0FDFA] dark:bg-[#0B2832] px-3 py-1.5 text-xs font-bold text-[#0F4C5C] dark:text-teal-100 hover:border-[#FF5E1A]"
+                          className="inline-flex items-center gap-1 rounded-xl border border-sky-200 dark:border-slate-600 bg-[#ecfeff] dark:bg-[#15223e] px-3 py-1.5 text-xs font-bold text-[#0f2f4f] dark:text-slate-100 hover:border-[#0891b2]"
                         >
                           <Edit3 className="w-3.5 h-3.5" />
                           <span>{isAr ? 'تعديل' : 'Edit'}</span>
@@ -846,7 +846,7 @@ export function AdminVideoAdsSection({
                         <button
                           type="button"
                           onClick={() => void handleToggleActive(ad)}
-                          className="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-teal-700 bg-white dark:bg-[#0B2832] px-3 py-1.5 text-xs font-bold text-slate-700 dark:text-teal-100 hover:border-[#FF5E1A]"
+                          className="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-[#15223e] px-3 py-1.5 text-xs font-bold text-slate-700 dark:text-slate-100 hover:border-[#0891b2]"
                         >
                           {ad.active ? (
                             <EyeOff className="w-3.5 h-3.5" />

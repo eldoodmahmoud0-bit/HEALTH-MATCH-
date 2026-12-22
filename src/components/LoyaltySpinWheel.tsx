@@ -47,8 +47,8 @@ const WHEEL_SEGMENTS: WheelSegment[] = [
     weight: 20,
     gradStart: '#F8FAFC',
     gradEnd: '#CBD5E1',
-    textColor: '#0F4C5C',
-    badgeBg: 'rgba(15,76,92,0.1)',
+    textColor: '#0f2f4f',
+    badgeBg: 'rgba(15,47,79,0.1)',
     description: 'لم يحالفك الحظ هذه المرة! يمكنك المحاولة مرة أخرى لفرصة ربح منتج أو نقاط.',
   },
   {
@@ -204,7 +204,7 @@ const CONFETTI_SPARKS = Array.from({ length: 14 }, (_, idx) => {
     id: idx,
     tx: Math.round(Math.cos(angle) * dist),
     ty: Math.round(Math.sin(angle) * dist),
-    color: idx % 3 === 0 ? '#FCD34D' : idx % 3 === 1 ? '#FF6B2B' : '#34D399',
+    color: idx % 3 === 0 ? '#FCD34D' : idx % 3 === 1 ? '#0ea5e9' : '#34D399',
     size: idx % 2 === 0 ? 8 : 6,
   };
 });
@@ -499,7 +499,7 @@ export function LoyaltySpinWheel({
 
   return (
     <div className="mt-6 pt-6 border-t border-amber-300/25">
-      <div className="rounded-[28px] border border-amber-300/30 bg-gradient-to-br from-[#072B35] via-[#0B3D4A] to-[#062028] p-4 sm:p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_24px_48px_-20px_rgba(0,0,0,0.65)]">
+      <div className="rounded-[28px] border border-amber-300/30 bg-gradient-to-br from-[#0b2440] via-[#0B3D4A] to-[#0e1830] p-4 sm:p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_24px_48px_-20px_rgba(0,0,0,0.65)]">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-center">
           {/* Precision Architectural Wheel Stage */}
           <div className="lg:col-span-6 flex flex-col items-center justify-center relative py-2">
@@ -549,7 +549,7 @@ export function LoyaltySpinWheel({
                       <stop offset="100%" stopColor="#B45309" />
                     </linearGradient>
                     <linearGradient id="hmPointerCore" x1="0%" y1="0%" x2="0%" y2="100%">
-                      <stop offset="0%" stopColor="#FF6B2B" />
+                      <stop offset="0%" stopColor="#0ea5e9" />
                       <stop offset="100%" stopColor="#C2410C" />
                     </linearGradient>
                   </defs>
@@ -616,7 +616,7 @@ export function LoyaltySpinWheel({
 
                   {/* Outer Metallic Gold Bezel */}
                   <circle cx={cx} cy={cy} r="176" fill="url(#hmBezelGold)" />
-                  <circle cx={cx} cy={cy} r="168" fill="#06232B" />
+                  <circle cx={cx} cy={cy} r="168" fill="#0f1a33" />
                   <circle
                     cx={cx}
                     cy={cy}
@@ -777,7 +777,7 @@ export function LoyaltySpinWheel({
                   aria-label={t.loyalty.spinBtn}
                   className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[54px] h-[54px] rounded-full flex flex-col items-center justify-center font-display transition-transform focus-visible:outline-2 focus-visible:outline-amber-300 ${
                     canSpin
-                      ? 'bg-gradient-to-br from-[#FF6B2B] via-[#FF5E1A] to-[#D9480F] text-white shadow-[0_6px_16px_rgba(0,0,0,0.45),inset_0_1px_1px_rgba(255,255,255,0.4)] hover:scale-105 active:scale-95 cursor-pointer'
+                      ? 'bg-gradient-to-br from-[#0ea5e9] via-[#0891b2] to-[#D9480F] text-white shadow-[0_6px_16px_rgba(0,0,0,0.45),inset_0_1px_1px_rgba(255,255,255,0.4)] hover:scale-105 active:scale-95 cursor-pointer'
                       : 'bg-slate-600/80 text-slate-200 cursor-not-allowed'
                   }`}
                 >
@@ -833,7 +833,7 @@ export function LoyaltySpinWheel({
                         key={idx}
                         className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-mono font-extrabold tabular-nums transition-colors ${
                           activeToken
-                            ? 'bg-gradient-to-br from-amber-300 to-amber-500 text-[#062028] shadow-sm'
+                            ? 'bg-gradient-to-br from-amber-300 to-amber-500 text-[#0e1830] shadow-sm'
                             : 'bg-white/10 text-white/35'
                         }`}
                       >
@@ -842,7 +842,7 @@ export function LoyaltySpinWheel({
                     );
                   })}
                 </div>
-                <span className="text-[11px] font-bold text-teal-100 tabular-nums whitespace-nowrap">
+                <span className="text-[11px] font-bold text-slate-100 tabular-nums whitespace-nowrap">
                   {hasFreeSpin
                     ? isAr
                       ? `${remainingFreeSpins}/${DAILY_FREE_SPINS} مجاناً`
@@ -863,7 +863,7 @@ export function LoyaltySpinWheel({
                     className={`rounded-xl border px-2.5 py-2 transition-colors ${
                       isWinner
                         ? 'border-amber-300 bg-amber-400/20 text-white'
-                        : 'border-white/10 bg-white/[0.04] text-teal-100/90'
+                        : 'border-white/10 bg-white/[0.04] text-slate-100/90'
                     }`}
                   >
                     <div className="flex items-center gap-1.5 text-[11px] font-extrabold text-amber-300">
@@ -892,7 +892,7 @@ export function LoyaltySpinWheel({
                 onClick={handleSpin}
                 className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3 text-sm font-extrabold transition-all min-h-[48px] ${
                   canSpin
-                    ? 'bg-gradient-to-l from-[#FF5E1A] via-[#FF7715] to-[#F59E0B] text-white shadow-[0_12px_28px_-8px_rgba(255,94,26,0.6)] hover:-translate-y-0.5 active:scale-[0.98]'
+                    ? 'bg-gradient-to-l from-[#0891b2] via-[#0ea5e9] to-[#F59E0B] text-white shadow-[0_12px_28px_-8px_rgba(8,145,178,0.6)] hover:-translate-y-0.5 active:scale-[0.98]'
                     : 'bg-white/10 text-white/45 cursor-not-allowed'
                 }`}
               >
@@ -940,7 +940,7 @@ export function LoyaltySpinWheel({
                     <div>
                       <div
                         className={`flex items-center gap-1.5 text-xs font-extrabold ${
-                          outcome.kind === 'retry' ? 'text-amber-200' : 'text-[#FF5E1A]'
+                          outcome.kind === 'retry' ? 'text-amber-200' : 'text-[#0891b2]'
                         }`}
                       >
                         {outcome.kind === 'points' ? (
@@ -966,7 +966,7 @@ export function LoyaltySpinWheel({
                       </div>
                       <h5
                         className={`font-display text-base font-extrabold mt-0.5 ${
-                          outcome.kind === 'retry' ? 'text-white' : 'text-[#0F4C5C]'
+                          outcome.kind === 'retry' ? 'text-white' : 'text-[#0f2f4f]'
                         }`}
                       >
                         {isAr ? outcome.title : SEGMENT_EN_MAP[outcome.id]?.title || outcome.title}
@@ -976,7 +976,7 @@ export function LoyaltySpinWheel({
 
                   <p
                     className={`text-xs leading-relaxed ${
-                      outcome.kind === 'retry' ? 'text-teal-100' : 'text-slate-600'
+                      outcome.kind === 'retry' ? 'text-slate-100' : 'text-slate-600'
                     }`}
                   >
                     {isAr
@@ -985,14 +985,14 @@ export function LoyaltySpinWheel({
                   </p>
 
                   {wonProduct && (
-                    <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-orange-100">
+                    <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-sky-100">
                       <div className="flex items-center gap-2.5 min-w-0">
                         <ProductStudioImage product={wonProduct} variant="thumb" />
                         <div className="min-w-0">
-                          <p className="text-xs font-bold text-[#0F4C5C] truncate">
+                          <p className="text-xs font-bold text-[#0f2f4f] truncate">
                             {wonProduct.name}
                           </p>
-                          <p className="text-[11px] font-bold text-[#059669]">
+                          <p className="text-[11px] font-bold text-[#10b981]">
                             {isAr ? 'هدية مجانية' : 'Free Gift'}
                           </p>
                         </div>
@@ -1004,7 +1004,7 @@ export function LoyaltySpinWheel({
                         className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold min-h-[40px] transition-all ${
                           claimedGiftIds[outcome.id]
                             ? 'bg-emerald-100 text-emerald-800 cursor-default'
-                            : 'bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] text-white hover:from-[#E64D0D] hover:to-[#F57C00]'
+                            : 'bg-gradient-to-l from-[#0891b2] to-[#0d9488] text-white hover:from-[#0e7490] hover:to-[#0891b2]'
                         }`}
                       >
                         {claimedGiftIds[outcome.id] ? (
@@ -1027,7 +1027,7 @@ export function LoyaltySpinWheel({
 
             {/* Unboxed Recent Spins Trail */}
             {history.length > 0 && (
-              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-teal-100/85 pt-1 border-t border-white/10">
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-slate-100/85 pt-1 border-t border-white/10">
                 <span className="font-bold text-amber-200">
                   {isAr ? 'آخر النتائج:' : 'Recent Spins:'}
                 </span>

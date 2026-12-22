@@ -71,6 +71,7 @@ import {
   exportOwnerMultiSheetExcel,
   exportSingleCsvSheet,
 } from '../utils/ownerSheetExport';
+import { AdminBrandingManagerSection } from './AdminBrandingManagerSection';
 import { AdminMusicManagerSection } from './AdminMusicManagerSection';
 import { AdminSeasonalOffersSection } from './AdminSeasonalOffersSection';
 import { AdminVideoAdsSection } from './AdminVideoAdsSection';
@@ -165,6 +166,8 @@ export function AdminDashboardView({
   const [passcodeInput, setPasscodeInput] = useState('');
   const [showPasscode, setShowPasscode] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [authSuccess, setAuthSuccess] = useState<string | null>(null);
+  const [rememberDevice, setRememberDevice] = useState(true);
   const [authSubmitting, setAuthSubmitting] = useState(false);
 
   const [ownerTab, setOwnerTab] = useState<OwnerTab>('registrations');
@@ -426,29 +429,48 @@ export function AdminDashboardView({
     if (!passcodeInput.trim()) return;
     playHapticFeedback('tap');
     setAuthError(null);
+    setAuthSuccess(null);
     setAuthSubmitting(true);
     const endpoint = status?.configured ? '/api/admin/login' : '/api/admin/claim';
     try {
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ passcode: passcodeInput.trim() }),
+        body: JSON.stringify({
+          passcode: passcodeInput.trim(),
+          rememberDevice,
+        }),
       });
       const data = (await res.json()) as { token?: string; error?: string };
       if (!res.ok || !data.token) {
-        setAuthError(data.error || 'تعذر التحقق من كلمة مرور المالك.');
+        setAuthError(
+          data.error ||
+            (isAr
+              ? 'كلمة السر غير صحيحة، حاول مرة أخرى.'
+              : 'Incorrect passcode, please try again.')
+        );
         return;
       }
       playHapticFeedback('success');
-      onSetAdminToken(data.token);
-      setPasscodeInput('');
-      setStatus((prev) => ({
-        configured: true,
-        envConfigured: prev?.envConfigured || false,
-        authenticated: true,
-      }));
+      setAuthSuccess(
+        isAr
+          ? 'تم التفعيل بنجاح، جاري فتح لوحة الإدارة...'
+          : 'Activated successfully, opening admin panel...'
+      );
+      window.setTimeout(() => {
+        onSetAdminToken(data.token!);
+        setPasscodeInput('');
+        setAuthSuccess(null);
+        setStatus((prev) => ({
+          configured: true,
+          envConfigured: prev?.envConfigured || false,
+          authenticated: true,
+        }));
+      }, 350);
     } catch {
-      setAuthError('حدث خطأ في الاتصال بالخادم.');
+      setAuthError(
+        isAr ? 'حدث خطأ في الاتصال بالخادم.' : 'Network error connecting to server.'
+      );
     } finally {
       setAuthSubmitting(false);
     }
@@ -813,7 +835,7 @@ export function AdminDashboardView({
 
   if (statusLoading) {
     return (
-      <div className="rounded-3xl border border-neutral-200 bg-white dark:bg-[#081F26] dark:border-teal-800 p-10 text-center text-sm text-neutral-600 dark:text-teal-200">
+      <div className="rounded-3xl border border-neutral-200 bg-white dark:bg-[#0f172a] dark:border-slate-700 p-10 text-center text-sm text-neutral-600 dark:text-slate-300">
         {t.admin.checkingBtn}
       </div>
     );
@@ -822,87 +844,125 @@ export function AdminDashboardView({
   if (!adminToken || !status?.authenticated) {
     const isClaimSetup = !status?.configured;
     return (
-      <div className="mx-auto max-w-lg py-6 px-4 space-y-6">
-        <div className="rounded-3xl border border-orange-200/80 dark:border-teal-800 bg-white dark:bg-[#081F26] p-6 md:p-8 shadow-[0_14px_36px_-14px_rgba(15,76,92,0.18)] space-y-6">
-          <div className="flex items-start gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0F4C5C] to-[#FF5E1A] text-white shrink-0">
-              {isClaimSetup ? <KeyRound className="w-6 h-6" /> : <Lock className="w-6 h-6" />}
-            </div>
-            <div>
-              <span className="text-[11px] font-extrabold text-[#FF5E1A] block">
-                {t.admin.portalTitle}
-              </span>
-              <h1 className="font-display text-xl md:text-2xl font-extrabold text-[#0F4C5C] dark:text-teal-50 mt-0.5">
-                {isClaimSetup
-                  ? isAr
-                    ? 'تفعيل كلمة مرور المالك لأول مرة'
-                    : 'Set Owner Passcode (First Setup)'
-                  : t.admin.portalTitle}
-              </h1>
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-teal-200/85 mt-1 leading-relaxed">
-                {t.admin.portalSubtitle}
-              </p>
-            </div>
+      <div className="mx-auto max-w-[440px] py-8 px-4">
+        <main className="rounded-[26px] border border-sky-200/80 dark:border-slate-700 bg-white dark:bg-[#101b33] px-6 py-7 shadow-[0_14px_38px_-12px_rgba(15,47,79,0.16)] space-y-5">
+          <div className="space-y-2.5">
+            <span className="inline-block rounded-full bg-[#0891b2]/12 dark:bg-cyan-500/20 px-3.5 py-1 text-[11px] font-extrabold tracking-wide text-[#0891b2] dark:text-cyan-300">
+              HEALTH MATCH • ADMIN
+            </span>
+            <h1 className="font-display text-2xl font-extrabold text-[#0f2f4f] dark:text-white">
+              {isClaimSetup
+                ? isAr
+                  ? 'تفعيل كلمة سر الإدارة لأول مرة'
+                  : 'Set Admin Passcode (First Setup)'
+                : isAr
+                  ? 'دخول لوحة الإدارة'
+                  : 'Admin Login'}
+            </h1>
+            <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+              {isClaimSetup
+                ? isAr
+                  ? 'اختر كلمة سر قوية (6 خانات أو أكثر) لتفعيل صلاحية الإدارة على هذا الهاتف.'
+                  : 'Choose a passcode (6+ characters) to activate admin access on this device.'
+                : isAr
+                  ? 'أدخل كلمة السر لتفعيل صلاحية الإدارة على هذا الهاتف.'
+                  : 'Enter your passcode to activate admin access on this device.'}
+            </p>
           </div>
 
-          <form onSubmit={handleAuthSubmit} className="space-y-4">
-            <div>
-              <label className="block text-xs font-bold text-[#0F4C5C] dark:text-teal-100 mb-1.5">
-                {t.admin.passcodeLabel}
-              </label>
-              <div className="relative">
-                <input
-                  type={showPasscode ? 'text' : 'password'}
-                  required
-                  minLength={6}
-                  dir="ltr"
-                  value={passcodeInput}
-                  onChange={(e) => setPasscodeInput(e.target.value)}
-                  placeholder={t.admin.passcodePlaceholder}
-                  className="w-full rounded-xl border border-orange-200 dark:border-teal-700 bg-[#FFFCF8] dark:bg-[#0B2832] pl-11 pr-4 py-3 text-sm font-mono text-[#17252A] dark:text-teal-50 focus:border-[#0F4C5C] focus:bg-white focus:outline-none min-h-[48px]"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPasscode((v) => !v)}
-                  aria-label={showPasscode ? 'Hide password' : 'Show password'}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 p-1.5 text-slate-500 hover:text-[#0F4C5C]"
-                >
-                  {showPasscode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              </div>
+          <form onSubmit={handleAuthSubmit} className="space-y-3.5">
+            <div className="relative">
+              <input
+                id="adminPass"
+                type={showPasscode ? 'text' : 'password'}
+                autoComplete="off"
+                required
+                minLength={6}
+                dir="ltr"
+                value={passcodeInput}
+                onChange={(e) => {
+                  setPasscodeInput(e.target.value);
+                  if (authError) setAuthError(null);
+                }}
+                placeholder="•••••••••"
+                className="w-full rounded-[14px] border-[1.5px] border-sky-200 dark:border-slate-600 bg-[#f7fcff] dark:bg-[#0b1326] py-3.5 pl-16 pr-4 text-center text-lg font-mono tracking-[3px] text-[#0f2f4f] dark:text-white focus:border-[#0891b2] focus:bg-white dark:focus:bg-[#0f1c36] focus:outline-none min-h-[52px]"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPasscode((v) => !v)}
+                className="absolute left-3 top-1/2 -translate-y-1/2 rounded-lg px-2 py-1.5 text-xs font-extrabold text-[#0891b2] dark:text-cyan-300 hover:bg-sky-50 dark:hover:bg-slate-800 transition-colors"
+              >
+                {showPasscode
+                  ? isAr
+                    ? 'إخفاء'
+                    : 'Hide'
+                  : isAr
+                    ? 'إظهار'
+                    : 'Show'}
+              </button>
             </div>
 
-            {authError && (
-              <p className="text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-xl px-3.5 py-2.5">
-                {authError}
-              </p>
-            )}
+            <label className="flex items-center gap-2.5 px-1 cursor-pointer select-none text-xs font-bold text-slate-600 dark:text-slate-300">
+              <input
+                type="checkbox"
+                checked={rememberDevice}
+                onChange={(e) => setRememberDevice(e.target.checked)}
+                className="h-4 w-4 accent-[#0891b2] rounded"
+              />
+              <span>
+                {isAr
+                  ? 'تفعيل صلاحية الإدارة بشكل دائم على هذا الهاتف (30 يوماً)'
+                  : 'Keep admin activated on this device (30 days)'}
+              </span>
+            </label>
 
             <button
               type="submit"
               disabled={authSubmitting}
-              className="w-full rounded-xl bg-gradient-to-l from-[#0F4C5C] via-[#12687A] to-[#FF5E1A] py-3.5 text-sm font-bold text-white shadow-sm hover:opacity-95 transition-all min-h-[48px] disabled:opacity-60"
+              className="w-full rounded-[14px] bg-gradient-to-l from-[#0891b2] via-[#0d9488] to-[#10b981] py-3.5 text-base font-extrabold text-white shadow-[0_10px_24px_-8px_rgba(8,145,178,0.45)] hover:brightness-105 active:scale-[0.99] transition-all min-h-[52px] disabled:opacity-60"
             >
-              {authSubmitting ? t.admin.checkingBtn : t.admin.enterDashboardBtn}
+              {authSubmitting
+                ? isAr
+                  ? 'جاري التحقق...'
+                  : 'Verifying...'
+                : isAr
+                  ? 'تفعيل ودخول الإدارة'
+                  : 'Activate & Enter Admin'}
             </button>
+
+            {authSuccess && (
+              <div
+                role="status"
+                className="rounded-xl bg-[#ECFDF3] dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-700/60 px-3.5 py-2.5 text-center text-xs sm:text-sm font-bold text-[#15803D] dark:text-emerald-200"
+              >
+                {authSuccess}
+              </div>
+            )}
+
+            {authError && (
+              <div
+                role="alert"
+                className="rounded-xl bg-[#FFF1F3] dark:bg-rose-950/40 border border-rose-200 dark:border-rose-700/60 px-3.5 py-2.5 text-center text-xs sm:text-sm font-bold text-[#C81E3A] dark:text-rose-200"
+              >
+                {authError}
+              </div>
+            )}
           </form>
 
-          <div className="flex items-center justify-between gap-3 border-t border-orange-100 dark:border-teal-800 pt-4">
+          <div className="flex items-center justify-between gap-3 border-t border-sky-100 dark:border-slate-700 pt-4">
             <button
               type="button"
               onClick={() => onNavigate('home')}
-              className="text-xs font-bold text-[#0F4C5C] dark:text-teal-200 hover:text-[#FF5E1A] inline-flex items-center gap-1"
+              className="text-xs font-bold text-[#0f2f4f] dark:text-slate-300 hover:text-[#0891b2] inline-flex items-center gap-1"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>{t.admin.backToAppBtn}</span>
             </button>
-            {!status?.envConfigured && (
-              <span className="text-[11px] text-slate-500">
-                <span className="font-mono">ADMIN_PASSCODE</span>
-              </span>
-            )}
+            <span className="text-[11px] font-semibold text-slate-400">
+              {isAr ? 'حماية مشفرة عبر الخادم' : 'Server-verified auth'}
+            </span>
           </div>
-        </div>
+        </main>
       </div>
     );
   }
@@ -912,16 +972,20 @@ export function AdminDashboardView({
   return (
     <div className="space-y-8 pb-16">
       {/* Owner Header & Full Export Bar */}
-      <div className="rounded-3xl border border-orange-200/80 dark:border-teal-800 bg-gradient-to-l from-[#FFF8EE] via-white to-[#F0FDFA] dark:from-[#0B2933] dark:via-[#081F26] dark:to-[#092825] p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5 hm-shadow-card">
+      <div className="rounded-3xl border border-sky-200/80 dark:border-slate-700 bg-gradient-to-l from-[#e6f9f8] via-white to-[#ecfeff] dark:from-[#162544] dark:via-[#0f172a] dark:to-[#10203a] p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5 hm-shadow-card">
         <div className="space-y-1.5">
-          <div className="flex items-center gap-2 text-xs font-extrabold text-[#FF5E1A]">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold text-[#0891b2] dark:text-cyan-300">
             <LayoutDashboard className="w-4 h-4" />
             <span>{t.admin.headerKicker}</span>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 border border-emerald-300/70 dark:border-emerald-700/60 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800 dark:text-emerald-200">
+              <span className="h-2 w-2 rounded-full bg-[#16A34A]" aria-hidden="true" />
+              <span>{isAr ? 'مفعّلة على هذا الجهاز' : 'Active on this device'}</span>
+            </span>
           </div>
-          <h1 className="font-display text-2xl md:text-3xl font-extrabold text-[#0F4C5C] dark:text-teal-50">
+          <h1 className="font-display text-2xl md:text-3xl font-extrabold text-[#0f2f4f] dark:text-sky-50">
             {t.admin.headerTitle}
           </h1>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-teal-200/85">
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300/85">
             {t.admin.headerDesc}
           </p>
         </div>
@@ -931,7 +995,7 @@ export function AdminDashboardView({
             type="button"
             disabled={!overview}
             onClick={handleExportFullExcel}
-            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-[#059669] to-[#0D9488] px-4 py-2.5 text-xs sm:text-sm font-extrabold text-white shadow-[0_8px_20px_-6px_rgba(5,150,105,0.45)] hover:-translate-y-0.5 transition-all min-h-[44px] disabled:opacity-60"
+            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-[#10b981] to-[#0ea5e9] px-4 py-2.5 text-xs sm:text-sm font-extrabold text-white shadow-[0_8px_20px_-6px_rgba(5,150,105,0.45)] hover:-translate-y-0.5 transition-all min-h-[44px] disabled:opacity-60"
           >
             <FileSpreadsheet className="w-4 h-4" />
             <span>{t.admin.exportExcel}</span>
@@ -952,12 +1016,12 @@ export function AdminDashboardView({
               });
               window.setTimeout(() => setCopiedOwnerLink(false), 2500);
             }}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#0F4C5C]/25 dark:border-teal-700 bg-white dark:bg-[#0B2832] px-3.5 py-2.5 text-xs font-bold text-[#0F4C5C] dark:text-teal-100 hover:border-[#0F4C5C] min-h-[44px]"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#0f2f4f]/25 dark:border-slate-600 bg-white dark:bg-[#15223e] px-3.5 py-2.5 text-xs font-bold text-[#0f2f4f] dark:text-slate-100 hover:border-[#0f2f4f] min-h-[44px]"
           >
             {copiedOwnerLink ? (
-              <Check className="w-4 h-4 text-[#059669]" />
+              <Check className="w-4 h-4 text-[#10b981]" />
             ) : (
-              <Copy className="w-4 h-4 text-[#0F4C5C] dark:text-teal-200" />
+              <Copy className="w-4 h-4 text-[#0f2f4f] dark:text-slate-300" />
             )}
             <span>{copiedOwnerLink ? t.admin.copiedLink : t.admin.copyOwnerLink}</span>
           </button>
@@ -971,7 +1035,7 @@ export function AdminDashboardView({
                 void fetchMaintenanceSettings();
               }
             }}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 dark:border-teal-700 bg-white dark:bg-[#0B2832] px-3.5 py-2.5 text-xs font-bold text-[#0F4C5C] dark:text-teal-100 hover:border-[#0F4C5C] min-h-[44px]"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 dark:border-slate-600 bg-white dark:bg-[#15223e] px-3.5 py-2.5 text-xs font-bold text-[#0f2f4f] dark:text-slate-100 hover:border-[#0f2f4f] min-h-[44px]"
           >
             <RefreshCw className={`w-4 h-4 ${loadingOverview || loadingMaintenance ? 'animate-spin' : ''}`} />
             <span>{t.admin.refreshData}</span>
@@ -983,7 +1047,7 @@ export function AdminDashboardView({
               playHapticFeedback('tap');
               onNavigate('home');
             }}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-4 py-2.5 text-xs font-bold text-white shadow-sm min-h-[44px]"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#0891b2] to-[#0d9488] px-4 py-2.5 text-xs font-bold text-white shadow-sm min-h-[44px]"
           >
             <span>{t.admin.backToStore}</span>
             <ArrowLeft className="w-4 h-4" />
@@ -995,7 +1059,7 @@ export function AdminDashboardView({
               playHapticFeedback('tap');
               onSetAdminToken(null);
             }}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-orange-200 dark:border-teal-700 bg-white dark:bg-[#0B2832] px-3.5 py-2.5 text-xs font-bold text-[#0F4C5C] dark:text-teal-100 hover:border-red-400 hover:text-red-700 min-h-[44px]"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 dark:border-slate-600 bg-white dark:bg-[#15223e] px-3.5 py-2.5 text-xs font-bold text-[#0f2f4f] dark:text-slate-100 hover:border-red-400 hover:text-red-700 min-h-[44px]"
           >
             <LogOut className="w-4 h-4" />
             <span>{t.admin.logout}</span>
@@ -1003,15 +1067,53 @@ export function AdminDashboardView({
         </div>
       </div>
 
+      {/* Quick-Action Control Tiles */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {[
+          {
+            label: isAr ? 'الشعار واللوجو' : 'Logo & Slogan',
+            action: () => {
+              document
+                .getElementById('admin-branding-section')
+                ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            },
+          },
+          {
+            label: isAr ? 'إدارة العروض والإعلانات' : 'Offers & Ads',
+            action: () => setOwnerTab('promotions'),
+          },
+          {
+            label: isAr ? 'الفيديوهات والموسيقى' : 'Videos & Audio',
+            action: () => setOwnerTab('videos'),
+          },
+          {
+            label: isAr ? 'إدارة الطلبات والتنبيهات' : 'Orders & Alerts',
+            action: () => setOwnerTab('orders'),
+          },
+        ].map((tile) => (
+          <button
+            key={tile.label}
+            type="button"
+            onClick={() => {
+              playHapticFeedback('tap');
+              tile.action();
+            }}
+            className="rounded-2xl border border-sky-200/80 dark:border-slate-700 bg-white dark:bg-[#101b33] hover:border-[#0891b2] hover:bg-[#ecfeff]/60 dark:hover:bg-[#172747] px-4 py-3.5 text-center text-xs sm:text-sm font-extrabold text-[#0f2f4f] dark:text-slate-100 transition-colors min-h-[48px] hm-shadow-card"
+          >
+            {tile.label}
+          </button>
+        ))}
+      </div>
+
       {/* Live Last Updated Badge & KPI Stats Counters (with Skeleton Loading) */}
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-          <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0F4C5C] dark:text-teal-200">
-            <Sparkles className="w-3.5 h-3.5 text-[#FF5E1A]" />
+          <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0f2f4f] dark:text-slate-300">
+            <Sparkles className="w-3.5 h-3.5 text-[#0891b2]" />
             <span>{isAr ? 'مؤشرات الأداء الحية — HEALTH MATCH' : 'Live Admin KPI Stats'}</span>
           </div>
-          <div className="inline-flex items-center gap-1.5 rounded-lg bg-[#ECF2F0] dark:bg-[#0D2B35] border border-teal-200/70 dark:border-teal-700/60 px-2.5 py-1 text-[11px] font-bold text-slate-700 dark:text-teal-200">
-            <Clock className="w-3.5 h-3.5 text-[#0D7A67] dark:text-emerald-400" />
+          <div className="inline-flex items-center gap-1.5 rounded-lg bg-[#cffafe] dark:bg-[#1e293b] border border-sky-200/70 dark:border-slate-600/60 px-2.5 py-1 text-[11px] font-bold text-slate-700 dark:text-slate-300">
+            <Clock className="w-3.5 h-3.5 text-[#0891b2] dark:text-emerald-400" />
             <span>
               {isAr ? 'آخر تحديث:' : 'Last updated:'}{' '}
               {lastRefreshedAt ||
@@ -1032,11 +1134,11 @@ export function AdminDashboardView({
             {[0, 1, 2, 3, 4].map((idx) => (
               <div
                 key={idx}
-                className="rounded-2xl border border-slate-200/80 dark:border-teal-800/70 bg-white dark:bg-[#081F26] p-4 space-y-2.5 animate-pulse"
+                className="rounded-2xl border border-slate-200/80 dark:border-slate-700/70 bg-white dark:bg-[#0f172a] p-4 space-y-2.5 animate-pulse"
               >
-                <div className="h-3 w-20 rounded bg-slate-200 dark:bg-teal-800/80" />
-                <div className="h-7 w-14 rounded bg-slate-200 dark:bg-teal-700/70" />
-                <div className="h-2.5 w-24 rounded bg-slate-100 dark:bg-teal-900/60" />
+                <div className="h-3 w-20 rounded bg-slate-200 dark:bg-slate-700/80" />
+                <div className="h-7 w-14 rounded bg-slate-200 dark:bg-sky-700/70" />
+                <div className="h-2.5 w-24 rounded bg-slate-100 dark:bg-slate-800/60" />
               </div>
             ))}
           </div>
@@ -1076,12 +1178,12 @@ export function AdminDashboardView({
 
             return (
               <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-                <div className="rounded-2xl border border-teal-200/80 dark:border-teal-800 bg-white dark:bg-[#081F26] p-4 hm-shadow-card">
-                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-500 dark:text-teal-300">
-                    <Package className="w-3.5 h-3.5 text-[#0D7A67]" />
+                <div className="rounded-2xl border border-sky-200/80 dark:border-slate-700 bg-white dark:bg-[#0f172a] p-4 hm-shadow-card">
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-500 dark:text-sky-300">
+                    <Package className="w-3.5 h-3.5 text-[#0891b2]" />
                     <span>{isAr ? 'عدد المنتجات' : 'Products'}</span>
                   </div>
-                  <div className="font-display text-2xl font-extrabold text-[#0F4C5C] dark:text-white tabular-nums mt-1">
+                  <div className="font-display text-2xl font-extrabold text-[#0f2f4f] dark:text-white tabular-nums mt-1">
                     {PRODUCTS_CATALOG.length}
                   </div>
                   <div className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-300 mt-0.5">
@@ -1089,25 +1191,25 @@ export function AdminDashboardView({
                   </div>
                 </div>
 
-                <div className="rounded-2xl border border-orange-200/80 dark:border-teal-800 bg-white dark:bg-[#081F26] p-4 hm-shadow-card">
-                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-500 dark:text-teal-300">
-                    <ScanLine className="w-3.5 h-3.5 text-[#FF5E1A]" />
+                <div className="rounded-2xl border border-sky-200/80 dark:border-slate-700 bg-white dark:bg-[#0f172a] p-4 hm-shadow-card">
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-500 dark:text-sky-300">
+                    <ScanLine className="w-3.5 h-3.5 text-[#0891b2]" />
                     <span>{isAr ? 'عمليات الفحص اليوم' : 'Scans Today'}</span>
                   </div>
-                  <div className="font-display text-2xl font-extrabold text-[#FF5E1A] tabular-nums mt-1">
+                  <div className="font-display text-2xl font-extrabold text-[#0891b2] tabular-nums mt-1">
                     {scansTodayCount}
                   </div>
-                  <div className="text-[10px] font-semibold text-slate-500 dark:text-teal-300/80 mt-0.5">
+                  <div className="text-[10px] font-semibold text-slate-500 dark:text-sky-300/80 mt-0.5">
                     {isAr ? 'محدّث لحظياً' : 'Live count'}
                   </div>
                 </div>
 
-                <div className="rounded-2xl border border-amber-200/90 dark:border-amber-700/60 bg-[#FAF5E8] dark:bg-[#19231B] p-4 hm-shadow-card">
+                <div className="rounded-2xl border border-amber-200/90 dark:border-amber-700/60 bg-[#f0f9ff] dark:bg-[#152538] p-4 hm-shadow-card">
                   <div className="flex items-center gap-1.5 text-[11px] font-bold text-amber-900 dark:text-amber-300">
                     <Sparkles className="w-3.5 h-3.5 text-[#B68D3E]" />
                     <span>{isAr ? 'حالة الموسم الحالي' : 'Active Season'}</span>
                   </div>
-                  <div className="font-display text-base sm:text-lg font-extrabold text-[#0F4C5C] dark:text-amber-100 mt-1.5 truncate">
+                  <div className="font-display text-base sm:text-lg font-extrabold text-[#0f2f4f] dark:text-amber-100 mt-1.5 truncate">
                     {seasonStatusLabel}
                   </div>
                   <div className="text-[10px] font-semibold text-amber-800 dark:text-amber-300/90 mt-0.5">
@@ -1115,28 +1217,28 @@ export function AdminDashboardView({
                   </div>
                 </div>
 
-                <div className="rounded-2xl border border-teal-200/80 dark:border-teal-800 bg-white dark:bg-[#081F26] p-4 hm-shadow-card">
-                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-500 dark:text-teal-300">
-                    <Users className="w-3.5 h-3.5 text-[#0F4C5C] dark:text-teal-300" />
+                <div className="rounded-2xl border border-sky-200/80 dark:border-slate-700 bg-white dark:bg-[#0f172a] p-4 hm-shadow-card">
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-500 dark:text-sky-300">
+                    <Users className="w-3.5 h-3.5 text-[#0f2f4f] dark:text-sky-300" />
                     <span>{isAr ? 'الأعضاء المسجلون' : 'Registrations'}</span>
                   </div>
-                  <div className="font-display text-2xl font-extrabold text-[#0F4C5C] dark:text-white tabular-nums mt-1">
+                  <div className="font-display text-2xl font-extrabold text-[#0f2f4f] dark:text-white tabular-nums mt-1">
                     {overview?.summary.totalRegistrations ?? 0}
                   </div>
-                  <div className="text-[10px] font-semibold text-slate-500 dark:text-teal-300/80 mt-0.5">
+                  <div className="text-[10px] font-semibold text-slate-500 dark:text-sky-300/80 mt-0.5">
                     {isAr ? `${overview?.summary.activePromotions ?? 0} عرض نشط` : 'Registered users'}
                   </div>
                 </div>
 
-                <div className="rounded-2xl border border-emerald-200/80 dark:border-teal-800 bg-white dark:bg-[#081F26] p-4 hm-shadow-card col-span-2 lg:col-span-1">
-                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-500 dark:text-teal-300">
-                    <Truck className="w-3.5 h-3.5 text-[#059669]" />
+                <div className="rounded-2xl border border-emerald-200/80 dark:border-slate-700 bg-white dark:bg-[#0f172a] p-4 hm-shadow-card col-span-2 lg:col-span-1">
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-500 dark:text-sky-300">
+                    <Truck className="w-3.5 h-3.5 text-[#10b981]" />
                     <span>{isAr ? 'إجمالي الطلبات' : 'Orders'}</span>
                   </div>
-                  <div className="font-display text-2xl font-extrabold text-[#059669] dark:text-emerald-300 tabular-nums mt-1">
+                  <div className="font-display text-2xl font-extrabold text-[#10b981] dark:text-emerald-300 tabular-nums mt-1">
                     {overview?.summary.totalOrders ?? 0}
                   </div>
-                  <div className="text-[10px] font-semibold text-slate-500 dark:text-teal-300/80 mt-0.5">
+                  <div className="text-[10px] font-semibold text-slate-500 dark:text-sky-300/80 mt-0.5">
                     {isAr
                       ? `${overview?.summary.totalRevenueEgp ?? 0} ج.م`
                       : `${overview?.summary.totalRevenueEgp ?? 0} EGP`}
@@ -1151,26 +1253,26 @@ export function AdminDashboardView({
       {/* App Settings, Maintenance Mode & Default Language Section (app_settings id = 1) */}
       <form
         onSubmit={handleSaveMaintenanceSettings}
-        className={`rounded-3xl border bg-white dark:bg-[#081F26] p-5 sm:p-6 space-y-5 hm-shadow-card transition-colors ${
+        className={`rounded-3xl border bg-white dark:bg-[#0f172a] p-5 sm:p-6 space-y-5 hm-shadow-card transition-colors ${
           isMaintenance
-            ? 'border-red-200 dark:border-red-800/60 bg-gradient-to-l from-red-50/40 via-white to-white dark:from-red-950/20 dark:via-[#081F26] dark:to-[#081F26]'
-            : 'border-emerald-200/80 dark:border-teal-800 bg-gradient-to-l from-emerald-50/40 via-white to-white dark:from-emerald-950/20 dark:via-[#081F26] dark:to-[#081F26]'
+            ? 'border-red-200 dark:border-red-800/60 bg-gradient-to-l from-red-50/40 via-white to-white dark:from-red-950/20 dark:via-[#0f172a] dark:to-[#0f172a]'
+            : 'border-emerald-200/80 dark:border-slate-700 bg-gradient-to-l from-emerald-50/40 via-white to-white dark:from-emerald-950/20 dark:via-[#0f172a] dark:to-[#0f172a]'
         }`}
       >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-teal-800/60 pb-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-700/60 pb-4">
           <div className="flex items-start gap-3">
             <div
               className={`flex h-11 w-11 items-center justify-center rounded-2xl text-white shrink-0 ${
                 isMaintenance
                   ? 'bg-gradient-to-br from-red-600 to-rose-500'
-                  : 'bg-gradient-to-br from-[#059669] to-[#0D9488]'
+                  : 'bg-gradient-to-br from-[#10b981] to-[#0ea5e9]'
               }`}
             >
               {isMaintenance ? <Wrench className="w-5 h-5" /> : <Power className="w-5 h-5" />}
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#0F4C5C] dark:text-teal-50">
+                <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#0f2f4f] dark:text-sky-50">
                   {t.admin.appSettingsTitle}
                 </h2>
                 <span
@@ -1196,9 +1298,9 @@ export function AdminDashboardView({
                   </span>
                 </span>
               </div>
-              <p className="text-xs text-slate-600 dark:text-teal-200/80 mt-1">
+              <p className="text-xs text-slate-600 dark:text-slate-300/80 mt-1">
                 {t.admin.appSettingsBadge} ·{' '}
-                <span dir="ltr" className="font-mono font-bold text-[#0F4C5C] dark:text-teal-100">
+                <span dir="ltr" className="font-mono font-bold text-[#0f2f4f] dark:text-slate-100">
                   app_settings (id = 1)
                 </span>{' '}
                 {maintenanceSupabaseReady || maintenanceSource === 'supabase'
@@ -1249,17 +1351,17 @@ export function AdminDashboardView({
         </div>
 
         {/* App Default Language Control inside App Settings */}
-        <div className="rounded-2xl border border-orange-200/80 dark:border-teal-800 bg-[#FFFAF3] dark:bg-[#0B2832] p-4 space-y-3">
+        <div className="rounded-2xl border border-sky-200/80 dark:border-slate-700 bg-[#f0fdfb] dark:bg-[#15223e] p-4 space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
               <label
                 htmlFor="admin-default-language"
-                className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-[#0F4C5C] dark:text-teal-50"
+                className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-extrabold text-[#0f2f4f] dark:text-sky-50"
               >
-                <Globe className="w-4 h-4 text-[#FF5E1A]" />
+                <Globe className="w-4 h-4 text-[#0891b2]" />
                 <span>{t.admin.defaultLanguageLabel}</span>
               </label>
-              <p className="text-[11px] sm:text-xs text-slate-600 dark:text-teal-200/80 mt-0.5">
+              <p className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-300/80 mt-0.5">
                 {t.admin.defaultLanguageHint}
               </p>
             </div>
@@ -1273,8 +1375,8 @@ export function AdminDashboardView({
                 }}
                 className={`rounded-lg px-2.5 py-1.5 text-xs font-extrabold border ${
                   defaultLanguage === 'ar'
-                    ? 'border-[#FF5E1A] bg-[#FF5E1A] text-white'
-                    : 'border-orange-200 dark:border-teal-700 bg-white dark:bg-[#081F26] text-[#0F4C5C] dark:text-teal-100'
+                    ? 'border-[#0891b2] bg-[#0891b2] text-white'
+                    : 'border-sky-200 dark:border-slate-600 bg-white dark:bg-[#0f172a] text-[#0f2f4f] dark:text-slate-100'
                 }`}
               >
                 العربية (RTL)
@@ -1287,8 +1389,8 @@ export function AdminDashboardView({
                 }}
                 className={`rounded-lg px-2.5 py-1.5 text-xs font-extrabold border ${
                   defaultLanguage === 'en'
-                    ? 'border-[#0F4C5C] bg-[#0F4C5C] text-white'
-                    : 'border-teal-200 dark:border-teal-700 bg-white dark:bg-[#081F26] text-[#0F4C5C] dark:text-teal-100'
+                    ? 'border-[#0f2f4f] bg-[#0f2f4f] text-white'
+                    : 'border-sky-200 dark:border-slate-600 bg-white dark:bg-[#0f172a] text-[#0f2f4f] dark:text-slate-100'
                 }`}
               >
                 English (LTR)
@@ -1301,7 +1403,7 @@ export function AdminDashboardView({
               id="admin-default-language"
               value={defaultLanguage}
               onChange={(e) => setDefaultLanguage(e.target.value)}
-              className="flex-1 rounded-xl border border-orange-200 dark:border-teal-700 bg-white dark:bg-[#081F26] px-3.5 py-2.5 text-xs sm:text-sm font-bold text-[#0F4C5C] dark:text-teal-50 focus:border-[#FF5E1A] focus:outline-none min-h-[44px]"
+              className="flex-1 rounded-xl border border-sky-200 dark:border-slate-600 bg-white dark:bg-[#0f172a] px-3.5 py-2.5 text-xs sm:text-sm font-bold text-[#0f2f4f] dark:text-sky-50 focus:border-[#0891b2] focus:outline-none min-h-[44px]"
             >
               {WORLD_LANGUAGES.map((item) => (
                 <option key={item.code} value={item.code}>
@@ -1317,9 +1419,9 @@ export function AdminDashboardView({
                 playHapticFeedback('tap');
                 setLanguage(defaultLanguage, { manual: false });
               }}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-teal-300 dark:border-teal-700 bg-[#F0FDFA] dark:bg-[#081F26] px-4 py-2.5 text-xs font-extrabold text-[#0F4C5C] dark:text-teal-100 hover:border-[#FF5E1A] min-h-[44px] whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-sky-300 dark:border-slate-600 bg-[#ecfeff] dark:bg-[#0f172a] px-4 py-2.5 text-xs font-extrabold text-[#0f2f4f] dark:text-slate-100 hover:border-[#0891b2] min-h-[44px] whitespace-nowrap"
             >
-              <Globe className="w-3.5 h-3.5 text-[#FF5E1A]" />
+              <Globe className="w-3.5 h-3.5 text-[#0891b2]" />
               <span>{t.admin.applyDefaultNow}</span>
             </button>
           </div>
@@ -1329,7 +1431,7 @@ export function AdminDashboardView({
           <div className="lg:col-span-9">
             <label
               htmlFor="admin-maintenance-message"
-              className="block text-xs font-bold text-[#0F4C5C] dark:text-teal-100 mb-1.5"
+              className="block text-xs font-bold text-[#0f2f4f] dark:text-slate-100 mb-1.5"
             >
               {t.admin.maintenanceMessageLabel}
             </label>
@@ -1339,7 +1441,7 @@ export function AdminDashboardView({
               value={maintenanceMessage}
               onChange={(e) => setMaintenanceMessage(e.target.value)}
               placeholder={t.admin.maintenancePlaceholder}
-              className="w-full rounded-xl border border-slate-200 dark:border-teal-700 bg-[#FFFCF8] dark:bg-[#0B2832] px-4 py-3 text-sm text-[#17252A] dark:text-teal-50 focus:border-[#0F4C5C] focus:bg-white focus:outline-none min-h-[46px]"
+              className="w-full rounded-xl border border-slate-200 dark:border-slate-600 bg-[#f8fafc] dark:bg-[#15223e] px-4 py-3 text-sm text-[#0f172a] dark:text-sky-50 focus:border-[#0f2f4f] focus:bg-white focus:outline-none min-h-[46px]"
             />
           </div>
 
@@ -1350,7 +1452,7 @@ export function AdminDashboardView({
               className={`w-full inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-xs sm:text-sm font-extrabold text-white shadow-sm transition-all min-h-[46px] disabled:opacity-60 ${
                 isMaintenance
                   ? 'bg-gradient-to-l from-red-600 to-rose-500 hover:opacity-95'
-                  : 'bg-gradient-to-l from-[#059669] to-[#0D9488] hover:opacity-95'
+                  : 'bg-gradient-to-l from-[#10b981] to-[#0ea5e9] hover:opacity-95'
               }`}
             >
               <Save className="w-4 h-4" />
@@ -1376,6 +1478,19 @@ export function AdminDashboardView({
         )}
       </form>
 
+      {/* Brand Identity: Logo & Slogan Manager (إدارة الشعار واللوجو) */}
+      <div id="admin-branding-section" className="scroll-mt-20">
+        <AdminBrandingManagerSection
+          adminToken={adminToken}
+          initialSettings={loadedAppSettings}
+          onAuthExpired={() => onSetAdminToken(null)}
+          onSettingsSaved={(updatedSettings) => {
+            setLoadedAppSettings(updatedSettings);
+            onAppSettingsUpdated?.(updatedSettings);
+          }}
+        />
+      </div>
+
       {/* Background Music Management Section (إدارة موسيقى التطبيق) */}
       <AdminMusicManagerSection
         adminToken={adminToken}
@@ -1392,16 +1507,16 @@ export function AdminDashboardView({
         <button
           type="button"
           onClick={() => setOwnerTab('registrations')}
-          className="text-start rounded-2xl border border-teal-200/80 dark:border-teal-800 bg-gradient-to-l from-[#ECFDF5] to-white dark:from-emerald-950/30 dark:to-[#081F26] p-4 sm:p-5 hover:border-[#059669] transition-colors"
+          className="text-start rounded-2xl border border-sky-200/80 dark:border-slate-700 bg-gradient-to-l from-[#ECFDF5] to-white dark:from-emerald-950/30 dark:to-[#0f172a] p-4 sm:p-5 hover:border-[#10b981] transition-colors"
         >
-          <div className="flex items-center justify-between text-xs font-bold text-slate-600 dark:text-teal-200">
+          <div className="flex items-center justify-between text-xs font-bold text-slate-600 dark:text-slate-300">
             <span>{t.admin.kpiRegistrations}</span>
-            <Users className="w-4 h-4 text-[#059669]" />
+            <Users className="w-4 h-4 text-[#10b981]" />
           </div>
-          <p className="font-display text-3xl font-extrabold text-[#0F4C5C] dark:text-teal-50 tabular-nums mt-1.5">
+          <p className="font-display text-3xl font-extrabold text-[#0f2f4f] dark:text-sky-50 tabular-nums mt-1.5">
             {registrations.length}
           </p>
-          <p className="text-[11px] font-semibold text-[#059669] mt-1 tabular-nums">
+          <p className="text-[11px] font-semibold text-[#10b981] mt-1 tabular-nums">
             {overview?.summary.totalPointsIssued || 0} {t.common.points}
           </p>
         </button>
@@ -1409,16 +1524,16 @@ export function AdminDashboardView({
         <button
           type="button"
           onClick={() => setOwnerTab('orders')}
-          className="text-start rounded-2xl border border-orange-200/80 dark:border-teal-800 bg-gradient-to-l from-[#FFF3E3] to-white dark:from-amber-950/20 dark:to-[#081F26] p-4 sm:p-5 hover:border-[#FF5E1A] transition-colors"
+          className="text-start rounded-2xl border border-sky-200/80 dark:border-slate-700 bg-gradient-to-l from-[#cffafe] to-white dark:from-amber-950/20 dark:to-[#0f172a] p-4 sm:p-5 hover:border-[#0891b2] transition-colors"
         >
-          <div className="flex items-center justify-between text-xs font-bold text-slate-600 dark:text-teal-200">
+          <div className="flex items-center justify-between text-xs font-bold text-slate-600 dark:text-slate-300">
             <span>{t.admin.kpiOrders}</span>
-            <Truck className="w-4 h-4 text-[#FF5E1A]" />
+            <Truck className="w-4 h-4 text-[#0891b2]" />
           </div>
-          <p className="font-display text-3xl font-extrabold text-[#FF5E1A] tabular-nums mt-1.5">
+          <p className="font-display text-3xl font-extrabold text-[#0891b2] tabular-nums mt-1.5">
             {orders.length}
           </p>
-          <p className="text-[11px] font-semibold text-slate-600 dark:text-teal-300 mt-1 tabular-nums">
+          <p className="text-[11px] font-semibold text-slate-600 dark:text-sky-300 mt-1 tabular-nums">
             {orders.reduce((sum, order) => sum + (order.itemsCount || 0), 0)}{' '}
             {lang === 'ar' ? 'منتج مطلوب' : 'items ordered'}
           </p>
@@ -1427,17 +1542,17 @@ export function AdminDashboardView({
         <button
           type="button"
           onClick={() => setOwnerTab('promotions')}
-          className="text-start rounded-2xl border border-orange-200/70 dark:border-teal-800 bg-white dark:bg-[#081F26] p-4 sm:p-5 hover:border-[#FF5E1A] transition-colors"
+          className="text-start rounded-2xl border border-sky-200/70 dark:border-slate-700 bg-white dark:bg-[#0f172a] p-4 sm:p-5 hover:border-[#0891b2] transition-colors"
         >
-          <div className="flex items-center justify-between text-xs font-bold text-slate-600 dark:text-teal-200">
+          <div className="flex items-center justify-between text-xs font-bold text-slate-600 dark:text-slate-300">
             <span>{t.admin.kpiPromotions}</span>
-            <Megaphone className="w-4 h-4 text-[#0F4C5C] dark:text-teal-300" />
+            <Megaphone className="w-4 h-4 text-[#0f2f4f] dark:text-sky-300" />
           </div>
-          <p className="font-display text-3xl font-extrabold text-[#0F4C5C] dark:text-teal-50 tabular-nums mt-1.5">
+          <p className="font-display text-3xl font-extrabold text-[#0f2f4f] dark:text-sky-50 tabular-nums mt-1.5">
             {activePromosCount}
             <span className="text-base text-slate-400 font-normal"> / {promotions.length}</span>
           </p>
-          <p className="text-[11px] font-semibold text-slate-500 dark:text-teal-300 mt-1">
+          <p className="text-[11px] font-semibold text-slate-500 dark:text-sky-300 mt-1">
             {overview?.subscriberCount || 0}
           </p>
         </button>
@@ -1445,9 +1560,9 @@ export function AdminDashboardView({
         <button
           type="button"
           onClick={() => setOwnerTab('reports')}
-          className="text-start rounded-2xl border border-amber-200/80 dark:border-teal-800 bg-gradient-to-l from-[#FFFBEB] to-white dark:from-amber-950/20 dark:to-[#081F26] p-4 sm:p-5 hover:border-amber-500 transition-colors"
+          className="text-start rounded-2xl border border-amber-200/80 dark:border-slate-700 bg-gradient-to-l from-[#FFFBEB] to-white dark:from-amber-950/20 dark:to-[#0f172a] p-4 sm:p-5 hover:border-amber-500 transition-colors"
         >
-          <div className="flex items-center justify-between text-xs font-bold text-slate-600 dark:text-teal-200">
+          <div className="flex items-center justify-between text-xs font-bold text-slate-600 dark:text-slate-300">
             <span>{t.admin.kpiReports}</span>
             <AlertTriangle className="w-4 h-4 text-amber-600" />
           </div>
@@ -1462,16 +1577,16 @@ export function AdminDashboardView({
         <button
           type="button"
           onClick={() => setOwnerTab('governance')}
-          className="col-span-2 md:col-span-1 text-start rounded-2xl border border-orange-300/80 dark:border-teal-800 bg-gradient-to-l from-[#FFF2DF] to-white dark:from-amber-950/25 dark:to-[#081F26] p-4 sm:p-5 hover:border-[#FF6F00] transition-colors"
+          className="col-span-2 md:col-span-1 text-start rounded-2xl border border-sky-300/80 dark:border-slate-700 bg-gradient-to-l from-[#cffafe] to-white dark:from-amber-950/25 dark:to-[#0f172a] p-4 sm:p-5 hover:border-[#0891b2] transition-colors"
         >
-          <div className="flex items-center justify-between text-xs font-bold text-slate-600 dark:text-teal-200">
+          <div className="flex items-center justify-between text-xs font-bold text-slate-600 dark:text-slate-300">
             <span>{t.admin.tabGovernance}</span>
-            <Network className="w-4 h-4 text-[#FF6F00]" />
+            <Network className="w-4 h-4 text-[#0891b2]" />
           </div>
-          <p className="font-display text-3xl font-extrabold text-[#FF6F00] tabular-nums mt-1.5">
+          <p className="font-display text-3xl font-extrabold text-[#0891b2] tabular-nums mt-1.5">
             {MANAGEMENT_FLOW_MEMBERS.length}
           </p>
-          <p className="text-[11px] font-semibold text-[#0F4C5C] dark:text-teal-200 mt-1">
+          <p className="text-[11px] font-semibold text-[#0f2f4f] dark:text-slate-300 mt-1">
             Group13 · 2027.3.0
           </p>
         </button>
@@ -1490,7 +1605,7 @@ export function AdminDashboardView({
       )}
 
       {/* Owner Sub-Navigation Tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-orange-200/70 dark:border-teal-800 pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-sky-200/70 dark:border-slate-700 pb-3">
         <div className="flex flex-wrap items-center gap-2">
           {[
             { id: 'registrations' as const, label: `${t.admin.tabRegistrations} (${registrations.length})`, Icon: Users },
@@ -1513,8 +1628,8 @@ export function AdminDashboardView({
                 }}
                 className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-extrabold transition-all min-h-[42px] ${
                   active
-                    ? 'bg-[#0F4C5C] text-white shadow-sm'
-                    : 'border border-orange-200/80 dark:border-teal-800 bg-white dark:bg-[#081F26] text-[#0F4C5C] dark:text-teal-100 hover:border-[#FF5E1A]'
+                    ? 'bg-[#0f2f4f] text-white shadow-sm'
+                    : 'border border-sky-200/80 dark:border-slate-700 bg-white dark:bg-[#0f172a] text-[#0f2f4f] dark:text-slate-100 hover:border-[#0891b2]'
                 }`}
               >
                 <Icon className="w-4 h-4" />
@@ -1527,7 +1642,7 @@ export function AdminDashboardView({
         <button
           type="button"
           onClick={() => handleExportTabCsv(ownerTab)}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-[#ECFDF5] px-3.5 py-2 text-xs font-extrabold text-[#059669] hover:bg-emerald-100 min-h-[40px]"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-[#ECFDF5] px-3.5 py-2 text-xs font-extrabold text-[#10b981] hover:bg-emerald-100 min-h-[40px]"
         >
           <Download className="w-3.5 h-3.5" />
           <span>{t.admin.exportSheetBtn}</span>
@@ -1539,7 +1654,7 @@ export function AdminDashboardView({
         <section className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#0F4C5C]">
+              <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#0f2f4f]">
                 سجل العملاء المسجلين بالتطبيق ({filteredRegistrations.length})
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
@@ -1554,15 +1669,15 @@ export function AdminDashboardView({
                 value={regSearch}
                 onChange={(e) => setRegSearch(e.target.value)}
                 placeholder="ابحث بالاسم أو الموبايل أو الحساسية..."
-                className="w-full rounded-xl border border-orange-200 bg-white pr-10 pl-3.5 py-2.5 text-xs sm:text-sm focus:border-[#0F4C5C] focus:outline-none min-h-[42px]"
+                className="w-full rounded-xl border border-sky-200 bg-white pr-10 pl-3.5 py-2.5 text-xs sm:text-sm focus:border-[#0f2f4f] focus:outline-none min-h-[42px]"
               />
             </div>
           </div>
 
           {filteredRegistrations.length === 0 ? (
-            <div className="rounded-3xl border border-dashed border-orange-200 bg-white p-10 text-center space-y-2">
+            <div className="rounded-3xl border border-dashed border-sky-200 bg-white p-10 text-center space-y-2">
               <Users className="w-8 h-8 text-slate-400 mx-auto" />
-              <p className="font-display text-base font-extrabold text-[#0F4C5C]">
+              <p className="font-display text-base font-extrabold text-[#0f2f4f]">
                 {registrations.length === 0
                   ? 'لم يتم تسجيل عملاء جدد حتى الآن'
                   : 'لا توجد نتائج مطابقة لبحثك'}
@@ -1576,11 +1691,11 @@ export function AdminDashboardView({
               {filteredRegistrations.map((reg) => (
                 <article
                   key={reg.id}
-                  className="rounded-2xl border border-orange-200/80 bg-white p-5 space-y-3 hm-shadow-card"
+                  className="rounded-2xl border border-sky-200/80 bg-white p-5 space-y-3 hm-shadow-card"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="space-y-0.5">
-                      <h3 className="font-display text-base sm:text-lg font-extrabold text-[#0F4C5C]">
+                      <h3 className="font-display text-base sm:text-lg font-extrabold text-[#0f2f4f]">
                         {reg.name}
                       </h3>
                       <p className="text-xs text-slate-600">
@@ -1588,7 +1703,7 @@ export function AdminDashboardView({
                       </p>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
-                      <span className="inline-flex items-center gap-1 rounded-xl bg-[#FFF5EA] border border-orange-200 px-2.5 py-1 text-xs font-extrabold text-[#FF5E1A] tabular-nums">
+                      <span className="inline-flex items-center gap-1 rounded-xl bg-[#ecfeff] border border-sky-200 px-2.5 py-1 text-xs font-extrabold text-[#0891b2] tabular-nums">
                         <Award className="w-3.5 h-3.5" />
                         <span>{reg.points} نقطة</span>
                       </span>
@@ -1626,27 +1741,27 @@ export function AdminDashboardView({
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-700 bg-[#FFFCF7] rounded-xl p-3 border border-orange-100">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-700 bg-[#f8fcff] rounded-xl p-3 border border-sky-100">
                     <div className="flex items-center gap-1.5">
-                      <Phone className="w-3.5 h-3.5 text-[#FF5E1A] shrink-0" />
+                      <Phone className="w-3.5 h-3.5 text-[#0891b2] shrink-0" />
                       <span dir="ltr" className="font-mono font-bold">
                         {reg.phone || 'غير مسجل'}
                       </span>
                     </div>
                     <div className="flex items-center gap-1.5">
-                      <MapPin className="w-3.5 h-3.5 text-[#0F4C5C] shrink-0" />
+                      <MapPin className="w-3.5 h-3.5 text-[#0f2f4f] shrink-0" />
                       <span className="truncate">
                         {reg.governorate || 'الإسكندرية'} — {reg.preferredBranch || 'غير محدد'}
                       </span>
                     </div>
                     {reg.loyaltyId && (
                       <div className="text-[11px] font-mono text-slate-600">
-                        الولاء: <span className="font-bold text-[#0F4C5C]">{reg.loyaltyId}</span>
+                        الولاء: <span className="font-bold text-[#0f2f4f]">{reg.loyaltyId}</span>
                       </div>
                     )}
                     {reg.medicalId && (
                       <div className="text-[11px] font-mono text-slate-600">
-                        الطوارئ: <span className="font-bold text-[#0F4C5C]">{reg.medicalId}</span>
+                        الطوارئ: <span className="font-bold text-[#0f2f4f]">{reg.medicalId}</span>
                       </div>
                     )}
                   </div>
@@ -1656,7 +1771,7 @@ export function AdminDashboardView({
                       reg.allergies.map((key) => (
                         <span
                           key={key}
-                          className="rounded-lg bg-[#ECFDF5] border border-emerald-200 px-2.5 py-1 text-[11px] font-bold text-[#059669]"
+                          className="rounded-lg bg-[#ECFDF5] border border-emerald-200 px-2.5 py-1 text-[11px] font-bold text-[#10b981]"
                         >
                           {formatAllergyLabel(key)}
                         </span>
@@ -1672,7 +1787,7 @@ export function AdminDashboardView({
                     </p>
                   )}
 
-                  <div className="flex items-center justify-between text-[11px] text-slate-400 pt-1 border-t border-orange-50">
+                  <div className="flex items-center justify-between text-[11px] text-slate-400 pt-1 border-t border-sky-50">
                     <span>تاريخ التسجيل: {formatDateTimeAr(reg.registeredAt)}</span>
                     <span>آخر تحديث: {formatDateTimeAr(reg.updatedAt)}</span>
                   </div>
@@ -1687,7 +1802,7 @@ export function AdminDashboardView({
       {ownerTab === 'orders' && (
         <section className="space-y-4">
           <div>
-            <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#0F4C5C]">
+            <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#0f2f4f]">
               طلبات الدليفري والاستلام ({orders.length})
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -1696,9 +1811,9 @@ export function AdminDashboardView({
           </div>
 
           {orders.length === 0 ? (
-            <div className="rounded-3xl border border-dashed border-orange-200 bg-white p-10 text-center space-y-2">
+            <div className="rounded-3xl border border-dashed border-sky-200 bg-white p-10 text-center space-y-2">
               <ShoppingBag className="w-8 h-8 text-slate-400 mx-auto" />
-              <p className="font-display text-base font-extrabold text-[#0F4C5C]">
+              <p className="font-display text-base font-extrabold text-[#0f2f4f]">
                 لا توجد طلبات مسجلة بعد
               </p>
               <p className="text-xs text-slate-500">
@@ -1710,21 +1825,21 @@ export function AdminDashboardView({
               {orders.map((order) => (
                 <article
                   key={order.id}
-                  className="rounded-2xl border border-orange-200/80 bg-white p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hm-shadow-card"
+                  className="rounded-2xl border border-sky-200/80 bg-white p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hm-shadow-card"
                 >
                   <div className="space-y-1.5 min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2 text-xs">
-                      <span className="font-mono font-extrabold text-[#0F4C5C]">#{order.id}</span>
+                      <span className="font-mono font-extrabold text-[#0f2f4f]">#{order.id}</span>
                       <span className="text-slate-300">·</span>
-                      <span className="font-bold text-[#FF5E1A]">{order.branchName}</span>
+                      <span className="font-bold text-[#0891b2]">{order.branchName}</span>
                       <span className="text-slate-300">·</span>
-                      <span className="rounded-lg bg-[#ECFDF5] px-2 py-0.5 font-bold text-[#059669]">
+                      <span className="rounded-lg bg-[#ECFDF5] px-2 py-0.5 font-bold text-[#10b981]">
                         {ORDER_STAGES[order.stageIndex] || ORDER_STAGES[0]}
                       </span>
                     </div>
-                    <p className="font-display text-base font-extrabold text-[#17252A]">
+                    <p className="font-display text-base font-extrabold text-[#0f172a]">
                       {order.customerName} ·{' '}
-                      <span dir="ltr" className="font-mono text-sm text-[#0F4C5C]">
+                      <span dir="ltr" className="font-mono text-sm text-[#0f2f4f]">
                         {order.customerPhone}
                       </span>
                     </p>
@@ -1741,7 +1856,7 @@ export function AdminDashboardView({
 
                   <div className="flex items-center justify-between lg:flex-col lg:items-end gap-3 shrink-0">
                     <div className="text-left">
-                      <div className="font-display text-base font-extrabold text-[#0F4C5C] tabular-nums">
+                      <div className="font-display text-base font-extrabold text-[#0f2f4f] tabular-nums">
                         {order.itemsCount} {lang === 'ar' ? 'منتجات' : 'items'}
                       </div>
                       <div className="text-[11px] text-slate-500">
@@ -1754,7 +1869,7 @@ export function AdminDashboardView({
                         type="button"
                         disabled={advancingOrderId === order.id}
                         onClick={() => void handleAdvanceOrderStage(order)}
-                        className="rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-4 py-2 text-xs font-bold text-white shadow-xs hover:opacity-95 min-h-[38px] disabled:opacity-60"
+                        className="rounded-xl bg-gradient-to-l from-[#0891b2] to-[#0d9488] px-4 py-2 text-xs font-bold text-white shadow-xs hover:opacity-95 min-h-[38px] disabled:opacity-60"
                       >
                         {advancingOrderId === order.id
                           ? 'جاري التحديث...'
@@ -1775,24 +1890,24 @@ export function AdminDashboardView({
           {/* Form: Add Company Promotional Offer */}
           <form
             onSubmit={handleCreatePromotion}
-            className="lg:col-span-6 rounded-3xl border border-orange-200/70 bg-white p-6 md:p-8 space-y-5 shadow-[0_8px_28px_-12px_rgba(255,94,26,0.12)]"
+            className="lg:col-span-6 rounded-3xl border border-sky-200/70 bg-white p-6 md:p-8 space-y-5 shadow-[0_8px_28px_-12px_rgba(8,145,178,0.12)]"
           >
-            <div className="flex items-center gap-2 border-b border-orange-100 pb-4">
-              <Megaphone className="w-5 h-5 text-[#FF5E1A]" />
-              <h2 className="font-display text-lg font-extrabold text-[#0F4C5C]">
+            <div className="flex items-center gap-2 border-b border-sky-100 pb-4">
+              <Megaphone className="w-5 h-5 text-[#0891b2]" />
+              <h2 className="font-display text-lg font-extrabold text-[#0f2f4f]">
                 إضافة إعلان أو عرض ترويجي لشركة
               </h2>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
+                <label className="block text-xs font-bold text-[#0f2f4f] mb-1.5">
                   الشركة المعلنة
                 </label>
                 <select
                   value={selectedBrandId}
                   onChange={(e) => setSelectedBrandId(e.target.value)}
-                  className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm min-h-[44px]"
+                  className="w-full rounded-xl border border-sky-200 bg-white px-3.5 py-2.5 text-sm min-h-[44px]"
                 >
                   {BRANDS_DIRECTORY.map((brand) => (
                     <option key={brand.id} value={brand.id}>
@@ -1804,7 +1919,7 @@ export function AdminDashboardView({
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
+                <label className="block text-xs font-bold text-[#0f2f4f] mb-1.5">
                   كود الخصم الترويجي
                 </label>
                 <input
@@ -1813,14 +1928,14 @@ export function AdminDashboardView({
                   value={promoCode}
                   onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
                   placeholder="مثال: GALAXY25"
-                  className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm font-mono uppercase min-h-[44px]"
+                  className="w-full rounded-xl border border-sky-200 bg-white px-3.5 py-2.5 text-sm font-mono uppercase min-h-[44px]"
                 />
               </div>
             </div>
 
             {selectedBrandId === 'custom' && (
               <div>
-                <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
+                <label className="block text-xs font-bold text-[#0f2f4f] mb-1.5">
                   اسم الشركة المخصص
                 </label>
                 <input
@@ -1829,14 +1944,14 @@ export function AdminDashboardView({
                   value={customCompanyName}
                   onChange={(e) => setCustomCompanyName(e.target.value)}
                   placeholder="مثال: شركة النيل للأغذية الصحية"
-                  className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm min-h-[44px]"
+                  className="w-full rounded-xl border border-sky-200 bg-white px-3.5 py-2.5 text-sm min-h-[44px]"
                 />
               </div>
             )}
 
-            <div className="space-y-2 rounded-2xl border border-orange-200/80 bg-gradient-to-l from-[#FFF5EA] to-white p-4">
+            <div className="space-y-2 rounded-2xl border border-sky-200/80 bg-gradient-to-l from-[#ecfeff] to-white p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <label className="text-xs font-extrabold text-[#0F4C5C]">
+                <label className="text-xs font-extrabold text-[#0f2f4f]">
                   نسبة الخصم (%) — اختياري
                 </label>
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -1855,8 +1970,8 @@ export function AdminDashboardView({
                       }}
                       className={`rounded-lg px-2.5 py-1 text-xs font-bold tabular-nums transition-all ${
                         discountPercent === pct
-                          ? 'bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] text-white'
-                          : 'border border-orange-200 bg-white text-[#0F4C5C] hover:border-[#FF5E1A]'
+                          ? 'bg-gradient-to-l from-[#0891b2] to-[#0d9488] text-white'
+                          : 'border border-sky-200 bg-white text-[#0f2f4f] hover:border-[#0891b2]'
                       }`}
                     >
                       {pct === 0 ? 'بدون خصم' : `${pct}%`}
@@ -1874,11 +1989,11 @@ export function AdminDashboardView({
                     const val = Math.max(0, Math.min(90, Number(e.target.value) || 0));
                     setDiscountPercent(val);
                   }}
-                  className="w-24 rounded-xl border border-orange-200 bg-white px-3 py-2 text-sm font-mono font-bold tabular-nums min-h-[42px]"
+                  className="w-24 rounded-xl border border-sky-200 bg-white px-3 py-2 text-sm font-mono font-bold tabular-nums min-h-[42px]"
                 />
                 <p className="text-xs font-semibold leading-relaxed text-slate-700">
                   {discountPercent >= 25 ? (
-                    <span className="text-[#059669] font-bold">
+                    <span className="text-[#10b981] font-bold">
                       سيتم إرسال إشعار دفع (Push Notification) فوري للمستخدمين عند النشر.
                     </span>
                   ) : (
@@ -1889,7 +2004,7 @@ export function AdminDashboardView({
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
+              <label className="block text-xs font-bold text-[#0f2f4f] mb-1.5">
                 وسم الإعلان / الفئة
               </label>
               <input
@@ -1897,12 +2012,12 @@ export function AdminDashboardView({
                 value={seasonLabel}
                 onChange={(e) => setSeasonLabel(e.target.value)}
                 placeholder="مثال: تشكيلة المراعي ولبنيتا الطازجة"
-                className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm min-h-[44px]"
+                className="w-full rounded-xl border border-sky-200 bg-white px-3.5 py-2.5 text-sm min-h-[44px]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
+              <label className="block text-xs font-bold text-[#0f2f4f] mb-1.5">
                 العنوان الرئيسي للبنر
               </label>
               <input
@@ -1911,12 +2026,12 @@ export function AdminDashboardView({
                 value={headline}
                 onChange={(e) => setHeadline(e.target.value)}
                 placeholder="مثال: منتجات شركة المراعي الخالية من اللاكتوز متوفرة الآن"
-                className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm min-h-[44px]"
+                className="w-full rounded-xl border border-sky-200 bg-white px-3.5 py-2.5 text-sm min-h-[44px]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
+              <label className="block text-xs font-bold text-[#0f2f4f] mb-1.5">
                 وصف الإعلان وتفاصيله
               </label>
               <textarea
@@ -1925,12 +2040,12 @@ export function AdminDashboardView({
                 value={subtext}
                 onChange={(e) => setSubtext(e.target.value)}
                 placeholder="اكتب تفاصيل منتجات الشركة وميزة التوصيل السريع من الفروع..."
-                className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm leading-relaxed"
+                className="w-full rounded-xl border border-sky-200 bg-white px-3.5 py-2.5 text-sm leading-relaxed"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
+              <label className="block text-xs font-bold text-[#0f2f4f] mb-1.5">
                 نص الإعلان الصوتي (اختياري)
               </label>
               <input
@@ -1938,13 +2053,13 @@ export function AdminDashboardView({
                 value={voiceScript}
                 onChange={(e) => setVoiceScript(e.target.value)}
                 placeholder="مثال: إعلان شركة المراعي في هيلث ماتش..."
-                className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm min-h-[44px]"
+                className="w-full rounded-xl border border-sky-200 bg-white px-3.5 py-2.5 text-sm min-h-[44px]"
               />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
+                <label className="block text-xs font-bold text-[#0f2f4f] mb-1.5">
                   نص زر الإجراء
                 </label>
                 <input
@@ -1952,18 +2067,18 @@ export function AdminDashboardView({
                   value={ctaLabel}
                   onChange={(e) => setCtaLabel(e.target.value)}
                   placeholder="تسوق العرض الآن"
-                  className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm min-h-[44px]"
+                  className="w-full rounded-xl border border-sky-200 bg-white px-3.5 py-2.5 text-sm min-h-[44px]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
+                <label className="block text-xs font-bold text-[#0f2f4f] mb-1.5">
                   وجهة الزر عند الضغط
                 </label>
                 <select
                   value={targetTab}
                   onChange={(e) => setTargetTab(e.target.value as AppTab)}
-                  className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm min-h-[44px]"
+                  className="w-full rounded-xl border border-sky-200 bg-white px-3.5 py-2.5 text-sm min-h-[44px]"
                 >
                   <option value="home">تصفية منتجات الشركة بالرئيسية</option>
                   <option value="branches">خريطة الفروع الـ 24</option>
@@ -1974,11 +2089,11 @@ export function AdminDashboardView({
             </div>
 
             {/* Real Video Ad Upload / Direct URL (Priority 1) */}
-            <div className="rounded-2xl border border-orange-200/80 bg-[#FFF9F2] p-4 space-y-3">
+            <div className="rounded-2xl border border-sky-200/80 bg-[#f0fdfa] p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <label className="flex items-center gap-1.5 text-xs font-extrabold text-[#0F4C5C]">
-                    <Film className="w-4 h-4 text-[#FF5E1A]" />
+                  <label className="flex items-center gap-1.5 text-xs font-extrabold text-[#0f2f4f]">
+                    <Film className="w-4 h-4 text-[#0891b2]" />
                     <span>فيديو الإعلان الحقيقي (الأولوية الأولى في العرض)</span>
                   </label>
                   <p className="text-[11px] text-slate-600 mt-0.5">
@@ -1997,7 +2112,7 @@ export function AdminDashboardView({
                   type="button"
                   disabled={uploadingPromoVideo}
                   onClick={() => promoVideoInputRef.current?.click()}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-3.5 py-2 text-xs font-extrabold text-white shadow-xs hover:brightness-105 min-h-[38px] disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#0891b2] to-[#0d9488] px-3.5 py-2 text-xs font-extrabold text-white shadow-xs hover:brightness-105 min-h-[38px] disabled:opacity-60"
                 >
                   {uploadingPromoVideo ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
@@ -2014,13 +2129,13 @@ export function AdminDashboardView({
 
               {uploadingPromoVideo && promoVideoProgress !== null && (
                 <div className="space-y-1">
-                  <div className="flex items-center justify-between text-[11px] font-bold text-[#0F4C5C]">
+                  <div className="flex items-center justify-between text-[11px] font-bold text-[#0f2f4f]">
                     <span>جاري رفع الفيديو إلى Supabase Storage...</span>
                     <span dir="ltr" className="font-mono tabular-nums">{promoVideoProgress}%</span>
                   </div>
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-orange-100">
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-sky-100">
                     <div
-                      className="h-full rounded-full bg-gradient-to-l from-[#FF5E1A] to-[#059669] transition-all duration-150"
+                      className="h-full rounded-full bg-gradient-to-l from-[#0891b2] to-[#10b981] transition-all duration-150"
                       style={{ width: `${promoVideoProgress}%` }}
                     />
                   </div>
@@ -2035,7 +2150,7 @@ export function AdminDashboardView({
                   value={promoVideoUrl}
                   onChange={(e) => setPromoVideoUrl(e.target.value)}
                   placeholder="https://...mp4 (رابط فيديو مباشر أو مرفوع)"
-                  className="w-full rounded-xl border border-orange-200 bg-white pl-9 pr-9 py-2.5 text-xs font-mono text-[#0F4C5C] focus:border-[#FF5E1A] focus:outline-none min-h-[42px]"
+                  className="w-full rounded-xl border border-sky-200 bg-white pl-9 pr-9 py-2.5 text-xs font-mono text-[#0f2f4f] focus:border-[#0891b2] focus:outline-none min-h-[42px]"
                 />
                 {promoVideoUrl && (
                   <button
@@ -2050,7 +2165,7 @@ export function AdminDashboardView({
               </div>
 
               {promoVideoUrl.trim() && (
-                <div className="overflow-hidden rounded-xl border border-orange-200/80 bg-black aspect-video">
+                <div className="overflow-hidden rounded-xl border border-sky-200/80 bg-black aspect-video">
                   <video
                     src={promoVideoUrl.trim()}
                     poster={
@@ -2072,7 +2187,7 @@ export function AdminDashboardView({
             {/* Optional Poster / Fallback Image Selection */}
             <div className="space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <label className="text-xs font-bold text-[#0F4C5C]">
+                <label className="text-xs font-bold text-[#0f2f4f]">
                   صورة الغلاف / البديل الاحتياطي (اختياري عند وجود فيديو)
                 </label>
                 <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -2080,27 +2195,27 @@ export function AdminDashboardView({
                     type="button"
                     onClick={() => setImageMode('none')}
                     className={`font-semibold ${
-                      imageMode === 'none' ? 'text-[#FF5E1A] underline' : 'text-slate-500'
+                      imageMode === 'none' ? 'text-[#0891b2] underline' : 'text-slate-500'
                     }`}
                   >
                     بدون صورة غلاف
                   </button>
-                  <span className="text-orange-200">|</span>
+                  <span className="text-sky-200">|</span>
                   <button
                     type="button"
                     onClick={() => setImageMode('preset')}
                     className={`font-semibold ${
-                      imageMode === 'preset' ? 'text-[#FF5E1A] underline' : 'text-slate-500'
+                      imageMode === 'preset' ? 'text-[#0891b2] underline' : 'text-slate-500'
                     }`}
                   >
                     صور المعرض المعتمدة
                   </button>
-                  <span className="text-orange-200">|</span>
+                  <span className="text-sky-200">|</span>
                   <button
                     type="button"
                     onClick={() => setImageMode('custom')}
                     className={`font-semibold ${
-                      imageMode === 'custom' ? 'text-[#FF5E1A] underline' : 'text-slate-500'
+                      imageMode === 'custom' ? 'text-[#0891b2] underline' : 'text-slate-500'
                     }`}
                   >
                     رابط صورة HTTPS
@@ -2109,7 +2224,7 @@ export function AdminDashboardView({
               </div>
 
               {imageMode === 'none' ? (
-                <p className="rounded-xl border border-dashed border-orange-200 bg-[#FFFDF9] px-3 py-2 text-[11px] text-slate-600">
+                <p className="rounded-xl border border-dashed border-sky-200 bg-[#f8fcff] px-3 py-2 text-[11px] text-slate-600">
                   {promoVideoUrl.trim()
                     ? 'سيظهر الفيديو الحقيقي فقط دون استبداله بأي صورة جاهزة.'
                     : 'اختياري: يمكنك إضافة صورة غلاف احتياطية أو الاكتفاء برفع فيديو للإعلان.'}
@@ -2128,8 +2243,8 @@ export function AdminDashboardView({
                         }}
                         className={`rounded-xl overflow-hidden border text-right transition-all ${
                           selected
-                            ? 'border-[#FF5E1A] ring-2 ring-[#FF5E1A]/25'
-                            : 'border-orange-200/70 hover:border-[#FF8A00]'
+                            ? 'border-[#0891b2] ring-2 ring-[#0891b2]/25'
+                            : 'border-sky-200/70 hover:border-[#0d9488]'
                         }`}
                       >
                         <img
@@ -2137,7 +2252,7 @@ export function AdminDashboardView({
                           alt={img.label}
                           className="w-full h-16 object-cover"
                         />
-                        <span className="block p-1.5 text-[10px] font-medium text-[#0F4C5C] truncate">
+                        <span className="block p-1.5 text-[10px] font-medium text-[#0f2f4f] truncate">
                           {img.label}
                         </span>
                       </button>
@@ -2151,14 +2266,14 @@ export function AdminDashboardView({
                   value={customImageUrl}
                   onChange={(e) => setCustomImageUrl(e.target.value)}
                   placeholder="https://example.com/poster.jpg"
-                  className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm font-mono min-h-[44px]"
+                  className="w-full rounded-xl border border-sky-200 bg-white px-3.5 py-2.5 text-sm font-mono min-h-[44px]"
                 />
               )}
             </div>
 
             {/* Safe Allergies Tags */}
             <div className="space-y-2">
-              <label className="block text-xs font-bold text-[#0F4C5C]">
+              <label className="block text-xs font-bold text-[#0f2f4f]">
                 آمن لملفات الحساسية التالية
               </label>
               <div className="flex flex-wrap gap-2">
@@ -2171,8 +2286,8 @@ export function AdminDashboardView({
                       onClick={() => toggleAllergy(cat.id)}
                       className={`inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-bold min-h-[36px] ${
                         active
-                          ? 'bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] text-white'
-                          : 'border border-orange-200 bg-white text-[#0F4C5C]'
+                          ? 'bg-gradient-to-l from-[#0891b2] to-[#0d9488] text-white'
+                          : 'border border-sky-200 bg-white text-[#0f2f4f]'
                       }`}
                     >
                       {active && <CheckCircle2 className="w-3.5 h-3.5" />}
@@ -2188,16 +2303,16 @@ export function AdminDashboardView({
               <button
                 type="button"
                 onClick={() => setShowPromoPreview((v) => !v)}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-[#0F4C5C]/25 bg-[#F0FDFA] py-2.5 text-xs font-extrabold text-[#0F4C5C] hover:border-[#0F4C5C] transition-colors min-h-[42px]"
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-[#0f2f4f]/25 bg-[#ecfeff] py-2.5 text-xs font-extrabold text-[#0f2f4f] hover:border-[#0f2f4f] transition-colors min-h-[42px]"
               >
                 <Eye className="w-4 h-4" />
                 <span>{showPromoPreview ? 'إخفاء المعاينة' : 'معاينة العرض قبل النشر'}</span>
               </button>
 
               {showPromoPreview && (
-                <div className="rounded-2xl border-2 border-dashed border-amber-300 bg-gradient-to-l from-[#FFFBF4] to-white p-4 space-y-2.5">
+                <div className="rounded-2xl border-2 border-dashed border-amber-300 bg-gradient-to-l from-[#f4fcff] to-white p-4 space-y-2.5">
                   <div className="flex items-center justify-between text-[11px] font-bold">
-                    <span className="text-[#FF5E1A]">
+                    <span className="text-[#0891b2]">
                       {customCompanyName.trim() ||
                         BRANDS_DIRECTORY.find((b) => b.id === selectedBrandId)?.name ||
                         'الشركة المعلنة'}
@@ -2228,17 +2343,17 @@ export function AdminDashboardView({
                       className="w-full h-36 rounded-xl object-cover bg-neutral-100"
                     />
                   ) : null}
-                  <h4 className="font-display text-base font-extrabold text-[#0F4C5C]">
+                  <h4 className="font-display text-base font-extrabold text-[#0f2f4f]">
                     {headline.trim() || 'عنوان العرض الترويجي يظهر هنا'}
                   </h4>
                   <p className="text-xs text-slate-600 leading-relaxed">
                     {subtext.trim() || 'وصف مختصر للعرض والمزايا الصحية سيظهر هنا للمستخدمين.'}
                   </p>
-                  <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-[#0F4C5C]">
+                  <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-[#0f2f4f]">
                     <span>{seasonLabel}</span>
                     {promoCode.trim() && <span>· كود: {promoCode.trim()}</span>}
                     {discountPercent > 0 && (
-                      <span className="font-bold text-[#FF5E1A]">· خصم {discountPercent}%</span>
+                      <span className="font-bold text-[#0891b2]">· خصم {discountPercent}%</span>
                     )}
                   </div>
                 </div>
@@ -2248,7 +2363,7 @@ export function AdminDashboardView({
             <button
               type="submit"
               disabled={saving}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] py-3.5 text-sm font-bold text-white shadow-sm hover:from-[#E64D0D] hover:to-[#F57C00] transition-all min-h-[48px] disabled:opacity-60"
+              className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#0891b2] to-[#0d9488] py-3.5 text-sm font-bold text-white shadow-sm hover:from-[#0e7490] hover:to-[#0891b2] transition-all min-h-[48px] disabled:opacity-60"
             >
               <Plus className="w-4 h-4" />
               <span>{saving ? 'جاري النشر...' : 'نشر العرض في الصفحة الرئيسية'}</span>
@@ -2291,12 +2406,12 @@ export function AdminDashboardView({
                       )}
                       <div className="min-w-0 space-y-1">
                         <div className="flex flex-wrap items-center gap-2 text-xs">
-                          <span className="font-bold text-[#E04F00]">{promo.sponsorLabel}</span>
+                          <span className="font-bold text-[#0e7490]">{promo.sponsorLabel}</span>
                           {promo.videoUrl && (
                             <>
                               <span className="text-neutral-300">·</span>
-                              <span className="inline-flex items-center gap-1 font-bold text-[#0F4C5C]">
-                                <Film className="w-3.5 h-3.5 text-[#FF5E1A]" />
+                              <span className="inline-flex items-center gap-1 font-bold text-[#0f2f4f]">
+                                <Film className="w-3.5 h-3.5 text-[#0891b2]" />
                                 <span>إعلان فيديو</span>
                               </span>
                             </>
@@ -2308,7 +2423,7 @@ export function AdminDashboardView({
                           {promoDiscount >= 25 && (
                             <>
                               <span className="text-neutral-300">·</span>
-                              <span className="font-bold text-[#FF5E1A]">خصم {promoDiscount}%</span>
+                              <span className="font-bold text-[#0891b2]">خصم {promoDiscount}%</span>
                             </>
                           )}
                         </div>
@@ -2327,7 +2442,7 @@ export function AdminDashboardView({
                           type="button"
                           disabled={notifyingId === promo.id}
                           onClick={() => handleSendPushForPromotion(promo)}
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-3 py-2 text-xs font-bold text-white shadow-xs hover:from-[#E64D0D] hover:to-[#F57C00] min-h-[38px] disabled:opacity-60"
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#0891b2] to-[#0d9488] px-3 py-2 text-xs font-bold text-white shadow-xs hover:from-[#0e7490] hover:to-[#0891b2] min-h-[38px] disabled:opacity-60"
                         >
                           <BellRing className="w-3.5 h-3.5" />
                           <span>{notifyingId === promo.id ? 'جاري الإرسال...' : 'إرسال إشعار'}</span>
@@ -2338,7 +2453,7 @@ export function AdminDashboardView({
                         type="button"
                         onClick={() => handleToggleActive(promo)}
                         aria-label={isActive ? 'إيقاف العرض مؤقتاً' : 'تفعيل العرض'}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-300 bg-white px-3 py-2 text-xs font-semibold text-neutral-700 hover:border-[#E04F00] min-h-[38px]"
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-300 bg-white px-3 py-2 text-xs font-semibold text-neutral-700 hover:border-[#0e7490] min-h-[38px]"
                       >
                         {isActive ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                         <span>{isActive ? 'إخفاء' : 'تفعيل'}</span>
@@ -2389,7 +2504,7 @@ export function AdminDashboardView({
       {ownerTab === 'reports' && (
         <section className="space-y-4">
           <div>
-            <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#0F4C5C]">
+            <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#0f2f4f]">
               بلاغات أخطاء المنتجات والمكونات ({reports.length})
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -2398,9 +2513,9 @@ export function AdminDashboardView({
           </div>
 
           {reports.length === 0 ? (
-            <div className="rounded-3xl border border-dashed border-orange-200 bg-white p-10 text-center space-y-2">
+            <div className="rounded-3xl border border-dashed border-sky-200 bg-white p-10 text-center space-y-2">
               <AlertTriangle className="w-8 h-8 text-slate-400 mx-auto" />
-              <p className="font-display text-base font-extrabold text-[#0F4C5C]">
+              <p className="font-display text-base font-extrabold text-[#0f2f4f]">
                 لا توجد بلاغات مسجلة حتى الآن
               </p>
               <p className="text-xs text-slate-500">
@@ -2419,7 +2534,7 @@ export function AdminDashboardView({
                       <span className="font-mono text-xs font-extrabold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2 py-0.5">
                         {report.id}
                       </span>
-                      <h3 className="font-display text-sm sm:text-base font-extrabold text-[#0F4C5C]">
+                      <h3 className="font-display text-sm sm:text-base font-extrabold text-[#0f2f4f]">
                         {report.itemName}
                       </h3>
                     </div>
@@ -2428,7 +2543,7 @@ export function AdminDashboardView({
                     </span>
                   </div>
 
-                  <p className="text-xs font-bold text-[#FF5E1A]">سبب البلاغ: {report.reason}</p>
+                  <p className="text-xs font-bold text-[#0891b2]">سبب البلاغ: {report.reason}</p>
                   {report.details && (
                     <p className="text-xs text-slate-700 leading-relaxed">{report.details}</p>
                   )}

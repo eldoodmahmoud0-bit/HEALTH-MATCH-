@@ -197,32 +197,32 @@ const CATEGORY_DOMAINS: Record<AllergyKey | 'all', ProductVisualDomain[]> = {
 
 const BRAND_VISUALS: Record<string, BrandVisualMeta> = {
   galaxy: { code: 'GL', accentHex: '#6B3E26', tintHex: '#FDF5EE' },
-  almarai: { code: 'MR', accentHex: '#0284C7', tintHex: '#EFF8FF' },
-  labanita: { code: 'LB', accentHex: '#059669', tintHex: '#ECFDF5' },
+  almarai: { code: 'MR', accentHex: '#0891b2', tintHex: '#EFF8FF' },
+  labanita: { code: 'LB', accentHex: '#10b981', tintHex: '#ECFDF5' },
   hawa: { code: 'HW', accentHex: '#B91C1C', tintHex: '#FEF2F2' },
   lipton: { code: 'LP', accentHex: '#CA8A04', tintHex: '#FEFCE8' },
-  domty: { code: 'DM', accentHex: '#0369A1', tintHex: '#F0F9FF' },
+  domty: { code: 'DM', accentHex: '#0e7490', tintHex: '#f0fdfa' },
   beyti: { code: 'BY', accentHex: '#15803D', tintHex: '#F0FDF4' },
-  abuauf: { code: 'AA', accentHex: '#E04F00', tintHex: '#FFF5EE' },
+  abuauf: { code: 'AA', accentHex: '#0e7490', tintHex: '#FFF5EE' },
   imtenan: { code: 'IM', accentHex: '#2F6B3B', tintHex: '#F3F8F4' },
   juhayna: { code: 'JU', accentHex: '#1D5B8C', tintHex: '#F2F7FB' },
   lamar: { code: 'LM', accentHex: '#0F766E', tintHex: '#F0F9F8' },
-  dobella: { code: 'DB', accentHex: '#B45309', tintHex: '#FFF8F0' },
+  dobella: { code: 'DB', accentHex: '#B45309', tintHex: '#f0fdfb' },
   isis: { code: 'IS', accentHex: '#3F6212', tintHex: '#F5F8F0' },
-  rashidi: { code: 'RM', accentHex: '#9A3412', tintHex: '#FFF5F0' },
+  rashidi: { code: 'RM', accentHex: '#9A3412', tintHex: '#f0fdfa' },
   wadifood: { code: 'WF', accentHex: '#365314', tintHex: '#F4F7F0' },
   eva: { code: 'EV', accentHex: '#7C2D12', tintHex: '#FDF5F3' },
-  shaan: { code: 'SH', accentHex: '#0369A1', tintHex: '#F2F8FC' },
-  bobai: { code: 'BB', accentHex: '#C2410C', tintHex: '#FFF5F0' },
+  shaan: { code: 'SH', accentHex: '#0e7490', tintHex: '#F2F8FC' },
+  bobai: { code: 'BB', accentHex: '#C2410C', tintHex: '#f0fdfa' },
   sanabel: { code: 'SN', accentHex: '#854D0E', tintHex: '#FCF9F0' },
   schar: { code: 'DS', accentHex: '#CA8A04', tintHex: '#FEFCE8' },
-  alpro: { code: 'AL', accentHex: '#0284C7', tintHex: '#F0F9FF' },
-  laroche: { code: 'LR', accentHex: '#2563EB', tintHex: '#EFF6FF' },
-  bioderma: { code: 'BD', accentHex: '#0D9488', tintHex: '#F0FDFA' },
-  cerave: { code: 'CV', accentHex: '#0284C7', tintHex: '#F0F9FF' },
-  starville: { code: 'SV', accentHex: '#059669', tintHex: '#ECFDF5' },
+  alpro: { code: 'AL', accentHex: '#0891b2', tintHex: '#f0fdfa' },
+  laroche: { code: 'LR', accentHex: '#0d9488', tintHex: '#ecfeff' },
+  bioderma: { code: 'BD', accentHex: '#0ea5e9', tintHex: '#ecfeff' },
+  cerave: { code: 'CV', accentHex: '#0891b2', tintHex: '#f0fdfa' },
+  starville: { code: 'SV', accentHex: '#10b981', tintHex: '#ECFDF5' },
   alejon: { code: 'AJ', accentHex: '#7C3AED', tintHex: '#F5F3FF' },
-  mustela: { code: 'MS', accentHex: '#0EA5E9', tintHex: '#F0F9FF' },
+  mustela: { code: 'MS', accentHex: '#0EA5E9', tintHex: '#f0fdfa' },
 };
 
 export function hashProductKey(value: string): number {
@@ -244,7 +244,7 @@ export function getBrandVisualMeta(brandId: string, brandName: string): BrandVis
     .toUpperCase();
   return {
     code: letters || 'HM',
-    accentHex: '#E04F00',
+    accentHex: '#0e7490',
     tintHex: '#FFF7F2',
   };
 }

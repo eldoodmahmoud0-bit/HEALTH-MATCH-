@@ -72,19 +72,19 @@ export function LanguageSelectorCard({
   return (
     <section
       aria-label={t.language.sectionTitle}
-      className="rounded-3xl border border-orange-200/80 dark:border-teal-800/70 bg-white dark:bg-[#081F26] p-5 sm:p-6 space-y-5 hm-shadow-card"
+      className="rounded-3xl border border-sky-200/80 dark:border-slate-700/70 bg-white dark:bg-[#0f172a] p-5 sm:p-6 space-y-5 hm-shadow-card"
     >
       {/* Header & Quick Toggle */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-orange-100 dark:border-teal-800/60 pb-4">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-sky-100 dark:border-slate-700/60 pb-4">
         <div className="space-y-1.5">
-          <div className="inline-flex items-center gap-2 text-xs font-extrabold text-[#FF5E1A]">
+          <div className="inline-flex items-center gap-2 text-xs font-extrabold text-[#0891b2]">
             <Globe className="w-4 h-4 shrink-0" />
             <span>{t.language.sectionBadge}</span>
           </div>
-          <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#0F4C5C] dark:text-teal-50">
+          <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#0f2f4f] dark:text-sky-50">
             {t.language.sectionTitle}
           </h2>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-teal-200/85 max-w-2xl leading-relaxed">
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300/85 max-w-2xl leading-relaxed">
             {t.language.sectionDesc}
           </p>
         </div>
@@ -95,8 +95,8 @@ export function LanguageSelectorCard({
             onClick={() => handleSelectLanguage(WORLD_LANGUAGES[0])}
             className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-extrabold transition-all min-h-[42px] border ${
               lang === 'ar'
-                ? 'border-[#FF5E1A] bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] text-white shadow-sm'
-                : 'border-orange-200 dark:border-teal-700 bg-[#FFF8F0] dark:bg-[#0D2B35] text-[#0F4C5C] dark:text-teal-100 hover:border-[#FF5E1A]'
+                ? 'border-[#0891b2] bg-gradient-to-l from-[#0891b2] to-[#0d9488] text-white shadow-sm'
+                : 'border-sky-200 dark:border-slate-600 bg-[#f0fdfb] dark:bg-[#1e293b] text-[#0f2f4f] dark:text-slate-100 hover:border-[#0891b2]'
             }`}
           >
             <Languages className="w-3.5 h-3.5" />
@@ -108,8 +108,8 @@ export function LanguageSelectorCard({
             onClick={() => handleSelectLanguage(WORLD_LANGUAGES[1])}
             className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-extrabold transition-all min-h-[42px] border ${
               lang === 'en'
-                ? 'border-[#0F4C5C] bg-[#0F4C5C] text-white shadow-sm'
-                : 'border-teal-200 dark:border-teal-700 bg-[#F0FDFA] dark:bg-[#0D2B35] text-[#0F4C5C] dark:text-teal-100 hover:border-[#137868]'
+                ? 'border-[#0f2f4f] bg-[#0f2f4f] text-white shadow-sm'
+                : 'border-sky-200 dark:border-slate-600 bg-[#ecfeff] dark:bg-[#1e293b] text-[#0f2f4f] dark:text-slate-100 hover:border-[#0891b2]'
             }`}
           >
             <Globe className="w-3.5 h-3.5" />
@@ -124,9 +124,9 @@ export function LanguageSelectorCard({
                 resetToAppDefault();
                 onLanguageChanged?.(defaultMeta);
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-teal-700 bg-slate-50 dark:bg-[#0D2B35] px-3 py-2 text-xs font-bold text-slate-700 dark:text-teal-200 hover:border-[#FF5E1A] min-h-[42px]"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-[#1e293b] px-3 py-2 text-xs font-bold text-slate-700 dark:text-slate-300 hover:border-[#0891b2] min-h-[42px]"
             >
-              <RotateCcw className="w-3.5 h-3.5 text-[#FF5E1A]" />
+              <RotateCcw className="w-3.5 h-3.5 text-[#0891b2]" />
               <span>{t.language.resetToDefault}</span>
             </button>
           )}
@@ -134,18 +134,18 @@ export function LanguageSelectorCard({
       </div>
 
       {/* Active Language Status Strip */}
-      <div className="rounded-2xl border border-teal-200/75 dark:border-teal-800 bg-[#F4FCFA] dark:bg-[#0B2832] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div className="rounded-2xl border border-sky-200/75 dark:border-slate-700 bg-[#f0fdfa] dark:bg-[#15223e] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#0F4C5C] to-[#137868] text-white font-mono text-xs font-extrabold shrink-0">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#0f2f4f] to-[#0891b2] text-white font-mono text-xs font-extrabold shrink-0">
             {languageMeta.shortBadge}
           </div>
           <div>
-            <div className="text-[11px] font-bold text-slate-500 dark:text-teal-300">
+            <div className="text-[11px] font-bold text-slate-500 dark:text-sky-300">
               {t.language.currentLanguageLabel}
             </div>
-            <div className="font-display text-sm sm:text-base font-extrabold text-[#0F4C5C] dark:text-teal-50 flex flex-wrap items-center gap-2">
+            <div className="font-display text-sm sm:text-base font-extrabold text-[#0f2f4f] dark:text-sky-50 flex flex-wrap items-center gap-2">
               <span>{languageMeta.nativeName}</span>
-              <span className="text-xs font-semibold text-slate-500 dark:text-teal-300">
+              <span className="text-xs font-semibold text-slate-500 dark:text-sky-300">
                 ({getLocalizedLanguageName(languageMeta, lang)})
               </span>
             </div>
@@ -153,10 +153,10 @@ export function LanguageSelectorCard({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-[11px] font-extrabold">
-          <span className="rounded-lg border border-teal-200 dark:border-teal-700 bg-white dark:bg-[#081F26] px-2.5 py-1 text-[#0F4C5C] dark:text-teal-100">
+          <span className="rounded-lg border border-sky-200 dark:border-slate-600 bg-white dark:bg-[#0f172a] px-2.5 py-1 text-[#0f2f4f] dark:text-slate-100">
             {languageMeta.dir === 'rtl' ? t.language.directionRtl : t.language.directionLtr}
           </span>
-          <span className="inline-flex items-center gap-1 rounded-lg border border-orange-200 dark:border-amber-700/60 bg-[#FFF8F0] dark:bg-amber-950/30 px-2.5 py-1 text-[#FF5E1A]">
+          <span className="inline-flex items-center gap-1 rounded-lg border border-sky-200 dark:border-amber-700/60 bg-[#f0fdfb] dark:bg-amber-950/30 px-2.5 py-1 text-[#0891b2]">
             <Sparkles className="w-3 h-3" />
             <span>
               {WORLD_LANGUAGES.length} {t.language.worldCountLabel}
@@ -168,14 +168,14 @@ export function LanguageSelectorCard({
       {/* Search & Region Filter */}
       <div className="space-y-3">
         <div className="relative">
-          <Search className="w-4 h-4 text-slate-400 dark:text-teal-400 absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none" />
+          <Search className="w-4 h-4 text-slate-400 dark:text-sky-400 absolute top-1/2 -translate-y-1/2 start-3.5 pointer-events-none" />
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t.language.searchPlaceholder}
             aria-label={t.language.searchPlaceholder}
-            className="w-full rounded-xl border border-orange-200 dark:border-teal-700 bg-[#FFFAF3] dark:bg-[#0B2832] ps-10 pe-4 py-2.5 text-xs sm:text-sm font-medium text-[#0F4C5C] dark:text-teal-50 placeholder:text-slate-400 focus:border-[#FF5E1A] focus:outline-none min-h-[44px]"
+            className="w-full rounded-xl border border-sky-200 dark:border-slate-600 bg-[#f0fdfb] dark:bg-[#15223e] ps-10 pe-4 py-2.5 text-xs sm:text-sm font-medium text-[#0f2f4f] dark:text-sky-50 placeholder:text-slate-400 focus:border-[#0891b2] focus:outline-none min-h-[44px]"
           />
         </div>
 
@@ -193,8 +193,8 @@ export function LanguageSelectorCard({
                 }}
                 className={`rounded-lg px-3 py-1.5 text-xs font-extrabold transition-colors min-h-[34px] border ${
                   active
-                    ? 'border-[#FF5E1A] bg-[#FF5E1A] text-white'
-                    : 'border-slate-200 dark:border-teal-800 bg-slate-50 dark:bg-[#0D2B35] text-slate-700 dark:text-teal-200 hover:border-orange-300'
+                    ? 'border-[#0891b2] bg-[#0891b2] text-white'
+                    : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#1e293b] text-slate-700 dark:text-slate-300 hover:border-sky-300'
                 }`}
               >
                 {tab.label}
@@ -206,7 +206,7 @@ export function LanguageSelectorCard({
 
       {/* World Languages Grid */}
       {filteredLanguages.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-orange-200 dark:border-teal-800 p-6 text-center text-xs sm:text-sm font-bold text-slate-500 dark:text-teal-300">
+        <div className="rounded-2xl border border-dashed border-sky-200 dark:border-slate-700 p-6 text-center text-xs sm:text-sm font-bold text-slate-500 dark:text-sky-300">
           {t.language.noLanguagesFound}
         </div>
       ) : (
@@ -221,25 +221,25 @@ export function LanguageSelectorCard({
                 onClick={() => handleSelectLanguage(item)}
                 className={`group rounded-2xl border p-3 text-start transition-all flex items-center justify-between gap-2.5 min-h-[62px] ${
                   isSelected
-                    ? 'border-[#FF5E1A] bg-gradient-to-l from-[#FFF3E5] to-[#FFF9F2] dark:from-amber-950/40 dark:to-[#0D2B35] ring-2 ring-[#FF5E1A]/25'
-                    : 'border-slate-200/90 dark:border-teal-800/70 bg-white dark:bg-[#0B2832] hover:border-orange-300 dark:hover:border-teal-600'
+                    ? 'border-[#0891b2] bg-gradient-to-l from-[#FFF3E5] to-[#f0fdfa] dark:from-amber-950/40 dark:to-[#1e293b] ring-2 ring-[#0891b2]/25'
+                    : 'border-slate-200/90 dark:border-slate-700/70 bg-white dark:bg-[#15223e] hover:border-sky-300 dark:hover:border-sky-600'
                 }`}
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <span
                     className={`flex h-9 w-9 items-center justify-center rounded-xl font-mono text-[11px] font-extrabold shrink-0 ${
                       isSelected
-                        ? 'bg-[#FF5E1A] text-white'
-                        : 'bg-slate-100 dark:bg-[#081F26] text-[#0F4C5C] dark:text-teal-200'
+                        ? 'bg-[#0891b2] text-white'
+                        : 'bg-slate-100 dark:bg-[#0f172a] text-[#0f2f4f] dark:text-slate-300'
                     }`}
                   >
                     {item.shortBadge}
                   </span>
                   <div className="min-w-0">
-                    <div className="font-display text-xs sm:text-sm font-extrabold text-[#0F4C5C] dark:text-teal-50 truncate">
+                    <div className="font-display text-xs sm:text-sm font-extrabold text-[#0f2f4f] dark:text-sky-50 truncate">
                       {item.nativeName}
                     </div>
-                    <div className="text-[11px] text-slate-500 dark:text-teal-300/85 truncate flex items-center gap-1.5">
+                    <div className="text-[11px] text-slate-500 dark:text-sky-300/85 truncate flex items-center gap-1.5">
                       <span>{getLocalizedLanguageName(item, lang)}</span>
                       <span>·</span>
                       <span className="font-mono uppercase">{item.dir}</span>
@@ -249,11 +249,11 @@ export function LanguageSelectorCard({
 
                 <div className="flex flex-col items-end gap-1 shrink-0">
                   {isSelected ? (
-                    <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#059669] text-white">
+                    <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#10b981] text-white">
                       <Check className="w-3.5 h-3.5" />
                     </span>
                   ) : isNative ? (
-                    <span className="text-[10px] font-extrabold text-[#059669] dark:text-emerald-300">
+                    <span className="text-[10px] font-extrabold text-[#10b981] dark:text-emerald-300">
                       ★
                     </span>
                   ) : null}
@@ -269,9 +269,9 @@ export function LanguageSelectorCard({
           <button
             type="button"
             onClick={() => setShowAllLanguages(true)}
-            className="inline-flex items-center gap-2 rounded-xl border border-orange-200 dark:border-teal-700 bg-[#FFF8F0] dark:bg-[#0D2B35] px-4 py-2 text-xs font-extrabold text-[#0F4C5C] dark:text-teal-100 hover:border-[#FF5E1A]"
+            className="inline-flex items-center gap-2 rounded-xl border border-sky-200 dark:border-slate-600 bg-[#f0fdfb] dark:bg-[#1e293b] px-4 py-2 text-xs font-extrabold text-[#0f2f4f] dark:text-slate-100 hover:border-[#0891b2]"
           >
-            <Globe className="w-3.5 h-3.5 text-[#FF5E1A]" />
+            <Globe className="w-3.5 h-3.5 text-[#0891b2]" />
             <span>
               {t.common.viewAll} ({WORLD_LANGUAGES.length})
             </span>

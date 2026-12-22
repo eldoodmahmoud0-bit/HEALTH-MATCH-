@@ -16,6 +16,7 @@ export default defineConfig(() => {
         filename: 'sw.js',
         injectRegister: false,
         includeAssets: [
+          'manifest.json',
           'icon.svg',
           'apple-touch-icon.png',
           'icon-192x192.png',
@@ -31,8 +32,8 @@ export default defineConfig(() => {
           start_url: '/',
           scope: '/',
           display: 'standalone',
-          background_color: '#ffffff',
-          theme_color: '#137868',
+          background_color: '#f7fcff',
+          theme_color: '#0891B2',
           dir: 'rtl',
           lang: 'ar',
           icons: [

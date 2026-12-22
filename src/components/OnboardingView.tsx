@@ -47,6 +47,9 @@ interface OnboardingViewProps {
   onComplete: (profile: FamilyProfile) => void;
   onOpenAdmin?: () => void;
   onBackToWelcome?: () => void;
+  brandName?: string;
+  brandSlogan?: string;
+  logoUrl?: string;
 }
 
 const GENDERS: GenderOption[] = ['أنثى', 'ذكر', 'أفضل عدم التحديد'];
@@ -85,6 +88,9 @@ export function OnboardingView({
   onComplete,
   onOpenAdmin,
   onBackToWelcome,
+  brandName,
+  brandSlogan,
+  logoUrl,
 }: OnboardingViewProps) {
   const { lang, dir, t, setLanguage } = useI18n();
   const isAr = lang === 'ar';
@@ -202,25 +208,29 @@ export function OnboardingView({
   return (
     <div
       dir={dir}
-      className="min-h-screen text-[#17252A] flex flex-col bg-[#F7FAF9] relative overflow-x-clip"
+      className="min-h-screen text-[#0f172a] flex flex-col bg-[#f8fafc] relative overflow-x-clip"
     >
       {/* Subtle Architectural Ambient Backdrop */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-[440px] bg-[radial-gradient(ellipse_80%_60%_at_50%_-10%,rgba(19,120,104,0.12),transparent_70%),radial-gradient(ellipse_55%_45%_at_15%_15%,rgba(255,94,26,0.08),transparent_70%)]"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[440px] bg-[radial-gradient(ellipse_80%_60%_at_50%_-10%,rgba(6,182,212,0.18),transparent_70%),radial-gradient(ellipse_55%_45%_at_15%_15%,rgba(16,185,129,0.14),transparent_70%),radial-gradient(ellipse_40%_35%_at_85%_10%,rgba(251,191,36,0.14),transparent_70%)]"
       />
 
       {/* Compact Sticky Top Bar */}
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-sky-200/80 bg-white/92 backdrop-blur-md">
         <div className="mx-auto max-w-6xl px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-            <HealthMatchLogo className="w-10 h-10 shrink-0" />
+            <HealthMatchLogo
+              className="w-10 h-10 shrink-0"
+              srcOverride={logoUrl}
+              altOverride={brandName || 'HEALTH MATCH'}
+            />
             <div className="min-w-0">
-              <span className="font-display text-base sm:text-lg font-extrabold tracking-tight text-[#072B35] block leading-none truncate">
-                HEALTH MATCH
+              <span className="font-display text-base sm:text-lg font-extrabold tracking-tight text-[#0f2f4f] block leading-none truncate">
+                {brandName || 'HEALTH MATCH'}
               </span>
               <span className="hidden sm:block text-[11px] font-semibold text-slate-500 mt-0.5 truncate">
-                {t.meta.appSubtitle}
+                {brandSlogan || t.meta.appSubtitle}
               </span>
             </div>
           </div>
@@ -233,14 +243,14 @@ export function OnboardingView({
                   playHapticFeedback('tap');
                   onBackToWelcome();
                 }}
-                className="inline-flex items-center gap-1 rounded-xl border border-teal-200 bg-[#F0FDFA] px-2.5 py-1.5 text-[11px] sm:text-xs font-extrabold text-[#0F4C5C] hover:border-[#0D7A67] transition-colors min-h-[38px] whitespace-nowrap"
+                className="inline-flex items-center gap-1 rounded-xl border border-sky-200 bg-[#ecfeff] px-2.5 py-1.5 text-[11px] sm:text-xs font-extrabold text-[#0f2f4f] hover:border-[#0891b2] transition-colors min-h-[38px] whitespace-nowrap"
               >
                 <ArrowRight className="w-3.5 h-3.5 shrink-0" />
                 <span>{isAr ? 'الترحيب' : 'Welcome'}</span>
               </button>
             )}
-            <label className="inline-flex items-center gap-1 rounded-xl border border-orange-200 bg-[#FFF8F0] px-2 py-1.5 text-xs font-bold text-[#072B35]">
-              <Globe className="w-3.5 h-3.5 text-[#FF5E1A] shrink-0" />
+            <label className="inline-flex items-center gap-1 rounded-xl border border-sky-200 bg-[#f0fdfb] px-2 py-1.5 text-xs font-bold text-[#0b2440]">
+              <Globe className="w-3.5 h-3.5 text-[#0891b2] shrink-0" />
               <select
                 aria-label={t.header.languageQuickBtn}
                 value={lang}
@@ -248,7 +258,7 @@ export function OnboardingView({
                   playHapticFeedback('tap');
                   setLanguage(e.target.value, { manual: true });
                 }}
-                className="bg-transparent text-[11px] sm:text-xs font-extrabold text-[#072B35] focus:outline-none max-w-[110px] sm:max-w-[160px]"
+                className="bg-transparent text-[11px] sm:text-xs font-extrabold text-[#0b2440] focus:outline-none max-w-[110px] sm:max-w-[160px]"
               >
                 {WORLD_LANGUAGES.map((item) => (
                   <option key={item.code} value={item.code}>
@@ -260,9 +270,9 @@ export function OnboardingView({
             <PWAInstallButton compact />
             <a
               href="tel:15260"
-              className="hidden md:inline-flex items-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-mono font-bold text-[#0F4C5C] hover:text-[#FF5E1A] transition-colors whitespace-nowrap min-h-[40px]"
+              className="hidden md:inline-flex items-center gap-1.5 rounded-xl px-2.5 py-2 text-xs font-mono font-bold text-[#0f2f4f] hover:text-[#0891b2] transition-colors whitespace-nowrap min-h-[40px]"
             >
-              <Phone className="w-3.5 h-3.5 text-[#FF5E1A]" />
+              <Phone className="w-3.5 h-3.5 text-[#0891b2]" />
               <span>15260</span>
             </a>
             {onOpenAdmin && (
@@ -272,9 +282,9 @@ export function OnboardingView({
                   playHapticFeedback('tap');
                   onOpenAdmin();
                 }}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 sm:px-3.5 py-2 text-[11px] sm:text-xs font-extrabold text-[#072B35] hover:border-[#0F4C5C] hover:bg-[#EDF7F6] transition-colors min-h-[40px] whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 sm:px-3.5 py-2 text-[11px] sm:text-xs font-extrabold text-[#0b2440] hover:border-[#0f2f4f] hover:bg-[#EDF7F6] transition-colors min-h-[40px] whitespace-nowrap shrink-0"
               >
-                <Lock className="w-3.5 h-3.5 text-[#137868] shrink-0" />
+                <Lock className="w-3.5 h-3.5 text-[#0891b2] shrink-0" />
                 <span>{t.header.ownerBtn}</span>
               </button>
             )}
@@ -288,7 +298,7 @@ export function OnboardingView({
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-          className="relative overflow-hidden rounded-3xl bg-gradient-to-bl from-[#06232B] via-[#0B3C49] to-[#115E63] text-white p-6 sm:p-8 shadow-[0_24px_60px_-22px_rgba(7,43,53,0.45)] border border-white/10"
+          className="relative overflow-hidden rounded-3xl bg-gradient-to-bl from-[#0f1a33] via-[#163557] to-[#0f766e] text-white p-6 sm:p-8 shadow-[0_24px_60px_-22px_rgba(7,43,53,0.45)] border border-white/10"
         >
           {/* Metallic Gold & Teal Architectural Rim Glow */}
           <div
@@ -297,7 +307,7 @@ export function OnboardingView({
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -bottom-24 right-10 w-72 h-72 rounded-full bg-[radial-gradient(circle,rgba(255,94,26,0.18),transparent_70%)]"
+            className="pointer-events-none absolute -bottom-24 right-10 w-72 h-72 rounded-full bg-[radial-gradient(circle,rgba(8,145,178,0.18),transparent_70%)]"
           />
 
           <div className="relative flex flex-col lg:flex-row lg:items-center justify-between gap-6">
@@ -318,7 +328,7 @@ export function OnboardingView({
                 <h1 className="font-display text-2xl sm:text-3xl md:text-[2.15rem] font-extrabold text-white leading-tight text-balance">
                   {t.onboarding.title}
                 </h1>
-                <p className="text-xs sm:text-sm text-teal-100/90 leading-relaxed max-w-xl">
+                <p className="text-xs sm:text-sm text-slate-100/90 leading-relaxed max-w-xl">
                   {t.onboarding.subtitle}
                 </p>
               </div>
@@ -327,7 +337,7 @@ export function OnboardingView({
             {/* Interactive Live Completion Progress Tracker */}
             <div className="w-full lg:w-[360px] shrink-0 rounded-2xl bg-white/[0.08] border border-white/15 backdrop-blur-md p-4 space-y-3">
               <div className="flex items-center justify-between text-xs font-bold">
-                <span className="text-teal-50">
+                <span className="text-sky-50">
                   {isAr ? 'جاهزية الملف الصحي' : 'Profile Readiness'}
                 </span>
                 <span className="font-mono text-[#FCD34D] tabular-nums">{completionPct}%</span>
@@ -337,7 +347,7 @@ export function OnboardingView({
                   initial={false}
                   animate={{ width: `${completionPct}%` }}
                   transition={{ duration: 0.25, ease: 'easeOut' }}
-                  className="h-full rounded-full bg-gradient-to-l from-[#FF5E1A] via-[#FF8A00] to-[#FCD34D]"
+                  className="h-full rounded-full bg-gradient-to-l from-[#0891b2] via-[#0d9488] to-[#FCD34D]"
                 />
               </div>
 
@@ -354,7 +364,7 @@ export function OnboardingView({
                     className={`rounded-xl px-2.5 py-2 text-right transition-all border min-h-[44px] flex flex-col justify-between ${
                       step.done
                         ? 'bg-emerald-400/15 border-emerald-300/40 text-white'
-                        : 'bg-white/5 border-white/10 text-teal-100/80 hover:bg-white/10'
+                        : 'bg-white/5 border-white/10 text-slate-100/80 hover:bg-white/10'
                     }`}
                   >
                     <div className="flex items-center justify-between w-full text-[10px] font-mono">
@@ -379,17 +389,17 @@ export function OnboardingView({
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3, delay: 0.04, ease: [0.16, 1, 0.3, 1] }}
             onSubmit={handleSubmit}
-            className="lg:col-span-7 rounded-3xl border border-slate-200/90 bg-white p-5 sm:p-8 shadow-[0_20px_50px_-24px_rgba(15,76,92,0.16)] space-y-8"
+            className="lg:col-span-7 rounded-3xl border border-slate-200/90 bg-white p-5 sm:p-8 shadow-[0_20px_50px_-24px_rgba(15,47,79,0.16)] space-y-8"
           >
             {/* Section 01: Identity & Contact */}
             <section id="step-identity" className="scroll-mt-24 space-y-5">
               <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-100">
                 <div className="flex items-center gap-3">
-                  <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#072B35] text-white font-mono text-xs font-bold shrink-0">
+                  <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#0b2440] text-white font-mono text-xs font-bold shrink-0">
                     01
                   </span>
                   <div>
-                    <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#072B35] leading-snug">
+                    <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#0b2440] leading-snug">
                       البيانات الشخصية والتواصل
                     </h2>
                     <p className="text-xs text-slate-500">
@@ -398,7 +408,7 @@ export function OnboardingView({
                   </div>
                 </div>
                 {step1Complete && (
-                  <span className="inline-flex items-center gap-1 text-xs font-bold text-[#059669] shrink-0">
+                  <span className="inline-flex items-center gap-1 text-xs font-bold text-[#10b981] shrink-0">
                     <Check className="w-4 h-4" />
                     <span>مكتمل</span>
                   </span>
@@ -422,7 +432,7 @@ export function OnboardingView({
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       placeholder="مثال: سارة محمود الشناوي"
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50/60 pr-10 pl-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#137868] focus:bg-white focus:ring-4 focus:ring-[#137868]/10 focus:outline-none transition-all min-h-[48px]"
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50/60 pr-10 pl-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0891b2] focus:bg-white focus:ring-4 focus:ring-[#0891b2]/10 focus:outline-none transition-all min-h-[48px]"
                     />
                   </div>
                 </div>
@@ -443,7 +453,7 @@ export function OnboardingView({
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       placeholder="010 1234 5678"
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50/60 pr-10 pl-4 py-3 text-sm text-slate-900 font-mono text-left placeholder:text-slate-400 focus:border-[#137868] focus:bg-white focus:ring-4 focus:ring-[#137868]/10 focus:outline-none transition-all min-h-[48px]"
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50/60 pr-10 pl-4 py-3 text-sm text-slate-900 font-mono text-left placeholder:text-slate-400 focus:border-[#0891b2] focus:bg-white focus:ring-4 focus:ring-[#0891b2]/10 focus:outline-none transition-all min-h-[48px]"
                     />
                   </div>
                 </div>
@@ -466,7 +476,7 @@ export function OnboardingView({
                       value={age}
                       onChange={(e) => setAge(e.target.value)}
                       placeholder="28"
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50/60 pr-10 pl-4 py-3 text-sm text-slate-900 tabular-nums placeholder:text-slate-400 focus:border-[#137868] focus:bg-white focus:ring-4 focus:ring-[#137868]/10 focus:outline-none transition-all min-h-[48px]"
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50/60 pr-10 pl-4 py-3 text-sm text-slate-900 tabular-nums placeholder:text-slate-400 focus:border-[#0891b2] focus:bg-white focus:ring-4 focus:ring-[#0891b2]/10 focus:outline-none transition-all min-h-[48px]"
                     />
                   </div>
                 </div>
@@ -484,7 +494,7 @@ export function OnboardingView({
                       id="reg-relation"
                       value={relation}
                       onChange={(e) => setRelation(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50/60 pr-10 pl-4 py-3 text-sm text-slate-900 focus:border-[#137868] focus:bg-white focus:ring-4 focus:ring-[#137868]/10 focus:outline-none transition-all min-h-[48px]"
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50/60 pr-10 pl-4 py-3 text-sm text-slate-900 focus:border-[#0891b2] focus:bg-white focus:ring-4 focus:ring-[#0891b2]/10 focus:outline-none transition-all min-h-[48px]"
                     >
                       {RELATIONS.map((rel) => (
                         <option key={rel} value={rel}>
@@ -519,8 +529,8 @@ export function OnboardingView({
                           }}
                           className={`rounded-xl px-2 sm:px-3 py-2.5 text-xs font-bold transition-all min-h-[44px] whitespace-nowrap ${
                             active
-                              ? 'bg-white text-[#072B35] shadow-sm ring-1 ring-slate-200/80'
-                              : 'text-slate-600 hover:text-[#072B35]'
+                              ? 'bg-white text-[#0b2440] shadow-sm ring-1 ring-slate-200/80'
+                              : 'text-slate-600 hover:text-[#0b2440]'
                           }`}
                         >
                           {translateGender(g, lang)}
@@ -536,11 +546,11 @@ export function OnboardingView({
             <section id="step-branch" className="scroll-mt-24 pt-2 space-y-5">
               <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-100">
                 <div className="flex items-center gap-3">
-                  <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#072B35] text-white font-mono text-xs font-bold shrink-0">
+                  <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#0b2440] text-white font-mono text-xs font-bold shrink-0">
                     02
                   </span>
                   <div>
-                    <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#072B35] leading-snug">
+                    <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#0b2440] leading-snug">
                       المحافظة والفرع المفضل للتوصيل
                     </h2>
                     <p className="text-xs text-slate-500">
@@ -548,7 +558,7 @@ export function OnboardingView({
                     </p>
                   </div>
                 </div>
-                <span className="text-xs font-bold text-[#059669] whitespace-nowrap shrink-0">
+                <span className="text-xs font-bold text-[#10b981] whitespace-nowrap shrink-0">
                   {selectedBranchMeta.deliveryEta}
                 </span>
               </div>
@@ -567,7 +577,7 @@ export function OnboardingView({
                       id="reg-governorate"
                       value={governorate}
                       onChange={(e) => setGovernorate(e.target.value)}
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50/60 pr-10 pl-4 py-3 text-sm text-slate-900 focus:border-[#137868] focus:bg-white focus:ring-4 focus:ring-[#137868]/10 focus:outline-none transition-all min-h-[48px]"
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50/60 pr-10 pl-4 py-3 text-sm text-slate-900 focus:border-[#0891b2] focus:bg-white focus:ring-4 focus:ring-[#0891b2]/10 focus:outline-none transition-all min-h-[48px]"
                     >
                       {GOVERNORATES.map((gov) => (
                         <option key={gov} value={gov}>
@@ -589,7 +599,7 @@ export function OnboardingView({
                     id="reg-branch"
                     value={preferredBranch}
                     onChange={(e) => setPreferredBranch(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-4 py-3 text-sm text-slate-900 focus:border-[#137868] focus:bg-white focus:ring-4 focus:ring-[#137868]/10 focus:outline-none transition-all min-h-[48px]"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-4 py-3 text-sm text-slate-900 focus:border-[#0891b2] focus:bg-white focus:ring-4 focus:ring-[#0891b2]/10 focus:outline-none transition-all min-h-[48px]"
                   >
                     {BRANCH_SEEDS.map((branch) => (
                       <option key={branch.id} value={branch.name}>
@@ -600,11 +610,11 @@ export function OnboardingView({
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-teal-900/10 bg-[#F3FAF8] px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[#0F4C5C]">
+              <div className="rounded-2xl border border-slate-800/10 bg-[#ecfbf7] px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[#0f2f4f]">
                 <span className="font-bold">
                   فرعك المختار: {selectedBranchMeta.name} · {selectedBranchMeta.region}
                 </span>
-                <span className="font-semibold text-[#137868]">
+                <span className="font-semibold text-[#0891b2]">
                   التوصيل المقدر: {selectedBranchMeta.deliveryEta}
                 </span>
               </div>
@@ -614,11 +624,11 @@ export function OnboardingView({
             <section id="onboarding-allergy-picker" className="scroll-mt-24 pt-2 space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
                 <div className="flex items-center gap-3">
-                  <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#FF5E1A] text-white font-mono text-xs font-bold shrink-0">
+                  <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#0891b2] text-white font-mono text-xs font-bold shrink-0">
                     03
                   </span>
                   <div>
-                    <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#072B35] leading-snug">
+                    <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#0b2440] leading-snug">
                       اختاري نوع الحساسية *
                     </h2>
                     <p className="text-xs text-slate-500">
@@ -628,8 +638,8 @@ export function OnboardingView({
                 </div>
 
                 <div className="flex items-center gap-3 text-xs font-bold shrink-0">
-                  <span className="font-mono text-[#072B35] tabular-nums">
-                    المختار: <span className="text-[#FF5E1A]">{selectedAllergies.length}</span> / 7
+                  <span className="font-mono text-[#0b2440] tabular-nums">
+                    المختار: <span className="text-[#0891b2]">{selectedAllergies.length}</span> / 7
                   </span>
                   {selectedAllergies.length > 0 && (
                     <button
@@ -638,7 +648,7 @@ export function OnboardingView({
                         playHapticFeedback('tap');
                         setSelectedAllergies([]);
                       }}
-                      className="text-slate-500 hover:text-[#FF5E1A] underline underline-offset-4 transition-colors min-h-[36px]"
+                      className="text-slate-500 hover:text-[#0891b2] underline underline-offset-4 transition-colors min-h-[36px]"
                     >
                       مسح الكل
                     </button>
@@ -679,22 +689,22 @@ export function OnboardingView({
                       }}
                       className={`group text-right rounded-2xl border p-4 transition-all duration-150 flex items-start justify-between gap-3 min-h-[88px] active:scale-[0.98] ${
                         active
-                          ? 'border-[#FF5E1A] ring-2 ring-[#FF5E1A]/20 shadow-[0_12px_26px_-12px_rgba(255,94,26,0.35)]'
-                          : 'border-slate-200 bg-white hover:border-[#137868]/45 hover:-translate-y-0.5 hover:shadow-sm'
+                          ? 'border-[#0891b2] ring-2 ring-[#0891b2]/20 shadow-[0_12px_26px_-12px_rgba(8,145,178,0.35)]'
+                          : 'border-slate-200 bg-white hover:border-[#0891b2]/45 hover:-translate-y-0.5 hover:shadow-sm'
                       }`}
                     >
                       <div className="flex items-start gap-3 min-w-0">
                         <div
                           className={`mt-0.5 flex h-10 w-10 items-center justify-center rounded-xl shrink-0 transition-colors ${
                             active
-                              ? 'bg-gradient-to-br from-[#FF5E1A] to-[#FF8A00] text-white shadow-sm'
-                              : 'bg-slate-100 text-[#0F4C5C] group-hover:bg-[#EBF6F4]'
+                              ? 'bg-gradient-to-br from-[#0891b2] to-[#0d9488] text-white shadow-sm'
+                              : 'bg-slate-100 text-[#0f2f4f] group-hover:bg-[#EBF6F4]'
                           }`}
                         >
                           <Icon className="w-4 h-4" />
                         </div>
                         <div className="space-y-1 min-w-0">
-                          <div className="font-display text-sm font-extrabold text-[#072B35]">
+                          <div className="font-display text-sm font-extrabold text-[#0b2440]">
                             {translateAllergyLabel(cat.id, lang, cat.label)}
                           </div>
                           <p className="text-[11px] text-slate-600 leading-relaxed line-clamp-2">
@@ -707,7 +717,7 @@ export function OnboardingView({
                       <div
                         className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 mt-0.5 transition-all ${
                           active
-                            ? 'bg-[#FF5E1A] text-white scale-100'
+                            ? 'bg-[#0891b2] text-white scale-100'
                             : 'border border-slate-300 bg-white text-transparent scale-95'
                         }`}
                       >
@@ -733,14 +743,14 @@ export function OnboardingView({
                     value={emergencyNote}
                     onChange={(e) => setEmergencyNote(e.target.value)}
                     placeholder="مثال: حساسية شديدة من الفول السوداني — يحمل قلم إبينفرين طوارئ"
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50/60 pr-10 pl-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#137868] focus:bg-white focus:ring-4 focus:ring-[#137868]/10 focus:outline-none transition-all min-h-[48px]"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50/60 pr-10 pl-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0891b2] focus:bg-white focus:ring-4 focus:ring-[#0891b2]/10 focus:outline-none transition-all min-h-[48px]"
                   />
                 </div>
               </div>
 
               {selectedAllergies.length > 0 && (
-                <div className="rounded-2xl border border-emerald-200 bg-[#EFFBF6] px-4 py-3 flex items-center gap-2.5 text-xs font-bold text-[#072B35]">
-                  <ShieldCheck className="w-4 h-4 text-[#059669] shrink-0" />
+                <div className="rounded-2xl border border-emerald-200 bg-[#EFFBF6] px-4 py-3 flex items-center gap-2.5 text-xs font-bold text-[#0b2440]">
+                  <ShieldCheck className="w-4 h-4 text-[#10b981] shrink-0" />
                   <span>
                     ملف الحماية المختار: {selectedAllergies.map(formatAllergyLabel).join(' · ')}
                   </span>
@@ -750,8 +760,8 @@ export function OnboardingView({
 
             {/* Privacy Assurance & Primary CTA Bar */}
             <div className="border-t border-slate-100 pt-6 space-y-4">
-              <div className="rounded-2xl border border-slate-200/80 bg-slate-50/90 px-4 py-3 flex items-center gap-2.5 text-xs font-semibold text-[#0F4C5C]">
-                <Lock className="w-4 h-4 text-[#137868] shrink-0" />
+              <div className="rounded-2xl border border-slate-200/80 bg-slate-50/90 px-4 py-3 flex items-center gap-2.5 text-xs font-semibold text-[#0f2f4f]">
+                <Lock className="w-4 h-4 text-[#0891b2] shrink-0" />
                 <span>
                   بياناتك محفوظة ومشفّرة محلياً على جهازك فقط ولا نشاركها مع أي جهة — وتعمل معك حتى بدون إنترنت.
                 </span>
@@ -759,7 +769,7 @@ export function OnboardingView({
 
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-1">
                 <div className="flex items-center gap-2 text-xs font-bold text-slate-600">
-                  <Sparkles className="w-4 h-4 text-[#FF5E1A] shrink-0" />
+                  <Sparkles className="w-4 h-4 text-[#0891b2] shrink-0" />
                   <span>
                     يبدأ رصيدك بـ 0 نقطة — اكسب النقاط عند المسح والشراء والدليفري
                   </span>
@@ -767,7 +777,7 @@ export function OnboardingView({
 
                 <button
                   type="submit"
-                  className="inline-flex items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-l from-[#FF5E1A] via-[#FF7315] to-[#FF8F00] px-7 py-3.5 text-sm font-extrabold text-white shadow-[0_14px_30px_-10px_rgba(255,94,26,0.55)] hover:shadow-[0_18px_36px_-10px_rgba(255,94,26,0.65)] hover:-translate-y-0.5 active:scale-[0.98] transition-all min-h-[52px] whitespace-nowrap shrink-0"
+                  className="inline-flex items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-l from-[#0891b2] via-[#06b6d4] to-[#FF8F00] px-7 py-3.5 text-sm font-extrabold text-white shadow-[0_14px_30px_-10px_rgba(8,145,178,0.55)] hover:shadow-[0_18px_36px_-10px_rgba(8,145,178,0.65)] hover:-translate-y-0.5 active:scale-[0.98] transition-all min-h-[52px] whitespace-nowrap shrink-0"
                 >
                   <span>
                     {selectedAllergies.length > 0
@@ -791,7 +801,7 @@ export function OnboardingView({
             className="lg:col-span-5 lg:sticky lg:top-24 space-y-5"
           >
             {/* Metallic Biometric Shield Membership Card */}
-            <div className="relative overflow-hidden rounded-3xl border border-[#D4AF37]/35 bg-gradient-to-br from-[#062229] via-[#0B3C49] to-[#115E63] text-white p-6 space-y-5 shadow-[0_26px_60px_-20px_rgba(7,43,53,0.55)]">
+            <div className="relative overflow-hidden rounded-3xl border border-[#D4AF37]/35 bg-gradient-to-br from-[#062229] via-[#163557] to-[#0f766e] text-white p-6 space-y-5 shadow-[0_26px_60px_-20px_rgba(7,43,53,0.55)]">
               {/* Subtle Metallic Sheen */}
               <div
                 aria-hidden="true"
@@ -818,7 +828,7 @@ export function OnboardingView({
                     <h3 className="font-display text-lg sm:text-xl font-extrabold text-white mt-0.5 truncate">
                       {previewProfile.name}
                     </h3>
-                    <p className="text-xs text-teal-100/85 mt-0.5 truncate">
+                    <p className="text-xs text-slate-100/85 mt-0.5 truncate">
                       {previewProfile.relation} · {previewProfile.age} سنة · {preferredBranch}
                     </p>
                   </div>
@@ -828,13 +838,13 @@ export function OnboardingView({
                   <div className="font-display text-2xl font-extrabold text-[#FCD34D] tabular-nums leading-none">
                     0
                   </div>
-                  <div className="text-[10px] text-teal-100/80 mt-1">نقطة</div>
+                  <div className="text-[10px] text-slate-100/80 mt-1">نقطة</div>
                 </div>
               </div>
 
               <div className="relative rounded-2xl bg-white/[0.08] border border-white/15 backdrop-blur-sm p-3.5 space-y-2 text-xs">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-teal-100/85">معرّف الطوارئ الطبي</span>
+                  <span className="text-slate-100/85">معرّف الطوارئ الطبي</span>
                   <span className="font-mono text-[#FCD34D] text-[11px] tracking-wider">
                     {emergencyPass.medicalId}
                   </span>
@@ -855,7 +865,7 @@ export function OnboardingView({
               <div className="relative rounded-2xl bg-white p-4 text-center space-y-1.5 shadow-inner">
                 <div className="flex items-center justify-between text-[10px] font-bold text-slate-500">
                   <span>باركود نقاط صحتي القابل للمسح</span>
-                  <span className="font-mono text-[#072B35]">{loyaltyPass.loyaltyId}</span>
+                  <span className="font-mono text-[#0b2440]">{loyaltyPass.loyaltyId}</span>
                 </div>
                 <svg
                   viewBox={`0 0 ${barcodeModules.length} 40`}
@@ -866,13 +876,13 @@ export function OnboardingView({
                   <rect x={0} y={0} width={barcodeModules.length} height={40} fill="#FFFFFF" />
                   {barcodeModules.split('').map((bit, idx) =>
                     bit === '1' ? (
-                      <rect key={idx} x={idx} y={2} width={1} height={36} fill="#072B35" />
+                      <rect key={idx} x={idx} y={2} width={1} height={36} fill="#0b2440" />
                     ) : null
                   )}
                 </svg>
                 <p
                   dir="ltr"
-                  className="font-mono text-xs font-extrabold tracking-[0.2em] text-[#072B35] tabular-nums"
+                  className="font-mono text-xs font-extrabold tracking-[0.2em] text-[#0b2440] tabular-nums"
                 >
                   {loyaltyPass.ean13}
                 </p>
@@ -880,16 +890,16 @@ export function OnboardingView({
             </div>
 
             {/* Clean Brand & Barcode Coverage Card */}
-            <div className="rounded-3xl overflow-hidden border border-slate-200/90 bg-white shadow-[0_14px_34px_-18px_rgba(15,76,92,0.16)]">
+            <div className="rounded-3xl overflow-hidden border border-slate-200/90 bg-white shadow-[0_14px_34px_-18px_rgba(15,47,79,0.16)]">
               <img
                 src="/src/assets/images/brand_ad_almarai_labanita_1796060127303.jpg"
                 alt="منتجات المراعي ولبنيتا الغذائية المعتمدة"
                 referrerPolicy="no-referrer"
                 className="w-full aspect-[16/9] object-cover"
               />
-              <div className="p-4 sm:p-5 space-y-2 bg-gradient-to-l from-[#FFF8EE] via-white to-[#F3FAF8]">
-                <div className="flex items-center gap-2 text-xs font-extrabold text-[#072B35]">
-                  <ShieldCheck className="w-4 h-4 text-[#137868] shrink-0" />
+              <div className="p-4 sm:p-5 space-y-2 bg-gradient-to-l from-[#e6f9f8] via-white to-[#ecfbf7]">
+                <div className="flex items-center gap-2 text-xs font-extrabold text-[#0b2440]">
+                  <ShieldCheck className="w-4 h-4 text-[#0891b2] shrink-0" />
                   <span>شركات حقيقية وفحص فوري لأي باركود خارجي</span>
                 </div>
                 <p className="text-xs text-slate-600 leading-relaxed">
@@ -901,8 +911,8 @@ export function OnboardingView({
             {/* Subtle Owner Portal Access Strip */}
             {onOpenAdmin && (
               <div className="rounded-2xl border border-slate-200/90 bg-white px-4 py-3.5 flex items-center justify-between gap-3 shadow-xs">
-                <div className="flex items-center gap-2.5 text-xs text-[#072B35] min-w-0">
-                  <Lock className="w-4 h-4 text-[#137868] shrink-0" />
+                <div className="flex items-center gap-2.5 text-xs text-[#0b2440] min-w-0">
+                  <Lock className="w-4 h-4 text-[#0891b2] shrink-0" />
                   <span className="font-bold truncate">
                     إدارة المالك: دخول مباشر بكلمة المرور
                   </span>
@@ -913,7 +923,7 @@ export function OnboardingView({
                     playHapticFeedback('tap');
                     onOpenAdmin();
                   }}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#072B35] px-3.5 py-2 text-xs font-extrabold text-white hover:bg-[#0F4C5C] transition-colors min-h-[40px] whitespace-nowrap shrink-0"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#0b2440] px-3.5 py-2 text-xs font-extrabold text-white hover:bg-[#0f2f4f] transition-colors min-h-[40px] whitespace-nowrap shrink-0"
                 >
                   <span>فتح اللوحة</span>
                 </button>
@@ -923,14 +933,14 @@ export function OnboardingView({
         </div>
       </main>
 
-      <footer className="relative z-10 border-t border-emerald-200/80 bg-gradient-to-l from-[#ECFDF5] via-white to-[#FFF5EA] px-4 py-3.5">
+      <footer className="relative z-10 border-t border-emerald-200/80 bg-gradient-to-l from-[#ECFDF5] via-white to-[#ecfeff] px-4 py-3.5">
         <div className="mx-auto max-w-6xl flex flex-wrap items-center justify-center gap-2.5 text-center">
           <img
             src="/assets/aistudio/Gemini_Generated_Image_2b78k22b78k22b78_45e9fc4d.jpeg"
             alt={isAr ? 'فلسطين قضيتنا — مصر وفلسطين يد واحدة' : 'Palestine is Our Cause'}
             className="h-8 w-14 rounded-lg border border-slate-200 object-cover object-center shrink-0 shadow-2xs"
           />
-          <p className="text-xs sm:text-sm font-extrabold text-[#0F4C5C]">
+          <p className="text-xs sm:text-sm font-extrabold text-[#0f2f4f]">
             {isAr
               ? 'هذا التطبيق يدعم القضية الفلسطينية وأهل غزة'
               : 'This application supports the Palestinian cause and the people of Gaza'}

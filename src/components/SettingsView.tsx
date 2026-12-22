@@ -83,18 +83,18 @@ export function SettingsView({
   return (
     <div className="space-y-8 pb-16">
       {/* Settings Header */}
-      <section className="rounded-3xl border border-orange-200/80 dark:border-teal-800/70 bg-gradient-to-l from-[#FFF5EA] via-white to-[#F0FDFA] dark:from-[#0B2933] dark:via-[#081F26] dark:to-[#092825] p-6 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-5 hm-shadow-card">
+      <section className="rounded-3xl border border-sky-200/80 dark:border-slate-700/70 bg-gradient-to-l from-[#ecfeff] via-white to-[#ecfeff] dark:from-[#162544] dark:via-[#0f172a] dark:to-[#10203a] p-6 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-5 hm-shadow-card">
         <div className="space-y-1.5">
-          <div className="inline-flex items-center gap-2 text-xs font-extrabold text-[#FF5E1A]">
+          <div className="inline-flex items-center gap-2 text-xs font-extrabold text-[#0891b2]">
             <Settings className="w-4 h-4" />
             <span>
               {t.settings.kickerPrefix} · {activeProfile.name}
             </span>
           </div>
-          <h1 className="font-display text-2xl md:text-3xl font-extrabold text-[#0F4C5C] dark:text-teal-50 tracking-tight">
+          <h1 className="font-display text-2xl md:text-3xl font-extrabold text-[#0f2f4f] dark:text-sky-50 tracking-tight">
             {t.settings.title}
           </h1>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-teal-200/85 max-w-2xl">
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300/85 max-w-2xl">
             {t.settings.subtitle}
           </p>
         </div>
@@ -106,7 +106,7 @@ export function SettingsView({
               playHapticFeedback('tap');
               onOpenAdmin();
             }}
-            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-[#0F4C5C] to-[#13697A] px-4 py-2.5 text-xs sm:text-sm font-extrabold text-white shadow-sm hover:-translate-y-0.5 transition-all min-h-[44px]"
+            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-[#0f2f4f] to-[#0891b2] px-4 py-2.5 text-xs sm:text-sm font-extrabold text-white shadow-sm hover:-translate-y-0.5 transition-all min-h-[44px]"
           >
             <LayoutDashboard className="w-4 h-4" />
             <span>{t.settings.ownerManageBtn}</span>
@@ -138,76 +138,76 @@ export function SettingsView({
         className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
       >
         {/* Theme Toggle */}
-        <div className="rounded-2xl border border-orange-200/75 dark:border-teal-800 bg-white dark:bg-[#081F26] p-5 flex flex-col justify-between gap-4 hm-shadow-card">
+        <div className="rounded-2xl border border-sky-200/75 dark:border-slate-700 bg-white dark:bg-[#0f172a] p-5 flex flex-col justify-between gap-4 hm-shadow-card">
           <div className="space-y-1">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-extrabold text-[#FF5E1A]">
+              <span className="text-xs font-extrabold text-[#0891b2]">
                 {t.settings.visualThemeLabel}
               </span>
               {theme === 'dark' ? (
                 <Moon className="w-4 h-4 text-amber-400" />
               ) : (
-                <Sun className="w-4 h-4 text-[#FF5E1A]" />
+                <Sun className="w-4 h-4 text-[#0891b2]" />
               )}
             </div>
-            <h2 className="font-display text-base font-extrabold text-[#0F4C5C] dark:text-teal-50">
+            <h2 className="font-display text-base font-extrabold text-[#0f2f4f] dark:text-sky-50">
               {theme === 'dark' ? t.settings.darkModeActive : t.settings.lightModeActive}
             </h2>
-            <p className="text-xs text-slate-600 dark:text-teal-200/80">{t.settings.themeDesc}</p>
+            <p className="text-xs text-slate-600 dark:text-slate-300/80">{t.settings.themeDesc}</p>
           </div>
           <button
             type="button"
             onClick={onToggleTheme}
-            className="w-full rounded-xl border border-orange-200 dark:border-teal-700 bg-[#FFF8F0] dark:bg-[#0D2B35] px-4 py-2.5 text-xs font-extrabold text-[#0F4C5C] dark:text-teal-100 hover:border-[#FF5E1A] transition-colors min-h-[42px]"
+            className="w-full rounded-xl border border-sky-200 dark:border-slate-600 bg-[#f0fdfb] dark:bg-[#1e293b] px-4 py-2.5 text-xs font-extrabold text-[#0f2f4f] dark:text-slate-100 hover:border-[#0891b2] transition-colors min-h-[42px]"
           >
             {theme === 'dark' ? t.settings.switchToLight : t.settings.switchToDark}
           </button>
         </div>
 
         {/* Haptics / Soft Click */}
-        <div className="rounded-2xl border border-orange-200/75 dark:border-teal-800 bg-white dark:bg-[#081F26] p-5 flex flex-col justify-between gap-4 hm-shadow-card">
+        <div className="rounded-2xl border border-sky-200/75 dark:border-slate-700 bg-white dark:bg-[#0f172a] p-5 flex flex-col justify-between gap-4 hm-shadow-card">
           <div className="space-y-1">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-extrabold text-[#FF5E1A]">
+              <span className="text-xs font-extrabold text-[#0891b2]">
                 {t.settings.hapticsLabel}
               </span>
               {hapticEnabled ? (
-                <Volume2 className="w-4 h-4 text-[#059669]" />
+                <Volume2 className="w-4 h-4 text-[#10b981]" />
               ) : (
                 <VolumeX className="w-4 h-4 text-slate-400" />
               )}
             </div>
-            <h2 className="font-display text-base font-extrabold text-[#0F4C5C] dark:text-teal-50">
+            <h2 className="font-display text-base font-extrabold text-[#0f2f4f] dark:text-sky-50">
               {hapticEnabled ? t.settings.hapticsOn : t.settings.hapticsOff}
             </h2>
-            <p className="text-xs text-slate-600 dark:text-teal-200/80">{t.settings.hapticsDesc}</p>
+            <p className="text-xs text-slate-600 dark:text-slate-300/80">{t.settings.hapticsDesc}</p>
           </div>
           <button
             type="button"
             onClick={onToggleHaptic}
-            className="w-full rounded-xl border border-orange-200 dark:border-teal-700 bg-[#FFF8F0] dark:bg-[#0D2B35] px-4 py-2.5 text-xs font-extrabold text-[#0F4C5C] dark:text-teal-100 hover:border-[#FF5E1A] transition-colors min-h-[42px]"
+            className="w-full rounded-xl border border-sky-200 dark:border-slate-600 bg-[#f0fdfb] dark:bg-[#1e293b] px-4 py-2.5 text-xs font-extrabold text-[#0f2f4f] dark:text-slate-100 hover:border-[#0891b2] transition-colors min-h-[42px]"
           >
             {hapticEnabled ? t.settings.muteHaptics : t.settings.enableHaptics}
           </button>
         </div>
 
         {/* Notifications & Updates */}
-        <div className="rounded-2xl border border-orange-200/75 dark:border-teal-800 bg-white dark:bg-[#081F26] p-5 flex flex-col justify-between gap-4 hm-shadow-card">
+        <div className="rounded-2xl border border-sky-200/75 dark:border-slate-700 bg-white dark:bg-[#0f172a] p-5 flex flex-col justify-between gap-4 hm-shadow-card">
           <div className="space-y-1">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-extrabold text-[#FF5E1A]">
+              <span className="text-xs font-extrabold text-[#0891b2]">
                 {t.settings.alertsLabel}
               </span>
               {pushEnabled ? (
-                <BellRing className="w-4 h-4 text-[#059669]" />
+                <BellRing className="w-4 h-4 text-[#10b981]" />
               ) : (
                 <BellOff className="w-4 h-4 text-slate-400" />
               )}
             </div>
-            <h2 className="font-display text-base font-extrabold text-[#0F4C5C] dark:text-teal-50">
+            <h2 className="font-display text-base font-extrabold text-[#0f2f4f] dark:text-sky-50">
               {t.settings.alertsHeading}
             </h2>
-            <p className="text-xs text-slate-600 dark:text-teal-200/80">
+            <p className="text-xs text-slate-600 dark:text-slate-300/80">
               {pushPermission === 'denied'
                 ? t.settings.alertsDeniedDesc
                 : t.settings.alertsDefaultDesc}
@@ -222,8 +222,8 @@ export function SettingsView({
               }}
               className={`rounded-xl border px-3 py-2 text-xs font-extrabold transition-colors min-h-[42px] ${
                 pushEnabled
-                  ? 'border-emerald-300 bg-[#ECFDF5] dark:bg-emerald-950/50 text-[#059669] dark:text-emerald-300'
-                  : 'border-orange-200 dark:border-teal-700 bg-[#FFF8F0] dark:bg-[#0D2B35] text-[#0F4C5C] dark:text-teal-100'
+                  ? 'border-emerald-300 bg-[#ECFDF5] dark:bg-emerald-950/50 text-[#10b981] dark:text-emerald-300'
+                  : 'border-sky-200 dark:border-slate-600 bg-[#f0fdfb] dark:bg-[#1e293b] text-[#0f2f4f] dark:text-slate-100'
               }`}
             >
               {pushEnabled ? t.settings.disablePush : t.settings.enablePush}
@@ -234,9 +234,9 @@ export function SettingsView({
                 playHapticFeedback('tap');
                 onOpenNotifications();
               }}
-              className="inline-flex items-center justify-center gap-1 rounded-xl border border-teal-200 dark:border-teal-700 bg-[#F0FDFA] dark:bg-[#0D2B35] px-3 py-2 text-xs font-extrabold text-[#0F4C5C] dark:text-teal-100 min-h-[42px]"
+              className="inline-flex items-center justify-center gap-1 rounded-xl border border-sky-200 dark:border-slate-600 bg-[#ecfeff] dark:bg-[#1e293b] px-3 py-2 text-xs font-extrabold text-[#0f2f4f] dark:text-slate-100 min-h-[42px]"
             >
-              <Bell className="w-3.5 h-3.5 text-[#FF5E1A]" />
+              <Bell className="w-3.5 h-3.5 text-[#0891b2]" />
               <span>
                 {t.settings.historyBtn}
                 {unreadNotifications > 0 ? ` (${unreadNotifications})` : ''}
@@ -247,18 +247,18 @@ export function SettingsView({
       </section>
 
       {/* Update Check, Onboarding & Local Data Privacy Controls */}
-      <section className="rounded-3xl border border-teal-200/80 dark:border-teal-800/70 bg-white dark:bg-[#081F26] p-5 sm:p-6 space-y-4 hm-shadow-card">
+      <section className="rounded-3xl border border-sky-200/80 dark:border-slate-700/70 bg-white dark:bg-[#0f172a] p-5 sm:p-6 space-y-4 hm-shadow-card">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1">
-            <div className="inline-flex items-center gap-2 text-xs font-extrabold text-[#059669] dark:text-emerald-300">
+            <div className="inline-flex items-center gap-2 text-xs font-extrabold text-[#10b981] dark:text-emerald-300">
               <Lock className="w-4 h-4 shrink-0" />
               <span>{t.settings.updatesPrivacyLabel}</span>
             </div>
-            <h2 className="font-display text-lg font-extrabold text-[#0F4C5C] dark:text-teal-50">
+            <h2 className="font-display text-lg font-extrabold text-[#0f2f4f] dark:text-sky-50">
               {t.settings.updatesPrivacyHeading}
             </h2>
             {updateCheckNote && (
-              <p className="text-xs font-bold text-[#137868] dark:text-emerald-300 pt-1">
+              <p className="text-xs font-bold text-[#0891b2] dark:text-emerald-300 pt-1">
                 {updateCheckNote}
               </p>
             )}
@@ -269,7 +269,7 @@ export function SettingsView({
               type="button"
               disabled={checkingUpdate}
               onClick={() => void handleCheckUpdateClick()}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 dark:border-teal-700 bg-[#F0FDFA] dark:bg-[#0D2B35] px-4 py-2.5 text-xs font-extrabold text-[#0F4C5C] dark:text-teal-100 hover:border-[#137868] min-h-[42px] disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 dark:border-slate-600 bg-[#ecfeff] dark:bg-[#1e293b] px-4 py-2.5 text-xs font-extrabold text-[#0f2f4f] dark:text-slate-100 hover:border-[#0891b2] min-h-[42px] disabled:opacity-60"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${checkingUpdate ? 'animate-spin' : ''}`} />
               <span>{t.settings.checkUpdatesBtn}</span>
@@ -281,9 +281,9 @@ export function SettingsView({
                 playHapticFeedback('tap');
                 onReopenOnboarding();
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-orange-200 dark:border-teal-700 bg-[#FFF8F0] dark:bg-[#0D2B35] px-4 py-2.5 text-xs font-extrabold text-[#0F4C5C] dark:text-teal-100 hover:border-[#FF5E1A] min-h-[42px]"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 dark:border-slate-600 bg-[#f0fdfb] dark:bg-[#1e293b] px-4 py-2.5 text-xs font-extrabold text-[#0f2f4f] dark:text-slate-100 hover:border-[#0891b2] min-h-[42px]"
             >
-              <RotateCcw className="w-3.5 h-3.5 text-[#FF5E1A]" />
+              <RotateCcw className="w-3.5 h-3.5 text-[#0891b2]" />
               <span>{t.settings.reopenOnboardingBtn}</span>
             </button>
 
@@ -322,7 +322,7 @@ export function SettingsView({
                     playHapticFeedback('tap');
                     setConfirmClearData(false);
                   }}
-                  className="rounded-lg border border-slate-300 dark:border-teal-700 bg-white dark:bg-[#0D2B35] px-3 py-1.5 text-xs font-bold text-slate-700 dark:text-teal-100"
+                  className="rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-[#1e293b] px-3 py-1.5 text-xs font-bold text-slate-700 dark:text-slate-100"
                 >
                   {t.settings.cancel}
                 </button>

@@ -140,16 +140,16 @@ export function ProjectGovernanceSection({ compact = false }: ProjectGovernanceS
   return (
     <div className="space-y-6">
       {/* Header Banner + Official Medical Verification Notice */}
-      <section className="rounded-3xl border border-orange-200/80 dark:border-teal-800/70 bg-white dark:bg-[#081F26] p-5 sm:p-7 space-y-5 hm-shadow-card">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-orange-200/70 dark:border-teal-800/70 pb-5">
+      <section className="rounded-3xl border border-sky-200/80 dark:border-slate-700/70 bg-white dark:bg-[#0f172a] p-5 sm:p-7 space-y-5 hm-shadow-card">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-sky-200/70 dark:border-slate-700/70 pb-5">
           <div className="space-y-1.5">
-            <div className="inline-flex items-center gap-2 rounded-lg bg-[#FF6F00] px-3 py-1 text-xs font-extrabold text-white shadow-xs">
+            <div className="inline-flex items-center gap-2 rounded-lg bg-[#0891b2] px-3 py-1 text-xs font-extrabold text-white shadow-xs">
               <span>{isAr ? PROJECT_GOVERNANCE_META.groupBadge : GOV_EN.groupBadge}</span>
             </div>
-            <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#FF6F00] tracking-tight pt-1">
+            <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0891b2] tracking-tight pt-1">
               {PROJECT_GOVERNANCE_META.appName}
             </h2>
-            <p className="text-xs sm:text-sm font-bold text-[#0F4C5C] dark:text-teal-100">
+            <p className="text-xs sm:text-sm font-bold text-[#0f2f4f] dark:text-slate-100">
               {isAr ? PROJECT_GOVERNANCE_META.subtitle : GOV_EN.subtitle}
             </p>
           </div>
@@ -158,41 +158,41 @@ export function ProjectGovernanceSection({ compact = false }: ProjectGovernanceS
             href={OFFICIAL_GOVERNANCE_PDF_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-orange-300 dark:border-teal-700 bg-[#FFF8F0] dark:bg-[#0D2B35] px-4 py-2.5 text-xs sm:text-sm font-extrabold text-[#0F4C5C] dark:text-teal-100 hover:border-[#FF5E1A] hover:text-[#FF5E1A] transition-colors min-h-[44px] whitespace-nowrap shrink-0"
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-sky-300 dark:border-slate-600 bg-[#f0fdfb] dark:bg-[#1e293b] px-4 py-2.5 text-xs sm:text-sm font-extrabold text-[#0f2f4f] dark:text-slate-100 hover:border-[#0891b2] hover:text-[#0891b2] transition-colors min-h-[44px] whitespace-nowrap shrink-0"
           >
-            <Download className="w-4 h-4 text-[#FF6F00]" />
+            <Download className="w-4 h-4 text-[#0891b2]" />
             <span>{isAr ? 'فتح وثيقة المشروع الرسمية (PDF)' : GOV_EN.pdfBtn}</span>
           </a>
         </div>
 
         {/* Official Warning Notice */}
         <div className="rounded-2xl border border-amber-300/90 dark:border-amber-600/50 bg-[#FFF8EC] dark:bg-amber-950/35 px-4 py-3.5 flex items-start gap-3 text-xs sm:text-sm font-bold text-amber-900 dark:text-amber-100 leading-relaxed">
-          <AlertTriangle className="w-4 h-4 text-[#FF6F00] shrink-0 mt-0.5" />
+          <AlertTriangle className="w-4 h-4 text-[#0891b2] shrink-0 mt-0.5" />
           <span>{isAr ? PROJECT_GOVERNANCE_META.officialNotice : GOV_EN.officialNotice}</span>
         </div>
 
         {/* 1. Vision & Core Specs */}
         <div className="space-y-4">
-          <div className={`flex items-center gap-2.5 border-[#FF6F00] ${borderStartClass}`}>
-            <h3 className="font-display text-lg sm:text-xl font-extrabold text-[#0F4C5C] dark:text-teal-50">
+          <div className={`flex items-center gap-2.5 border-[#0891b2] ${borderStartClass}`}>
+            <h3 className="font-display text-lg sm:text-xl font-extrabold text-[#0f2f4f] dark:text-sky-50">
               {isAr ? PROJECT_GOVERNANCE_META.visionTitle : GOV_EN.visionTitle}
             </h3>
           </div>
-          <p className="text-xs sm:text-sm text-slate-700 dark:text-teal-100/90 leading-relaxed">
+          <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-100/90 leading-relaxed">
             {isAr ? PROJECT_GOVERNANCE_META.visionBody : GOV_EN.visionBody}
           </p>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Basic Documentation Card */}
-            <div className="rounded-2xl border border-slate-200/80 dark:border-teal-800/70 bg-slate-50/80 dark:bg-[#0B2832] p-4 sm:p-5 space-y-3">
-              <div className="flex items-center gap-2 text-sm font-extrabold text-[#FF6F00]">
+            <div className="rounded-2xl border border-slate-200/80 dark:border-slate-700/70 bg-slate-50/80 dark:bg-[#15223e] p-4 sm:p-5 space-y-3">
+              <div className="flex items-center gap-2 text-sm font-extrabold text-[#0891b2]">
                 <FileText className="w-4 h-4 shrink-0" />
                 <span>{isAr ? 'بيانات التوثيق الأساسية' : GOV_EN.basicSpecsHeading}</span>
               </div>
-              <ul className="space-y-2 text-xs sm:text-sm text-slate-700 dark:text-teal-100">
+              <ul className="space-y-2 text-xs sm:text-sm text-slate-700 dark:text-slate-100">
                 {basicSpecs.map((item) => (
                   <li key={item.label} className="flex flex-wrap items-baseline gap-1.5">
-                    <span className="font-extrabold text-[#0F4C5C] dark:text-teal-200">
+                    <span className="font-extrabold text-[#0f2f4f] dark:text-slate-300">
                       • {item.label}:
                     </span>
                     <span className={item.mono ? 'font-mono font-bold' : ''}>{item.value}</span>
@@ -202,15 +202,15 @@ export function ProjectGovernanceSection({ compact = false }: ProjectGovernanceS
             </div>
 
             {/* Tech Environment Card */}
-            <div className="rounded-2xl border border-slate-200/80 dark:border-teal-800/70 bg-slate-50/80 dark:bg-[#0B2832] p-4 sm:p-5 space-y-3">
-              <div className="flex items-center gap-2 text-sm font-extrabold text-[#FF6F00]">
+            <div className="rounded-2xl border border-slate-200/80 dark:border-slate-700/70 bg-slate-50/80 dark:bg-[#15223e] p-4 sm:p-5 space-y-3">
+              <div className="flex items-center gap-2 text-sm font-extrabold text-[#0891b2]">
                 <Cpu className="w-4 h-4 shrink-0" />
                 <span>{isAr ? 'البيئة والربط التقني' : GOV_EN.techSpecsHeading}</span>
               </div>
-              <ul className="space-y-2 text-xs sm:text-sm text-slate-700 dark:text-teal-100">
+              <ul className="space-y-2 text-xs sm:text-sm text-slate-700 dark:text-slate-100">
                 {techSpecs.map((item) => (
                   <li key={item.label} className="flex flex-wrap items-baseline gap-1.5">
-                    <span className="font-extrabold text-[#0F4C5C] dark:text-teal-200">
+                    <span className="font-extrabold text-[#0f2f4f] dark:text-slate-300">
                       • {item.label}:
                     </span>
                     <span className={item.mono ? 'font-mono font-bold' : ''}>{item.value}</span>
@@ -223,26 +223,26 @@ export function ProjectGovernanceSection({ compact = false }: ProjectGovernanceS
       </section>
 
       {/* 2. Management Flow Organizational Chart & Roles Table */}
-      <section className="rounded-3xl border border-orange-200/80 dark:border-teal-800/70 bg-white dark:bg-[#081F26] p-5 sm:p-7 space-y-6 hm-shadow-card">
+      <section className="rounded-3xl border border-sky-200/80 dark:border-slate-700/70 bg-white dark:bg-[#0f172a] p-5 sm:p-7 space-y-6 hm-shadow-card">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className={`flex items-center gap-2.5 border-[#FF6F00] ${borderStartClass}`}>
-            <h3 className="font-display text-lg sm:text-xl font-extrabold text-[#0F4C5C] dark:text-teal-50">
+          <div className={`flex items-center gap-2.5 border-[#0891b2] ${borderStartClass}`}>
+            <h3 className="font-display text-lg sm:text-xl font-extrabold text-[#0f2f4f] dark:text-sky-50">
               {isAr
                 ? '2. الهيكل التنظيمي للإدارة وتوزيع المهام (Management Flow)'
                 : GOV_EN.orgTitle}
             </h3>
           </div>
-          <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#FF6F00] self-start sm:self-auto">
+          <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#0891b2] self-start sm:self-auto">
             <Users className="w-4 h-4" />
             <span>{isAr ? '5 قيادات متخصصة' : GOV_EN.orgCount}</span>
           </span>
         </div>
 
         {/* Visual Hierarchy Org Tree */}
-        <div className="rounded-2xl border border-orange-100 dark:border-teal-800/70 bg-gradient-to-b from-[#FFF9F2] via-white to-[#F4FCFA] dark:from-[#0B262F] dark:via-[#081E25] dark:to-[#082522] p-4 sm:p-6 space-y-5">
+        <div className="rounded-2xl border border-sky-100 dark:border-slate-700/70 bg-gradient-to-b from-[#f0fdfa] via-white to-[#f0fdfa] dark:from-[#142340] dark:via-[#081E25] dark:to-[#082522] p-4 sm:p-6 space-y-5">
           {executive && (
             <div className="flex flex-col items-center">
-              <div className="w-full max-w-md rounded-2xl border-2 border-[#FF6F00] bg-gradient-to-l from-[#FF5E1A] to-[#FF7B00] text-white p-4 shadow-[0_14px_30px_-12px_rgba(255,94,26,0.5)] text-center space-y-1">
+              <div className="w-full max-w-md rounded-2xl border-2 border-[#0891b2] bg-gradient-to-l from-[#0891b2] to-[#FF7B00] text-white p-4 shadow-[0_14px_30px_-12px_rgba(8,145,178,0.5)] text-center space-y-1">
                 <span className="inline-block rounded-lg bg-white/20 px-2.5 py-0.5 text-[11px] font-extrabold">
                   {getMemberText(executive).roleBadge}
                 </span>
@@ -258,7 +258,7 @@ export function ProjectGovernanceSection({ compact = false }: ProjectGovernanceS
               </div>
               <div
                 aria-hidden="true"
-                className="h-6 w-0.5 bg-gradient-to-b from-[#FF6F00] to-orange-300 dark:to-teal-600"
+                className="h-6 w-0.5 bg-gradient-to-b from-[#0891b2] to-sky-300 dark:to-sky-600"
               />
             </div>
           )}
@@ -270,25 +270,25 @@ export function ProjectGovernanceSection({ compact = false }: ProjectGovernanceS
               return (
                 <article
                   key={member.id}
-                  className="rounded-2xl border border-orange-200/80 dark:border-teal-800 bg-white dark:bg-[#0B2832] p-4 space-y-2.5 hm-shadow-card flex flex-col justify-between"
+                  className="rounded-2xl border border-sky-200/80 dark:border-slate-700 bg-white dark:bg-[#15223e] p-4 space-y-2.5 hm-shadow-card flex flex-col justify-between"
                 >
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FFF3E3] dark:bg-teal-950 text-[#FF6F00] shrink-0">
+                      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#cffafe] dark:bg-sky-950 text-[#0891b2] shrink-0">
                         <Icon className="w-4 h-4" />
                       </div>
-                      <span className="text-[11px] font-bold text-[#0F4C5C] dark:text-teal-300">
+                      <span className="text-[11px] font-bold text-[#0f2f4f] dark:text-sky-300">
                         {text.roleBadge}
                       </span>
                     </div>
                     <div>
-                      <h4 className="font-display text-base font-extrabold text-[#0F4C5C] dark:text-teal-50">
+                      <h4 className="font-display text-base font-extrabold text-[#0f2f4f] dark:text-sky-50">
                         {text.name}
                       </h4>
-                      <p className="text-xs font-bold text-[#FF6F00] mt-0.5">{text.roleTitle}</p>
+                      <p className="text-xs font-bold text-[#0891b2] mt-0.5">{text.roleTitle}</p>
                     </div>
                   </div>
-                  <p className="text-xs text-slate-600 dark:text-teal-100/85 leading-relaxed border-t border-orange-100 dark:border-teal-800/60 pt-2">
+                  <p className="text-xs text-slate-600 dark:text-slate-100/85 leading-relaxed border-t border-sky-100 dark:border-slate-700/60 pt-2">
                     {text.responsibilities}
                   </p>
                 </article>
@@ -298,10 +298,10 @@ export function ProjectGovernanceSection({ compact = false }: ProjectGovernanceS
         </div>
 
         {/* Official Table Matching Document Specification */}
-        <div className="overflow-x-auto rounded-2xl border border-orange-200/80 dark:border-teal-800">
+        <div className="overflow-x-auto rounded-2xl border border-sky-200/80 dark:border-slate-700">
           <table className={`w-full ${textAlignClass} border-collapse min-w-[600px]`}>
             <thead>
-              <tr className="bg-[#FF6F00] text-white text-xs sm:text-sm font-extrabold">
+              <tr className="bg-[#0891b2] text-white text-xs sm:text-sm font-extrabold">
                 <th className="py-3 px-4">
                   {isAr ? 'العضو / المسئول' : GOV_EN.tableHeaders[0]}
                 </th>
@@ -313,21 +313,21 @@ export function ProjectGovernanceSection({ compact = false }: ProjectGovernanceS
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200/80 dark:divide-teal-800/70 bg-white dark:bg-[#081F26] text-xs sm:text-sm">
+            <tbody className="divide-y divide-slate-200/80 dark:divide-teal-800/70 bg-white dark:bg-[#0f172a] text-xs sm:text-sm">
               {MANAGEMENT_FLOW_MEMBERS.map((member) => {
                 const text = getMemberText(member);
                 return (
                   <tr
                     key={member.id}
-                    className="hover:bg-[#FFF9F2] dark:hover:bg-[#0B2832] transition-colors"
+                    className="hover:bg-[#f0fdfa] dark:hover:bg-[#15223e] transition-colors"
                   >
-                    <td className="py-3 px-4 font-extrabold text-[#0F4C5C] dark:text-teal-50 whitespace-nowrap">
+                    <td className="py-3 px-4 font-extrabold text-[#0f2f4f] dark:text-sky-50 whitespace-nowrap">
                       {text.name}
                     </td>
-                    <td className="py-3 px-4 font-semibold text-[#0F4C5C] dark:text-teal-200 whitespace-nowrap">
+                    <td className="py-3 px-4 font-semibold text-[#0f2f4f] dark:text-slate-300 whitespace-nowrap">
                       {text.roleTitle}
                     </td>
-                    <td className="py-3 px-4 text-slate-700 dark:text-teal-100/90 leading-relaxed">
+                    <td className="py-3 px-4 text-slate-700 dark:text-slate-100/90 leading-relaxed">
                       {text.responsibilities}
                     </td>
                   </tr>
@@ -341,15 +341,15 @@ export function ProjectGovernanceSection({ compact = false }: ProjectGovernanceS
       {!compact && (
         <>
           {/* 3. Added Value & Competitive Advantage */}
-          <section className="rounded-3xl border border-orange-200/80 dark:border-teal-800/70 bg-white dark:bg-[#081F26] p-5 sm:p-7 space-y-4 hm-shadow-card">
-            <div className={`flex items-center gap-2.5 border-[#FF6F00] ${borderStartClass}`}>
-              <h3 className="font-display text-lg sm:text-xl font-extrabold text-[#0F4C5C] dark:text-teal-50">
+          <section className="rounded-3xl border border-sky-200/80 dark:border-slate-700/70 bg-white dark:bg-[#0f172a] p-5 sm:p-7 space-y-4 hm-shadow-card">
+            <div className={`flex items-center gap-2.5 border-[#0891b2] ${borderStartClass}`}>
+              <h3 className="font-display text-lg sm:text-xl font-extrabold text-[#0f2f4f] dark:text-sky-50">
                 {isAr
                   ? '3. القيمة المضافة والميزة التنافسية (لماذا HEALTH MATCH؟)'
                   : GOV_EN.advantagesTitle}
               </h3>
             </div>
-            <p className="text-xs sm:text-sm text-slate-700 dark:text-teal-100/90 leading-relaxed">
+            <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-100/90 leading-relaxed">
               {isAr
                 ? 'مقارنة بالحلول والتطبيقات العالمية (مثل Yuka أو Spoonful)، يقدم HEALTH MATCH حلولاً مخصصة للسوق الإقليمي والمحلي تضمن تفوق المنظومة:'
                 : GOV_EN.advantagesIntro}
@@ -358,14 +358,14 @@ export function ProjectGovernanceSection({ compact = false }: ProjectGovernanceS
               {advantages.map((adv) => (
                 <div
                   key={adv.id}
-                  className="rounded-2xl border border-teal-200/70 dark:border-teal-800 bg-[#F7FCFA] dark:bg-[#0B2832] p-4 flex items-start gap-3"
+                  className="rounded-2xl border border-sky-200/70 dark:border-slate-700 bg-[#F7FCFA] dark:bg-[#15223e] p-4 flex items-start gap-3"
                 >
-                  <CheckCircle2 className="w-4 h-4 text-[#137868] dark:text-emerald-400 shrink-0 mt-0.5" />
+                  <CheckCircle2 className="w-4 h-4 text-[#0891b2] dark:text-emerald-400 shrink-0 mt-0.5" />
                   <div className="space-y-1 text-xs sm:text-sm">
-                    <div className="font-extrabold text-[#0F4C5C] dark:text-teal-50">
+                    <div className="font-extrabold text-[#0f2f4f] dark:text-sky-50">
                       {adv.title}
                     </div>
-                    <p className="text-slate-600 dark:text-teal-100/85 leading-relaxed">
+                    <p className="text-slate-600 dark:text-slate-100/85 leading-relaxed">
                       {adv.description}
                     </p>
                   </div>
@@ -375,19 +375,19 @@ export function ProjectGovernanceSection({ compact = false }: ProjectGovernanceS
           </section>
 
           {/* 4. Approved Allergy Categories & 140 Certified Products Directory */}
-          <section className="rounded-3xl border border-orange-200/80 dark:border-teal-800/70 bg-white dark:bg-[#081F26] p-5 sm:p-7 space-y-5 hm-shadow-card">
-            <div className={`flex items-center gap-2.5 border-[#FF6F00] ${borderStartClass}`}>
-              <h3 className="font-display text-lg sm:text-xl font-extrabold text-[#0F4C5C] dark:text-teal-50">
+          <section className="rounded-3xl border border-sky-200/80 dark:border-slate-700/70 bg-white dark:bg-[#0f172a] p-5 sm:p-7 space-y-5 hm-shadow-card">
+            <div className={`flex items-center gap-2.5 border-[#0891b2] ${borderStartClass}`}>
+              <h3 className="font-display text-lg sm:text-xl font-extrabold text-[#0f2f4f] dark:text-sky-50">
                 {isAr
                   ? '4. دليل أقسام الحساسية والمنتجات المعتمدة (140 منتج)'
                   : GOV_EN.guideTitle}
               </h3>
             </div>
 
-            <div className="overflow-x-auto rounded-2xl border border-orange-200/80 dark:border-teal-800">
+            <div className="overflow-x-auto rounded-2xl border border-sky-200/80 dark:border-slate-700">
               <table className={`w-full ${textAlignClass} border-collapse min-w-[660px]`}>
                 <thead>
-                  <tr className="bg-[#FF6F00] text-white text-xs sm:text-sm font-extrabold">
+                  <tr className="bg-[#0891b2] text-white text-xs sm:text-sm font-extrabold">
                     <th className="py-3 px-4 w-12">#</th>
                     <th className="py-3 px-4">
                       {isAr ? 'قسم الحساسية المعتمد' : GOV_EN.guideHeaders[1]}
@@ -400,20 +400,20 @@ export function ProjectGovernanceSection({ compact = false }: ProjectGovernanceS
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200/80 dark:divide-teal-800/70 bg-white dark:bg-[#081F26] text-xs sm:text-sm">
+                <tbody className="divide-y divide-slate-200/80 dark:divide-teal-800/70 bg-white dark:bg-[#0f172a] text-xs sm:text-sm">
                   {guideRows.map((row) => (
                     <tr
                       key={row.number}
-                      className="hover:bg-[#FFF9F2] dark:hover:bg-[#0B2832] transition-colors"
+                      className="hover:bg-[#f0fdfa] dark:hover:bg-[#15223e] transition-colors"
                     >
-                      <td className="py-3 px-4 font-mono font-bold text-[#FF6F00]">{row.number}</td>
-                      <td className="py-3 px-4 font-extrabold text-[#0F4C5C] dark:text-teal-50 whitespace-nowrap">
+                      <td className="py-3 px-4 font-mono font-bold text-[#0891b2]">{row.number}</td>
+                      <td className="py-3 px-4 font-extrabold text-[#0f2f4f] dark:text-sky-50 whitespace-nowrap">
                         {row.category}
                       </td>
-                      <td className="py-3 px-4 text-slate-700 dark:text-teal-200">
+                      <td className="py-3 px-4 text-slate-700 dark:text-slate-300">
                         {row.targetAudience}
                       </td>
-                      <td className="py-3 px-4 text-slate-600 dark:text-teal-100/90 leading-relaxed">
+                      <td className="py-3 px-4 text-slate-600 dark:text-slate-100/90 leading-relaxed">
                         {row.sampleProducts}
                       </td>
                     </tr>
@@ -423,17 +423,17 @@ export function ProjectGovernanceSection({ compact = false }: ProjectGovernanceS
             </div>
 
             {/* Copyright & Official Sign-Off */}
-            <div className="rounded-2xl border border-slate-200 dark:border-teal-800 bg-slate-50/90 dark:bg-[#0B2832] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/90 dark:bg-[#15223e] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="space-y-1">
-                <div className="flex items-center gap-2 text-xs sm:text-sm font-extrabold text-[#0F4C5C] dark:text-teal-100">
-                  <ShieldCheck className="w-4 h-4 text-[#FF6F00]" />
+                <div className="flex items-center gap-2 text-xs sm:text-sm font-extrabold text-[#0f2f4f] dark:text-slate-100">
+                  <ShieldCheck className="w-4 h-4 text-[#0891b2]" />
                   <span>{isAr ? PROJECT_GOVERNANCE_META.footerCopyrightTitle : GOV_EN.footerTitle}</span>
                 </div>
-                <p className="text-xs text-slate-600 dark:text-teal-100/85 leading-relaxed">
+                <p className="text-xs text-slate-600 dark:text-slate-100/85 leading-relaxed">
                   {isAr ? PROJECT_GOVERNANCE_META.footerCopyrightBody : GOV_EN.footerBody}
                 </p>
               </div>
-              <span className="text-[11px] font-bold text-slate-500 dark:text-teal-300/80 whitespace-nowrap shrink-0">
+              <span className="text-[11px] font-bold text-slate-500 dark:text-sky-300/80 whitespace-nowrap shrink-0">
                 {PROJECT_GOVERNANCE_META.documentRefLabel}
               </span>
             </div>

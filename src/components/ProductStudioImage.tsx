@@ -303,7 +303,7 @@ export function ProductStudioImage({
         <button
           type="button"
           onClick={() => onPreviewClick(product)}
-          className="w-full text-right block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E04F00]"
+          className="w-full text-right block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0e7490]"
           aria-label={`عرض تفاصيل ${product.name}`}
         >
           <BrandBarcodeFallback product={product} variant={variant} />
@@ -350,7 +350,7 @@ export function ProductStudioImage({
           className="absolute inset-0 animate-pulse bg-neutral-100 flex items-center justify-center"
           aria-hidden="true"
         >
-          <div className="w-10 h-10 rounded-full border-2 border-neutral-200 border-t-[#E04F00] animate-spin" />
+          <div className="w-10 h-10 rounded-full border-2 border-neutral-200 border-t-[#0e7490] animate-spin" />
         </div>
       )}
 
@@ -404,7 +404,7 @@ export function ProductStudioImage({
       <button
         type="button"
         onClick={() => onPreviewClick(product)}
-        className="aspect-[4/3] w-full bg-white overflow-hidden relative block text-right group/studio border-b border-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E04F00]"
+        className="aspect-[4/3] w-full bg-white overflow-hidden relative block text-right group/studio border-b border-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0e7490]"
         aria-label={`تكبير ومعاينة صورة ${product.name}`}
       >
         {innerContent}

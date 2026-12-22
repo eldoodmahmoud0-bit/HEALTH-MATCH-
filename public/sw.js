@@ -3,7 +3,7 @@
 // Strictly bypasses supabase.co and app_settings (network-only) so maintenance mode
 // and live system status always reflect immediately on mobile devices.
 
-const CACHE_NAME = 'health-match-v8';
+const CACHE_NAME = 'health-match-v9';
 const SHELL_CACHE = `${CACHE_NAME}-shell`;
 const RUNTIME_CACHE = `${CACHE_NAME}-runtime`;
 const DATA_CACHE = `${CACHE_NAME}-data`;
@@ -15,6 +15,7 @@ const WB_MANIFEST = self.__WB_MANIFEST || [];
 const CORE_SHELL_ASSETS = [
   '/',
   '/index.html',
+  '/manifest.json',
   '/manifest.webmanifest',
   '/icon.svg',
   '/icon-192x192.png',

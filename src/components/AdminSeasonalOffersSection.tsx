@@ -348,27 +348,27 @@ export function AdminSeasonalOffersSection({
       <div
         className={`rounded-3xl border p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hm-shadow-card ${
           isRamadan
-            ? 'border-[#D4AF37]/50 bg-gradient-to-l from-[#FFF9EA] via-white to-[#F0FDFA] dark:from-[#0C2B33] dark:via-[#081F26] dark:to-[#092924]'
-            : 'border-teal-300/70 bg-gradient-to-l from-[#F0F9FF] via-white to-[#ECFDF5] dark:from-[#0B2835] dark:via-[#081F26] dark:to-[#092924]'
+            ? 'border-[#D4AF37]/50 bg-gradient-to-l from-[#f0f9ff] via-white to-[#ecfeff] dark:from-[#0C2B33] dark:via-[#0f172a] dark:to-[#10253d]'
+            : 'border-sky-300/70 bg-gradient-to-l from-[#f0fdfa] via-white to-[#ECFDF5] dark:from-[#0B2835] dark:via-[#0f172a] dark:to-[#10253d]'
         }`}
       >
         <div className="flex items-start gap-3">
           <div
             className={`flex h-11 w-11 items-center justify-center rounded-2xl text-white shrink-0 ${
               isRamadan
-                ? 'bg-gradient-to-br from-[#0F4C5C] to-[#D4AF37]'
-                : 'bg-gradient-to-br from-[#0F4C5C] to-[#059669]'
+                ? 'bg-gradient-to-br from-[#0f2f4f] to-[#D4AF37]'
+                : 'bg-gradient-to-br from-[#0f2f4f] to-[#10b981]'
             }`}
           >
             {isRamadan ? <MoonStar className="w-5 h-5" /> : <Snowflake className="w-5 h-5" />}
           </div>
           <div>
-            <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#0F4C5C] dark:text-teal-50">
+            <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#0f2f4f] dark:text-sky-50">
               {isRamadan
                 ? 'إدارة عروض رمضان وكرتونة رمضان الصحية'
                 : 'إدارة عروض رأس السنة والكريسماس وبوكس الاحتفالات'}
             </h2>
-            <p className="text-xs text-slate-600 dark:text-teal-200/85 mt-0.5">
+            <p className="text-xs text-slate-600 dark:text-slate-300/85 mt-0.5">
               متصل بجدول{' '}
               <span dir="ltr" className="font-mono font-bold">
                 seasonal_offers (season_type = &apos;{seasonType}&apos;)
@@ -428,10 +428,10 @@ export function AdminSeasonalOffersSection({
         {/* Add / Edit Offer Form */}
         <form
           onSubmit={handleSubmitOffer}
-          className="lg:col-span-5 rounded-3xl border border-teal-200/80 dark:border-teal-800 bg-white dark:bg-[#081F26] p-5 sm:p-6 space-y-4 hm-shadow-card"
+          className="lg:col-span-5 rounded-3xl border border-sky-200/80 dark:border-slate-700 bg-white dark:bg-[#0f172a] p-5 sm:p-6 space-y-4 hm-shadow-card"
         >
-          <div className="flex items-center justify-between gap-2 border-b border-slate-100 dark:border-teal-800/70 pb-3">
-            <h3 className="font-display text-base sm:text-lg font-extrabold text-[#0F4C5C] dark:text-teal-50">
+          <div className="flex items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-700/70 pb-3">
+            <h3 className="font-display text-base sm:text-lg font-extrabold text-[#0f2f4f] dark:text-sky-50">
               {editingId
                 ? 'تعديل عرض موسمي'
                 : isRamadan
@@ -451,7 +451,7 @@ export function AdminSeasonalOffersSection({
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-[#0F4C5C] dark:text-teal-100 mb-1.5">
+            <label className="block text-xs font-bold text-[#0f2f4f] dark:text-slate-100 mb-1.5">
               اسم المنتج
             </label>
             <input
@@ -464,19 +464,19 @@ export function AdminSeasonalOffersSection({
                   ? 'مثال: تمر مجدول فاخر خالٍ من الإضافات'
                   : 'مثال: شوكولاتة داكنة 75% خالية من السكر واللاكتوز'
               }
-              className="w-full rounded-xl border border-slate-200 dark:border-teal-700 bg-white dark:bg-[#0B2832] px-3.5 py-2.5 text-sm text-[#0F4C5C] dark:text-teal-50 min-h-[44px]"
+              className="w-full rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-[#15223e] px-3.5 py-2.5 text-sm text-[#0f2f4f] dark:text-sky-50 min-h-[44px]"
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-bold text-[#0F4C5C] dark:text-teal-100 mb-1.5">
+              <label className="block text-xs font-bold text-[#0f2f4f] dark:text-slate-100 mb-1.5">
                 الفئة الموسمية
               </label>
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 dark:border-teal-700 bg-white dark:bg-[#0B2832] px-3 py-2.5 text-xs sm:text-sm text-[#0F4C5C] dark:text-teal-50 min-h-[44px]"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-[#15223e] px-3 py-2.5 text-xs sm:text-sm text-[#0f2f4f] dark:text-sky-50 min-h-[44px]"
               >
                 {categories.map((cat) => (
                   <option key={cat.id} value={cat.id}>
@@ -487,7 +487,7 @@ export function AdminSeasonalOffersSection({
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#0F4C5C] dark:text-teal-100 mb-1.5">
+              <label className="block text-xs font-bold text-[#0f2f4f] dark:text-slate-100 mb-1.5">
                 الوزن / الوحدة
               </label>
               <input
@@ -495,14 +495,14 @@ export function AdminSeasonalOffersSection({
                 value={unit}
                 onChange={(e) => setUnit(e.target.value)}
                 placeholder="مثال: عبوة 500 جم"
-                className="w-full rounded-xl border border-slate-200 dark:border-teal-700 bg-white dark:bg-[#0B2832] px-3.5 py-2.5 text-sm text-[#0F4C5C] dark:text-teal-50 min-h-[44px]"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-[#15223e] px-3.5 py-2.5 text-sm text-[#0f2f4f] dark:text-sky-50 min-h-[44px]"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-3 gap-2.5 items-end">
             <div>
-              <label className="block text-xs font-bold text-[#0F4C5C] dark:text-teal-100 mb-1.5">
+              <label className="block text-xs font-bold text-[#0f2f4f] dark:text-slate-100 mb-1.5">
                 السعر قبل (ج.م)
               </label>
               <input
@@ -511,12 +511,12 @@ export function AdminSeasonalOffersSection({
                 required
                 value={originalPrice}
                 onChange={(e) => setOriginalPrice(Math.max(1, Number(e.target.value) || 1))}
-                className="w-full rounded-xl border border-slate-200 dark:border-teal-700 bg-white dark:bg-[#0B2832] px-3 py-2.5 text-sm font-mono tabular-nums min-h-[44px]"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-[#15223e] px-3 py-2.5 text-sm font-mono tabular-nums min-h-[44px]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#0F4C5C] dark:text-teal-100 mb-1.5">
+              <label className="block text-xs font-bold text-[#0f2f4f] dark:text-slate-100 mb-1.5">
                 السعر بعد (ج.م)
               </label>
               <input
@@ -525,7 +525,7 @@ export function AdminSeasonalOffersSection({
                 required
                 value={discountedPrice}
                 onChange={(e) => setDiscountedPrice(Math.max(1, Number(e.target.value) || 1))}
-                className="w-full rounded-xl border border-slate-200 dark:border-teal-700 bg-white dark:bg-[#0B2832] px-3 py-2.5 text-sm font-mono tabular-nums min-h-[44px]"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-[#15223e] px-3 py-2.5 text-sm font-mono tabular-nums min-h-[44px]"
               />
             </div>
 
@@ -533,14 +533,14 @@ export function AdminSeasonalOffersSection({
               <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
                 نسبة التوفير
               </span>
-              <span className="font-mono text-sm font-extrabold text-[#059669] dark:text-emerald-200 tabular-nums">
+              <span className="font-mono text-sm font-extrabold text-[#10b981] dark:text-emerald-200 tabular-nums">
                 {calculatedDiscount}%
               </span>
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-[#0F4C5C] dark:text-teal-100 mb-1.5">
+            <label className="block text-xs font-bold text-[#0f2f4f] dark:text-slate-100 mb-1.5">
               وصف المنتج
             </label>
             <textarea
@@ -548,22 +548,22 @@ export function AdminSeasonalOffersSection({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="اكتب وصفاً مختصراً للمكونات والفوائد الصحية..."
-              className="w-full rounded-xl border border-slate-200 dark:border-teal-700 bg-white dark:bg-[#0B2832] px-3.5 py-2.5 text-xs sm:text-sm text-[#0F4C5C] dark:text-teal-50"
+              className="w-full rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-[#15223e] px-3.5 py-2.5 text-xs sm:text-sm text-[#0f2f4f] dark:text-sky-50"
             />
           </div>
 
           <div className="flex flex-wrap gap-4 pt-1">
-            <label className="inline-flex items-center gap-2 text-xs font-bold text-[#0F4C5C] dark:text-teal-100 cursor-pointer">
+            <label className="inline-flex items-center gap-2 text-xs font-bold text-[#0f2f4f] dark:text-slate-100 cursor-pointer">
               <input
                 type="checkbox"
                 checked={sugarFree}
                 onChange={(e) => setSugarFree(e.target.checked)}
-                className="h-4 w-4 accent-[#059669]"
+                className="h-4 w-4 accent-[#10b981]"
               />
               <span>خالي من السكر ومناسب لمرضى السكري</span>
             </label>
 
-            <label className="inline-flex items-center gap-2 text-xs font-bold text-[#0F4C5C] dark:text-teal-100 cursor-pointer">
+            <label className="inline-flex items-center gap-2 text-xs font-bold text-[#0f2f4f] dark:text-slate-100 cursor-pointer">
               <input
                 type="checkbox"
                 checked={isBundle}
@@ -576,7 +576,7 @@ export function AdminSeasonalOffersSection({
 
           {isBundle && (
             <div>
-              <label className="block text-xs font-bold text-[#0F4C5C] dark:text-teal-100 mb-1.5">
+              <label className="block text-xs font-bold text-[#0f2f4f] dark:text-slate-100 mb-1.5">
                 مكونات البوكس / الكرتونة (صنف في كل سطر)
               </label>
               <textarea
@@ -584,14 +584,14 @@ export function AdminSeasonalOffersSection({
                 value={bundleItemsText}
                 onChange={(e) => setBundleItemsText(e.target.value)}
                 placeholder={'تمر سيوة طبيعي (750 جم)\nشوفان عضوي بدون جلوتين'}
-                className="w-full rounded-xl border border-slate-200 dark:border-teal-700 bg-white dark:bg-[#0B2832] px-3.5 py-2 text-xs text-[#0F4C5C] dark:text-teal-50"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-[#15223e] px-3.5 py-2 text-xs text-[#0f2f4f] dark:text-sky-50"
               />
             </div>
           )}
 
           {/* Allergens Present in Product */}
           <div className="space-y-2">
-            <label className="block text-xs font-bold text-[#0F4C5C] dark:text-teal-100">
+            <label className="block text-xs font-bold text-[#0f2f4f] dark:text-slate-100">
               مسببات الحساسية الموجودة بهذا المنتج (اتركها فارغة إذا كان آمناً للجميع)
             </label>
             <div className="flex flex-wrap gap-1.5">
@@ -605,7 +605,7 @@ export function AdminSeasonalOffersSection({
                     className={`rounded-xl px-2.5 py-1.5 text-[11px] font-bold transition-colors ${
                       selected
                         ? 'bg-rose-600 text-white'
-                        : 'border border-slate-200 dark:border-teal-700 bg-white dark:bg-[#0B2832] text-[#0F4C5C] dark:text-teal-100'
+                        : 'border border-slate-200 dark:border-slate-600 bg-white dark:bg-[#15223e] text-[#0f2f4f] dark:text-slate-100'
                     }`}
                   >
                     {cat.shortLabel}
@@ -617,7 +617,7 @@ export function AdminSeasonalOffersSection({
 
           {/* Available Branches */}
           <div className="space-y-2">
-            <label className="block text-xs font-bold text-[#0F4C5C] dark:text-teal-100">
+            <label className="block text-xs font-bold text-[#0f2f4f] dark:text-slate-100">
               الفروع المتاحة
             </label>
             <div className="flex flex-wrap gap-1.5">
@@ -630,8 +630,8 @@ export function AdminSeasonalOffersSection({
                     onClick={() => toggleBranch(branchName)}
                     className={`rounded-xl px-2.5 py-1.5 text-[11px] font-bold transition-colors ${
                       selected
-                        ? 'bg-[#0F4C5C] text-white'
-                        : 'border border-slate-200 dark:border-teal-700 bg-white dark:bg-[#0B2832] text-slate-600 dark:text-teal-200'
+                        ? 'bg-[#0f2f4f] text-white'
+                        : 'border border-slate-200 dark:border-slate-600 bg-white dark:bg-[#15223e] text-slate-600 dark:text-slate-300'
                     }`}
                   >
                     {branchName}
@@ -644,14 +644,14 @@ export function AdminSeasonalOffersSection({
           {/* Product Image Picker */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <label className="text-xs font-bold text-[#0F4C5C] dark:text-teal-100">
+              <label className="text-xs font-bold text-[#0f2f4f] dark:text-slate-100">
                 صورة المنتج
               </label>
               <div className="flex items-center gap-2 text-xs">
                 <button
                   type="button"
                   onClick={() => setImageMode('preset')}
-                  className={imageMode === 'preset' ? 'font-bold text-[#FF5E1A] underline' : 'text-slate-500'}
+                  className={imageMode === 'preset' ? 'font-bold text-[#0891b2] underline' : 'text-slate-500'}
                 >
                   صور المعرض
                 </button>
@@ -659,7 +659,7 @@ export function AdminSeasonalOffersSection({
                 <button
                   type="button"
                   onClick={() => setImageMode('custom')}
-                  className={imageMode === 'custom' ? 'font-bold text-[#FF5E1A] underline' : 'text-slate-500'}
+                  className={imageMode === 'custom' ? 'font-bold text-[#0891b2] underline' : 'text-slate-500'}
                 >
                   رابط صورة HTTPS
                 </button>
@@ -677,12 +677,12 @@ export function AdminSeasonalOffersSection({
                       onClick={() => setPresetImage(img.url)}
                       className={`rounded-xl overflow-hidden border text-right ${
                         selected
-                          ? 'border-[#FF5E1A] ring-2 ring-[#FF5E1A]/25'
-                          : 'border-slate-200 dark:border-teal-700'
+                          ? 'border-[#0891b2] ring-2 ring-[#0891b2]/25'
+                          : 'border-slate-200 dark:border-slate-600'
                       }`}
                     >
                       <img src={img.url} alt={img.label} className="w-full h-14 object-cover" />
-                      <span className="block p-1 text-[10px] font-semibold text-[#0F4C5C] dark:text-teal-100 truncate">
+                      <span className="block p-1 text-[10px] font-semibold text-[#0f2f4f] dark:text-slate-100 truncate">
                         {img.label}
                       </span>
                     </button>
@@ -695,7 +695,7 @@ export function AdminSeasonalOffersSection({
                 value={customImageUrl}
                 onChange={(e) => setCustomImageUrl(e.target.value)}
                 placeholder="https://example.com/product.jpg"
-                className="w-full rounded-xl border border-slate-200 dark:border-teal-700 bg-white dark:bg-[#0B2832] px-3.5 py-2.5 text-xs font-mono min-h-[42px]"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-[#15223e] px-3.5 py-2.5 text-xs font-mono min-h-[42px]"
               />
             )}
           </div>
@@ -705,14 +705,14 @@ export function AdminSeasonalOffersSection({
             <button
               type="button"
               onClick={() => setShowOfferPreview((v) => !v)}
-              className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#0F4C5C]/25 bg-[#F0FDFA] dark:bg-[#0D2B35] py-2.5 text-xs font-extrabold text-[#0F4C5C] dark:text-teal-100 hover:border-[#0F4C5C] min-h-[40px]"
+              className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#0f2f4f]/25 bg-[#ecfeff] dark:bg-[#1e293b] py-2.5 text-xs font-extrabold text-[#0f2f4f] dark:text-slate-100 hover:border-[#0f2f4f] min-h-[40px]"
             >
               <Eye className="w-4 h-4" />
               <span>{showOfferPreview ? 'إخفاء المعاينة' : 'معاينة العرض قبل النشر'}</span>
             </button>
 
             {showOfferPreview && (
-              <div className="rounded-2xl border-2 border-dashed border-amber-300 bg-[#FAF5E8]/80 dark:bg-[#10262B] p-3.5 flex gap-3 items-start">
+              <div className="rounded-2xl border-2 border-dashed border-amber-300 bg-[#f0f9ff]/80 dark:bg-[#10262B] p-3.5 flex gap-3 items-start">
                 <img
                   src={imageMode === 'custom' ? customImageUrl.trim() || presetImage : presetImage}
                   alt="معاينة العرض الموسمي"
@@ -727,13 +727,13 @@ export function AdminSeasonalOffersSection({
                       <span className="text-rose-700 dark:text-rose-300">خصم {calculatedDiscount}%</span>
                     )}
                   </div>
-                  <p className="font-display text-sm font-extrabold text-[#0F4C5C] dark:text-white truncate">
+                  <p className="font-display text-sm font-extrabold text-[#0f2f4f] dark:text-white truncate">
                     {title.trim() || 'عنوان العرض الموسمي'}
                   </p>
-                  <p className="text-[11px] text-slate-600 dark:text-teal-200/80 line-clamp-2">
+                  <p className="text-[11px] text-slate-600 dark:text-slate-300/80 line-clamp-2">
                     {description.trim() || 'وصف المنتج ومميزاته الصحية سيظهر هنا.'}
                   </p>
-                  <p className="text-xs font-bold text-[#0D7A67] dark:text-emerald-300 tabular-nums">
+                  <p className="text-xs font-bold text-[#0891b2] dark:text-emerald-300 tabular-nums">
                     {discountedPrice} ج.م{' '}
                     {originalPrice > discountedPrice && (
                       <span className="line-through text-slate-400 font-normal ms-1">
@@ -749,7 +749,7 @@ export function AdminSeasonalOffersSection({
           <button
             type="submit"
             disabled={saving}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#0F4C5C] to-[#0D6E5E] py-3 text-sm font-extrabold text-white shadow-sm hover:opacity-95 min-h-[46px] disabled:opacity-60"
+            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#0f2f4f] to-[#0e7490] py-3 text-sm font-extrabold text-white shadow-sm hover:opacity-95 min-h-[46px] disabled:opacity-60"
           >
             {saving ? (
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -771,7 +771,7 @@ export function AdminSeasonalOffersSection({
         {/* Stored Seasonal Offers List */}
         <div className="lg:col-span-7 space-y-4">
           <div className="flex items-center justify-between gap-2">
-            <h3 className="font-display text-base sm:text-lg font-extrabold text-[#0F4C5C] dark:text-teal-50">
+            <h3 className="font-display text-base sm:text-lg font-extrabold text-[#0f2f4f] dark:text-sky-50">
               {isRamadan
                 ? `عروض رمضان المسجلة (${offers.length})`
                 : `عروض رأس السنة المسجلة (${offers.length})`}
@@ -779,7 +779,7 @@ export function AdminSeasonalOffersSection({
             <button
               type="button"
               onClick={() => void fetchSeasonOffers()}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 dark:border-teal-700 bg-white dark:bg-[#0B2832] px-3 py-1.5 text-xs font-bold text-[#0F4C5C] dark:text-teal-100"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 dark:border-slate-600 bg-white dark:bg-[#15223e] px-3 py-1.5 text-xs font-bold text-[#0f2f4f] dark:text-slate-100"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
               <span>تحديث</span>
@@ -787,11 +787,11 @@ export function AdminSeasonalOffersSection({
           </div>
 
           {loading ? (
-            <div className="rounded-2xl border border-slate-200 bg-white dark:bg-[#081F26] p-8 text-center text-xs text-slate-500">
+            <div className="rounded-2xl border border-slate-200 bg-white dark:bg-[#0f172a] p-8 text-center text-xs text-slate-500">
               جاري تحميل العروض...
             </div>
           ) : offers.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-300 bg-white dark:bg-[#081F26] p-8 text-center text-xs text-slate-500">
+            <div className="rounded-2xl border border-dashed border-slate-300 bg-white dark:bg-[#0f172a] p-8 text-center text-xs text-slate-500">
               لا توجد عروض مسجلة لهذا الموسم بعد.
             </div>
           ) : (
@@ -801,10 +801,10 @@ export function AdminSeasonalOffersSection({
                 return (
                   <article
                     key={offer.id}
-                    className={`rounded-2xl border p-4 bg-white dark:bg-[#081F26] flex flex-col sm:flex-row gap-4 justify-between ${
+                    className={`rounded-2xl border p-4 bg-white dark:bg-[#0f172a] flex flex-col sm:flex-row gap-4 justify-between ${
                       isActive
-                        ? 'border-slate-200 dark:border-teal-800'
-                        : 'border-slate-200 dark:border-teal-900 opacity-70'
+                        ? 'border-slate-200 dark:border-slate-700'
+                        : 'border-slate-200 dark:border-slate-800 opacity-70'
                     }`}
                   >
                     <div className="flex gap-3.5 min-w-0 flex-1">
@@ -816,7 +816,7 @@ export function AdminSeasonalOffersSection({
                       />
                       <div className="min-w-0 space-y-1">
                         <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold">
-                          <span className="text-[#0F4C5C] dark:text-amber-300">
+                          <span className="text-[#0f2f4f] dark:text-amber-300">
                             {offer.category_label}
                           </span>
                           <span className="text-slate-300">·</span>
@@ -833,23 +833,23 @@ export function AdminSeasonalOffersSection({
                           )}
                         </div>
 
-                        <h4 className="font-display text-sm font-extrabold text-[#0F4C5C] dark:text-teal-50">
+                        <h4 className="font-display text-sm font-extrabold text-[#0f2f4f] dark:text-sky-50">
                           {offer.title}
                         </h4>
 
                         <div className="flex flex-wrap items-baseline gap-2 text-xs tabular-nums">
-                          <span className="font-extrabold text-[#059669]">
+                          <span className="font-extrabold text-[#10b981]">
                             {offer.discounted_price} ج.م
                           </span>
                           <span className="text-slate-400 line-through">
                             {offer.original_price} ج.م
                           </span>
-                          <span className="text-[#FF5E1A] font-bold">
+                          <span className="text-[#0891b2] font-bold">
                             وفر {offer.discount_percent}%
                           </span>
                         </div>
 
-                        <p className="text-[11px] text-slate-500 dark:text-teal-200/75 truncate">
+                        <p className="text-[11px] text-slate-500 dark:text-slate-300/75 truncate">
                           الفروع: {offer.available_branches.join('، ')}
                         </p>
 
@@ -871,7 +871,7 @@ export function AdminSeasonalOffersSection({
                       <button
                         type="button"
                         onClick={() => handleStartEdit(offer)}
-                        className="inline-flex items-center gap-1 rounded-xl border border-teal-200 dark:border-teal-700 bg-white dark:bg-[#0B2832] px-3 py-1.5 text-xs font-bold text-[#0F4C5C] dark:text-teal-100 hover:border-[#0F4C5C] min-h-[36px]"
+                        className="inline-flex items-center gap-1 rounded-xl border border-sky-200 dark:border-slate-600 bg-white dark:bg-[#15223e] px-3 py-1.5 text-xs font-bold text-[#0f2f4f] dark:text-slate-100 hover:border-[#0f2f4f] min-h-[36px]"
                       >
                         <Edit3 className="w-3.5 h-3.5" />
                         <span>تعديل</span>
@@ -880,7 +880,7 @@ export function AdminSeasonalOffersSection({
                       <button
                         type="button"
                         onClick={() => void handleToggleOfferActive(offer)}
-                        className="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-teal-700 bg-white dark:bg-[#0B2832] px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-teal-200 min-h-[36px]"
+                        className="inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-[#15223e] px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 min-h-[36px]"
                       >
                         {isActive ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                         <span>{isActive ? 'إيقاف' : 'تفعيل'}</span>

@@ -106,6 +106,7 @@ const SEASONAL_OFFERS_FILE = path.resolve(DATA_DIR, 'seasonal-offers.json');
 const VIDEO_ADS_FILE = path.resolve(DATA_DIR, 'video-ads.json');
 const BG_MUSIC_DIR = path.resolve(DATA_DIR, 'bg-music');
 const AD_VIDEOS_DIR = path.resolve(DATA_DIR, 'ad-videos');
+const BRAND_LOGO_DIR = path.resolve(DATA_DIR, 'brand-logos');
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 
 const DEFAULT_MAINTENANCE_MESSAGE =
@@ -131,7 +132,35 @@ interface StoredAppSettings {
   bg_music_tracks: StoredMusicTrack[];
   ramadan_section_enabled: boolean;
   new_year_section_enabled: boolean;
+  logo_url?: string;
+  brand_name?: string;
+  app_slogan_ar?: string;
+  app_slogan_en?: string;
   updatedAt?: string;
+}
+
+function isSafeBrandLogoUrl(rawUrl: unknown): string | undefined {
+  if (typeof rawUrl !== 'string') return undefined;
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return undefined;
+  if (trimmed.startsWith('/assets/') || trimmed.startsWith('/api/media/logo/')) {
+    return trimmed.includes('..') ? undefined : trimmed.slice(0, 500);
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return trimmed.slice(0, 500);
+    }
+  } catch {
+    return undefined;
+  }
+  return undefined;
+}
+
+function sanitizeBrandingText(raw: unknown, maxLen: number): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const cleaned = raw.trim().slice(0, maxLen);
+  return cleaned || undefined;
 }
 
 function sanitizeServerSupabaseUrl(raw: unknown): string | null {
@@ -273,6 +302,10 @@ function readLocalAppSettings(): StoredAppSettings {
         typeof parsed.ramadan_section_enabled === 'boolean' ? parsed.ramadan_section_enabled : false,
       new_year_section_enabled:
         typeof parsed.new_year_section_enabled === 'boolean' ? parsed.new_year_section_enabled : true,
+      logo_url: isSafeBrandLogoUrl(parsed.logo_url),
+      brand_name: sanitizeBrandingText(parsed.brand_name, 60),
+      app_slogan_ar: sanitizeBrandingText(parsed.app_slogan_ar, 180),
+      app_slogan_en: sanitizeBrandingText(parsed.app_slogan_en, 180),
       updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : undefined,
     };
   } catch {
@@ -856,8 +889,9 @@ function broadcastPromotionsUpdate() {
   }
 }
 
-function signAdminToken(): string {
-  const exp = Date.now() + 12 * 60 * 60 * 1000;
+function signAdminToken(rememberDevice = false): string {
+  const ttlMs = rememberDevice ? 30 * 24 * 60 * 60 * 1000 : 12 * 60 * 60 * 1000;
+  const exp = Date.now() + ttlMs;
   const payload = Buffer.from(JSON.stringify({ role: 'admin', exp })).toString('base64url');
   const sig = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('base64url');
   return `${payload}.${sig}`;
@@ -957,16 +991,18 @@ app.post('/api/admin/claim', (req, res) => {
     res.status(409).json({ error: 'تم إعداد رمز مرور الإدارة مسبقاً.' });
     return;
   }
-  res.status(201).json({ token: signAdminToken() });
+  const rememberDevice = Boolean(req.body?.rememberDevice);
+  res.status(201).json({ token: signAdminToken(rememberDevice), rememberDevice });
 });
 
 app.post('/api/admin/login', (req, res) => {
   const passcode = typeof req.body?.passcode === 'string' ? req.body.passcode.trim() : '';
   if (!passcode || !verifyPasscodeAgainstServer(passcode)) {
-    res.status(401).json({ error: 'رمز مرور الإدارة غير صحيح.' });
+    res.status(401).json({ error: 'كلمة السر غير صحيحة، حاول مرة أخرى.' });
     return;
   }
-  res.json({ token: signAdminToken() });
+  const rememberDevice = Boolean(req.body?.rememberDevice);
+  res.json({ token: signAdminToken(rememberDevice), rememberDevice });
 });
 
 app.get('/api/push/vapid-public-key', (_req, res) => {
@@ -2534,6 +2570,16 @@ app.get('/api/app-settings', async (_req, res) => {
             typeof row.new_year_section_enabled === 'boolean'
               ? row.new_year_section_enabled
               : localFallback.new_year_section_enabled,
+          logo_url:
+            isSafeBrandLogoUrl(row.logo_url) !== undefined
+              ? isSafeBrandLogoUrl(row.logo_url)
+              : localFallback.logo_url,
+          brand_name:
+            sanitizeBrandingText(row.brand_name, 60) ?? localFallback.brand_name,
+          app_slogan_ar:
+            sanitizeBrandingText(row.app_slogan_ar, 180) ?? localFallback.app_slogan_ar,
+          app_slogan_en:
+            sanitizeBrandingText(row.app_slogan_en, 180) ?? localFallback.app_slogan_en,
           updatedAt: new Date().toISOString(),
         };
         const welcomeAudioUrl =
@@ -2899,6 +2945,10 @@ async function handleAdminUpdateAppSettings(req: express.Request, res: express.R
     bg_music_tracks?: unknown;
     ramadan_section_enabled?: unknown;
     new_year_section_enabled?: unknown;
+    logo_url?: unknown;
+    brand_name?: unknown;
+    app_slogan_ar?: unknown;
+    app_slogan_en?: unknown;
   };
 
   const nextMaintenance =
@@ -2946,6 +2996,31 @@ async function handleAdminUpdateAppSettings(req: express.Request, res: express.R
       ? body.new_year_section_enabled
       : existingLocal.new_year_section_enabled;
 
+  const nextLogoUrl =
+    body.logo_url === '' || body.logo_url === null
+      ? undefined
+      : body.logo_url !== undefined
+        ? isSafeBrandLogoUrl(body.logo_url)
+        : existingLocal.logo_url;
+  const nextBrandName =
+    body.brand_name === '' || body.brand_name === null
+      ? undefined
+      : body.brand_name !== undefined
+        ? sanitizeBrandingText(body.brand_name, 60)
+        : existingLocal.brand_name;
+  const nextSloganAr =
+    body.app_slogan_ar === '' || body.app_slogan_ar === null
+      ? undefined
+      : body.app_slogan_ar !== undefined
+        ? sanitizeBrandingText(body.app_slogan_ar, 180)
+        : existingLocal.app_slogan_ar;
+  const nextSloganEn =
+    body.app_slogan_en === '' || body.app_slogan_en === null
+      ? undefined
+      : body.app_slogan_en !== undefined
+        ? sanitizeBrandingText(body.app_slogan_en, 180)
+        : existingLocal.app_slogan_en;
+
   const nextSettings: StoredAppSettings = {
     id: 1,
     is_maintenance: nextMaintenance,
@@ -2957,13 +3032,17 @@ async function handleAdminUpdateAppSettings(req: express.Request, res: express.R
     bg_music_tracks: bgMusicTracks,
     ramadan_section_enabled: ramadanSectionEnabled,
     new_year_section_enabled: newYearSectionEnabled,
+    ...(nextLogoUrl ? { logo_url: nextLogoUrl } : {}),
+    ...(nextBrandName ? { brand_name: nextBrandName } : {}),
+    ...(nextSloganAr ? { app_slogan_ar: nextSloganAr } : {}),
+    ...(nextSloganEn ? { app_slogan_en: nextSloganEn } : {}),
     updatedAt: new Date().toISOString(),
   };
 
   const supabase = getServerSupabaseClient();
   if (supabase) {
     try {
-      const fullPayload = {
+      const fullPayload: Record<string, unknown> = {
         is_maintenance: nextSettings.is_maintenance,
         maintenance_message: nextSettings.maintenance_message,
         default_language: nextSettings.default_language,
@@ -2973,6 +3052,10 @@ async function handleAdminUpdateAppSettings(req: express.Request, res: express.R
         bg_music_tracks: nextSettings.bg_music_tracks,
         ramadan_section_enabled: nextSettings.ramadan_section_enabled,
         new_year_section_enabled: nextSettings.new_year_section_enabled,
+        logo_url: nextSettings.logo_url || null,
+        brand_name: nextSettings.brand_name || null,
+        app_slogan_ar: nextSettings.app_slogan_ar || null,
+        app_slogan_en: nextSettings.app_slogan_en || null,
       };
       let { data: updatedRow, error: updateError } = await supabase
         .from('app_settings')
@@ -3063,6 +3146,95 @@ async function handleAdminUpdateAppSettings(req: express.Request, res: express.R
 
 app.patch('/api/admin/app-settings', requireAdmin, handleAdminUpdateAppSettings);
 app.put('/api/admin/app-settings', requireAdmin, handleAdminUpdateAppSettings);
+
+// Secure Brand Logo Upload & Serving
+const ALLOWED_LOGO_MIME: Record<string, string> = {
+  'image/png': 'png',
+  'image/jpeg': 'jpg',
+  'image/jpg': 'jpg',
+  'image/webp': 'webp',
+};
+
+app.get('/api/media/logo/:filename', (req, res) => {
+  const filename = String(req.params.filename || '').trim();
+  if (!/^[a-zA-Z0-9._-]+\.(png|jpg|webp)$/i.test(filename) || filename.includes('..')) {
+    res.status(400).json({ error: 'اسم ملف الشعار غير صالح' });
+    return;
+  }
+  const fullPath = path.resolve(BRAND_LOGO_DIR, filename);
+  if (!fullPath.startsWith(BRAND_LOGO_DIR + path.sep) || !fs.existsSync(fullPath)) {
+    res.status(404).json({ error: 'ملف الشعار غير موجود' });
+    return;
+  }
+  const ext = path.extname(filename).toLowerCase();
+  const mime = ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg';
+  res.setHeader('Content-Type', mime);
+  res.setHeader('Cache-Control', 'public, max-age=86400');
+  res.sendFile(fullPath);
+});
+
+app.post('/api/admin/upload-logo', requireAdmin, async (req, res) => {
+  try {
+    const body = (req.body || {}) as { dataUrl?: unknown };
+    const dataUrl = typeof body.dataUrl === 'string' ? body.dataUrl.trim() : '';
+    const match = /^data:(image\/(?:png|jpeg|jpg|webp));base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
+    if (!match) {
+      res.status(400).json({ error: 'يرجى رفع صورة بصيغة PNG أو JPG أو WEBP صالحة.' });
+      return;
+    }
+    const mimeType = match[1].toLowerCase();
+    const ext = ALLOWED_LOGO_MIME[mimeType];
+    if (!ext) {
+      res.status(400).json({ error: 'صيغة الصورة غير مدعومة.' });
+      return;
+    }
+    const buffer = Buffer.from(match[2], 'base64');
+    if (buffer.length === 0 || buffer.length > 3 * 1024 * 1024) {
+      res.status(400).json({ error: 'حجم صورة اللوجو يجب ألا يتجاوز 3 ميجابايت.' });
+      return;
+    }
+
+    const fileName = `logo-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+
+    // Try Supabase Storage first if available
+    const supabase = getServerSupabaseClient();
+    if (supabase) {
+      const storageBuckets = ['branding', 'app-media', 'media'];
+      for (const bucket of storageBuckets) {
+        try {
+          const { error: uploadErr } = await supabase.storage
+            .from(bucket)
+            .upload(`logos/${fileName}`, buffer, {
+              contentType: mimeType === 'image/jpg' ? 'image/jpeg' : mimeType,
+              upsert: true,
+            });
+          if (!uploadErr) {
+            const { data: pub } = supabase.storage.from(bucket).getPublicUrl(`logos/${fileName}`);
+            if (pub?.publicUrl) {
+              res.json({ ok: true, logo_url: pub.publicUrl, storage: 'supabase' });
+              return;
+            }
+          }
+        } catch {
+          // Continue to local fallback
+        }
+      }
+    }
+
+    // Reliable local media persistence fallback
+    ensureDataDir();
+    if (!fs.existsSync(BRAND_LOGO_DIR)) {
+      fs.mkdirSync(BRAND_LOGO_DIR, { recursive: true });
+    }
+    const targetPath = path.resolve(BRAND_LOGO_DIR, fileName);
+    assertInsideDataDir(targetPath);
+    fs.writeFileSync(targetPath, buffer);
+    res.json({ ok: true, logo_url: `/api/media/logo/${fileName}`, storage: 'local' });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'تعذر حفظ صورة اللوجو.';
+    res.status(500).json({ error: message });
+  }
+});
 
 // ---- Seasonal Offers Store & Endpoints (رمضان + رأس السنة والكريسماس — جدول seasonal_offers) ----
 interface StoredSeasonalOffer {

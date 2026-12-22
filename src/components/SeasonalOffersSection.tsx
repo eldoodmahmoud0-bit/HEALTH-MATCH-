@@ -123,16 +123,16 @@ export function SeasonalOffersSection({
       aria-label={heroTitle}
       className={`rounded-3xl border overflow-hidden p-5 sm:p-6 md:p-7 space-y-6 hm-shadow-card ${
         isRamadan
-          ? 'border-[#D4AF37]/45 dark:border-[#D4AF37]/35 bg-gradient-to-b from-[#FFFDF7] via-white to-[#F4FBF8] dark:from-[#07262E] dark:via-[#081F26] dark:to-[#092924]'
-          : 'border-teal-200/80 dark:border-teal-700/60 bg-gradient-to-b from-[#F5FAFC] via-white to-[#F9FCFA] dark:from-[#08222C] dark:via-[#081F26] dark:to-[#0A2622]'
+          ? 'border-[#D4AF37]/45 dark:border-[#D4AF37]/35 bg-gradient-to-b from-[#f8fafc] via-white to-[#F4FBF8] dark:from-[#111f3b] dark:via-[#0f172a] dark:to-[#10253d]'
+          : 'border-sky-200/80 dark:border-slate-600/60 bg-gradient-to-b from-[#F5FAFC] via-white to-[#F9FCFA] dark:from-[#08222C] dark:via-[#0f172a] dark:to-[#0A2622]'
       }`}
     >
       {/* Seasonal Editorial Hero Banner */}
       <div
         className={`relative overflow-hidden rounded-2xl border p-5 sm:p-7 text-white ${
           isRamadan
-            ? 'border-[#D4AF37]/45 bg-[#072B35]'
-            : 'border-teal-300/35 bg-[#082933]'
+            ? 'border-[#D4AF37]/45 bg-[#0b2440]'
+            : 'border-sky-300/35 bg-[#082933]'
         }`}
       >
         {!failedImages[`hero-${seasonType}`] && (
@@ -150,8 +150,8 @@ export function SeasonalOffersSection({
           aria-hidden="true"
           className={`pointer-events-none absolute inset-0 ${
             isRamadan
-              ? 'bg-gradient-to-l from-[#041D24]/95 via-[#073038]/82 to-[#0A3E36]/45'
-              : 'bg-gradient-to-l from-[#051F29]/95 via-[#09323E]/82 to-[#0F4C5C]/45'
+              ? 'bg-gradient-to-l from-[#091124]/95 via-[#073038]/82 to-[#0A3E36]/45'
+              : 'bg-gradient-to-l from-[#051F29]/95 via-[#09323E]/82 to-[#0f2f4f]/45'
           }`}
         />
 
@@ -178,7 +178,7 @@ export function SeasonalOffersSection({
               {heroTitle}
             </h2>
 
-            <p className="text-xs sm:text-sm text-teal-50/95 leading-relaxed">
+            <p className="text-xs sm:text-sm text-sky-50/95 leading-relaxed">
               {heroSubtitle}
             </p>
 
@@ -210,8 +210,8 @@ export function SeasonalOffersSection({
               aria-pressed={safeOnly}
               className={`inline-flex items-center gap-2 rounded-xl px-4 py-3 text-xs sm:text-sm font-extrabold transition-all min-h-[44px] whitespace-nowrap shadow-sm ${
                 safeOnly
-                  ? 'bg-[#059669] text-white border border-emerald-300/60'
-                  : 'bg-white text-[#072B35] border border-white/80 hover:bg-[#ECFDF5] hover:text-[#059669]'
+                  ? 'bg-[#10b981] text-white border border-emerald-300/60'
+                  : 'bg-white text-[#0b2440] border border-white/80 hover:bg-[#ECFDF5] hover:text-[#10b981]'
               }`}
             >
               <ShieldCheck className="w-4 h-4 shrink-0" />
@@ -254,9 +254,9 @@ export function SeasonalOffersSection({
                 className={`rounded-xl px-3.5 py-2 text-xs font-extrabold transition-all min-h-[38px] whitespace-nowrap ${
                   active
                     ? isRamadan
-                      ? 'bg-gradient-to-l from-[#0F4C5C] to-[#0D6E5E] text-white shadow-xs'
-                      : 'bg-[#0F4C5C] text-white shadow-xs'
-                    : 'border border-slate-200 dark:border-teal-800 bg-white dark:bg-[#0B2832] text-[#0F4C5C] dark:text-teal-100 hover:border-[#D4AF37]'
+                      ? 'bg-gradient-to-l from-[#0f2f4f] to-[#0e7490] text-white shadow-xs'
+                      : 'bg-[#0f2f4f] text-white shadow-xs'
+                    : 'border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#15223e] text-[#0f2f4f] dark:text-slate-100 hover:border-[#D4AF37]'
                 }`}
               >
                 {cat.label}
@@ -265,19 +265,19 @@ export function SeasonalOffersSection({
           })}
         </div>
 
-        <p className="text-xs font-bold text-slate-600 dark:text-teal-200 tabular-nums">
+        <p className="text-xs font-bold text-slate-600 dark:text-slate-300 tabular-nums">
           عرض {filteredOffers.length} منتج موسمي
         </p>
       </div>
 
       {/* Seasonal Product Offers Grid */}
       {filteredOffers.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 dark:border-teal-700 bg-white/80 dark:bg-[#0A2229] p-8 text-center space-y-2">
+        <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-600 bg-white/80 dark:bg-[#111e38] p-8 text-center space-y-2">
           <ShieldCheck className="w-8 h-8 text-emerald-600 mx-auto" />
-          <p className="font-display text-base font-extrabold text-[#0F4C5C] dark:text-teal-100">
+          <p className="font-display text-base font-extrabold text-[#0f2f4f] dark:text-slate-100">
             لا توجد عروض مطابقة لهذا التصنيف بعد تطبيق فلتر الحساسية
           </p>
-          <p className="text-xs text-slate-500 dark:text-teal-200/75">
+          <p className="text-xs text-slate-500 dark:text-slate-300/75">
             يمكنك عرض جميع الفئات أو إلغاء فلتر «الآمن لحساسيتي فقط» لمشاهدة بقية المنتجات مع مؤشرات التحذير.
           </p>
           <div className="pt-2 flex flex-wrap justify-center gap-2">
@@ -285,7 +285,7 @@ export function SeasonalOffersSection({
               <button
                 type="button"
                 onClick={() => setSelectedCategory('all')}
-                className="rounded-xl border border-teal-200 bg-white px-4 py-2 text-xs font-bold text-[#0F4C5C]"
+                className="rounded-xl border border-sky-200 bg-white px-4 py-2 text-xs font-bold text-[#0f2f4f]"
               >
                 عرض كل الفئات
               </button>
@@ -294,7 +294,7 @@ export function SeasonalOffersSection({
               <button
                 type="button"
                 onClick={() => setSafeOnly(false)}
-                className="rounded-xl bg-[#0F4C5C] px-4 py-2 text-xs font-bold text-white"
+                className="rounded-xl bg-[#0f2f4f] px-4 py-2 text-xs font-bold text-white"
               >
                 عرض كل المنتجات
               </button>
@@ -318,12 +318,12 @@ export function SeasonalOffersSection({
                 key={offer.id}
                 className={`group rounded-2xl border overflow-hidden flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 ${
                   safety.isSafe
-                    ? 'border-emerald-200/80 dark:border-emerald-800/60 bg-white dark:bg-[#0A232B]'
-                    : 'border-rose-200/90 dark:border-rose-800/60 bg-white dark:bg-[#0A232B]'
+                    ? 'border-emerald-200/80 dark:border-emerald-800/60 bg-white dark:bg-[#12203b]'
+                    : 'border-rose-200/90 dark:border-rose-800/60 bg-white dark:bg-[#12203b]'
                 }`}
               >
                 <div>
-                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-gradient-to-br from-[#F7F3EA] to-[#EAF5F1] dark:from-[#0C2C35] dark:to-[#081F26]">
+                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-gradient-to-br from-[#F7F3EA] to-[#EAF5F1] dark:from-[#0C2C35] dark:to-[#0f172a]">
                     {!imageFailed && offer.image_url ? (
                       <img
                         src={offer.image_url}
@@ -335,11 +335,11 @@ export function SeasonalOffersSection({
                         className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                       />
                     ) : (
-                      <div className="h-full w-full flex flex-col items-center justify-center p-4 text-center text-[#0F4C5C] dark:text-teal-100">
+                      <div className="h-full w-full flex flex-col items-center justify-center p-4 text-center text-[#0f2f4f] dark:text-slate-100">
                         {isRamadan ? (
                           <MoonStar className="w-8 h-8 text-[#D4AF37] mb-2" />
                         ) : (
-                          <Snowflake className="w-8 h-8 text-teal-600 mb-2" />
+                          <Snowflake className="w-8 h-8 text-sky-600 mb-2" />
                         )}
                         <span className="text-xs font-extrabold">{offer.title}</span>
                       </div>
@@ -359,8 +359,8 @@ export function SeasonalOffersSection({
                   </div>
 
                   <div className="p-4 sm:p-5 space-y-3">
-                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-teal-200/80">
-                      <span className="text-[#0F4C5C] dark:text-amber-300 font-bold">
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-slate-500 dark:text-slate-300/80">
+                      <span className="text-[#0f2f4f] dark:text-amber-300 font-bold">
                         {offer.category_label}
                       </span>
                       <span aria-hidden="true">·</span>
@@ -370,7 +370,7 @@ export function SeasonalOffersSection({
                       </span>
                     </div>
 
-                    <h3 className="font-display text-base font-extrabold text-[#0F4C5C] dark:text-teal-50 leading-snug">
+                    <h3 className="font-display text-base font-extrabold text-[#0f2f4f] dark:text-sky-50 leading-snug">
                       {offer.title}
                     </h3>
 
@@ -405,30 +405,30 @@ export function SeasonalOffersSection({
                     )}
 
                     {/* Price Before / After & Savings */}
-                    <div className="flex items-baseline justify-between gap-2 pt-1 border-t border-slate-100 dark:border-teal-800/60">
+                    <div className="flex items-baseline justify-between gap-2 pt-1 border-t border-slate-100 dark:border-slate-700/60">
                       <div className="flex items-baseline gap-2 tabular-nums">
-                        <span className="font-display text-xl font-extrabold text-[#0F4C5C] dark:text-amber-300">
+                        <span className="font-display text-xl font-extrabold text-[#0f2f4f] dark:text-amber-300">
                           {offer.discounted_price} ج.م
                         </span>
                         <span className="text-xs text-slate-400 line-through">
                           {offer.original_price} ج.م
                         </span>
                       </div>
-                      <span className="text-xs font-extrabold text-[#059669] dark:text-emerald-300 tabular-nums">
+                      <span className="text-xs font-extrabold text-[#10b981] dark:text-emerald-300 tabular-nums">
                         توفير {offer.original_price - offer.discounted_price} ج.م ({offer.discount_percent}%)
                       </span>
                     </div>
                   </div>
                 </div>
 
-                <div className="px-4 sm:px-5 pb-4 pt-3 border-t border-slate-100 dark:border-teal-800/60 flex items-center gap-2 bg-[#FAFCFB] dark:bg-[#081D24]">
+                <div className="px-4 sm:px-5 pb-4 pt-3 border-t border-slate-100 dark:border-slate-700/60 flex items-center gap-2 bg-[#FAFCFB] dark:bg-[#081D24]">
                   <button
                     type="button"
                     onClick={() => {
                       playHapticFeedback('tap');
                       onQuickScanProduct(cartProduct);
                     }}
-                    className="inline-flex items-center justify-center gap-1 rounded-xl border border-teal-200 dark:border-teal-700 bg-white dark:bg-[#0B2832] px-3 py-2 text-xs font-bold text-[#0F4C5C] dark:text-teal-100 hover:border-[#0F4C5C] min-h-[42px]"
+                    className="inline-flex items-center justify-center gap-1 rounded-xl border border-sky-200 dark:border-slate-600 bg-white dark:bg-[#15223e] px-3 py-2 text-xs font-bold text-[#0f2f4f] dark:text-slate-100 hover:border-[#0f2f4f] min-h-[42px]"
                   >
                     <ScanBarcode className="w-3.5 h-3.5" />
                     <span>فحص</span>
@@ -443,9 +443,9 @@ export function SeasonalOffersSection({
                     className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-extrabold text-white transition-all min-h-[42px] ${
                       safety.isSafe
                         ? isRamadan
-                          ? 'bg-gradient-to-l from-[#0F4C5C] to-[#0D6E5E] hover:opacity-95'
-                          : 'bg-gradient-to-l from-[#0F4C5C] to-[#127285] hover:opacity-95'
-                        : 'bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] hover:opacity-95'
+                          ? 'bg-gradient-to-l from-[#0f2f4f] to-[#0e7490] hover:opacity-95'
+                          : 'bg-gradient-to-l from-[#0f2f4f] to-[#127285] hover:opacity-95'
+                        : 'bg-gradient-to-l from-[#0891b2] to-[#0d9488] hover:opacity-95'
                     }`}
                   >
                     <Plus className="w-3.5 h-3.5" />
@@ -463,8 +463,8 @@ export function SeasonalOffersSection({
         <div
           className={`rounded-2xl border p-5 sm:p-6 space-y-5 ${
             isRamadan
-              ? 'border-[#D4AF37]/50 bg-gradient-to-l from-[#072B35] via-[#0B3C49] to-[#0E4A43] text-white'
-              : 'border-teal-300/40 bg-gradient-to-l from-[#072530] via-[#0B3B48] to-[#114A47] text-white'
+              ? 'border-[#D4AF37]/50 bg-gradient-to-l from-[#0b2440] via-[#163557] to-[#0E4A43] text-white'
+              : 'border-sky-300/40 bg-gradient-to-l from-[#072530] via-[#0B3B48] to-[#114A47] text-white'
           }`}
         >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/15 pb-4">
@@ -476,7 +476,7 @@ export function SeasonalOffersSection({
               <h3 className="font-display text-xl sm:text-2xl font-extrabold text-white">
                 {bundleSectionTitle}
               </h3>
-              <p className="text-xs sm:text-sm text-teal-100/90">{bundleSectionDesc}</p>
+              <p className="text-xs sm:text-sm text-slate-100/90">{bundleSectionDesc}</p>
             </div>
           </div>
 
@@ -522,7 +522,7 @@ export function SeasonalOffersSection({
                         {bundle.title}
                       </h4>
 
-                      <p className="text-xs sm:text-sm text-teal-50/90 leading-relaxed">
+                      <p className="text-xs sm:text-sm text-sky-50/90 leading-relaxed">
                         {bundle.description}
                       </p>
 
@@ -531,7 +531,7 @@ export function SeasonalOffersSection({
                           {bundle.bundle_items.map((item, idx) => (
                             <li
                               key={`${bundle.id}-item-${idx}`}
-                              className="flex items-start gap-2 text-xs text-teal-50"
+                              className="flex items-start gap-2 text-xs text-sky-50"
                             >
                               <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0 mt-0.5" />
                               <span>{item}</span>
@@ -563,7 +563,7 @@ export function SeasonalOffersSection({
                           <span className="font-display text-2xl font-extrabold text-[#F4D06F]">
                             {bundle.discounted_price} ج.م
                           </span>
-                          <span className="text-sm text-teal-200/70 line-through">
+                          <span className="text-sm text-slate-300/70 line-through">
                             {bundle.original_price} ج.م
                           </span>
                           <span className="text-xs font-extrabold text-emerald-300">
@@ -578,7 +578,7 @@ export function SeasonalOffersSection({
                           playHapticFeedback('success');
                           onAddToCart(cartProduct);
                         }}
-                        className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#D4AF37] to-[#F59E0B] px-5 py-3 text-xs sm:text-sm font-extrabold text-[#07262E] shadow-md hover:opacity-95 active:scale-[0.97] transition-all min-h-[46px] whitespace-nowrap shrink-0"
+                        className="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#D4AF37] to-[#F59E0B] px-5 py-3 text-xs sm:text-sm font-extrabold text-[#111f3b] shadow-md hover:opacity-95 active:scale-[0.97] transition-all min-h-[46px] whitespace-nowrap shrink-0"
                       >
                         <Sparkles className="w-4 h-4 shrink-0" />
                         <span>

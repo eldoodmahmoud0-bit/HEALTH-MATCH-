@@ -136,9 +136,9 @@ export function ProfileView({
 
   return (
     <div dir={dir} className="space-y-10 pb-16">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-orange-200/70 dark:border-teal-800/60 pb-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-sky-200/70 dark:border-slate-700/60 pb-6">
         <div>
-          <h1 className="font-display text-2xl md:text-3xl font-extrabold text-[#0F4C5C] dark:text-teal-100 tracking-tight">
+          <h1 className="font-display text-2xl md:text-3xl font-extrabold text-[#0f2f4f] dark:text-slate-100 tracking-tight">
             {t.profile.title}
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">
@@ -153,7 +153,7 @@ export function ProfileView({
               playHapticFeedback('tap');
               onOpenAdmin();
             }}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#FF5E1A] bg-[#FFF5EA] px-4 py-2.5 text-xs sm:text-sm font-bold text-[#FF5E1A] hover:bg-[#FF5E1A] hover:text-white transition-colors min-h-[44px]"
+            className="inline-flex items-center gap-2 rounded-xl border border-[#0891b2] bg-[#ecfeff] px-4 py-2.5 text-xs sm:text-sm font-bold text-[#0891b2] hover:bg-[#0891b2] hover:text-white transition-colors min-h-[44px]"
           >
             <LayoutDashboard className="w-4 h-4" />
             <span>{t.header.ownerBtn}</span>
@@ -165,19 +165,19 @@ export function ProfileView({
               playHapticFeedback('tap');
               onReopenOnboarding();
             }}
-            className="inline-flex items-center gap-2 rounded-xl border border-teal-200 bg-[#F0FDFA] px-4 py-2.5 text-xs sm:text-sm font-bold text-[#0F4C5C] hover:border-[#FF5E1A] min-h-[44px]"
+            className="inline-flex items-center gap-2 rounded-xl border border-sky-200 bg-[#ecfeff] px-4 py-2.5 text-xs sm:text-sm font-bold text-[#0f2f4f] hover:border-[#0891b2] min-h-[44px]"
           >
-            <RotateCcw className="w-4 h-4 text-[#FF5E1A]" />
+            <RotateCcw className="w-4 h-4 text-[#0891b2]" />
             <span>{t.settings.reopenOnboardingBtn}</span>
           </button>
 
           <button
             type="button"
             onClick={onToggleHaptic}
-            className="inline-flex items-center gap-2 rounded-xl border border-orange-200 bg-white px-4 py-2.5 text-xs sm:text-sm font-bold text-[#0F4C5C] hover:border-[#FF5E1A] min-h-[44px]"
+            className="inline-flex items-center gap-2 rounded-xl border border-sky-200 bg-white px-4 py-2.5 text-xs sm:text-sm font-bold text-[#0f2f4f] hover:border-[#0891b2] min-h-[44px]"
           >
             {hapticEnabled ? (
-              <Volume2 className="w-4 h-4 text-[#059669]" />
+              <Volume2 className="w-4 h-4 text-[#10b981]" />
             ) : (
               <VolumeX className="w-4 h-4 text-slate-400" />
             )}
@@ -193,12 +193,12 @@ export function ProfileView({
               }}
               className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-xs sm:text-sm font-bold transition-colors min-h-[44px] ${
                 pushEnabled
-                  ? 'border-emerald-300 bg-[#ECFDF5] text-[#059669]'
-                  : 'border-orange-200 bg-white text-[#0F4C5C] hover:border-[#FF5E1A]'
+                  ? 'border-emerald-300 bg-[#ECFDF5] text-[#10b981]'
+                  : 'border-sky-200 bg-white text-[#0f2f4f] hover:border-[#0891b2]'
               }`}
             >
               {pushEnabled ? (
-                <BellRing className="w-4 h-4 text-[#059669]" />
+                <BellRing className="w-4 h-4 text-[#10b981]" />
               ) : (
                 <BellOff className="w-4 h-4 text-slate-400" />
               )}
@@ -221,9 +221,9 @@ export function ProfileView({
                 playHapticFeedback('tap');
                 onOpenNotifications();
               }}
-              className="inline-flex items-center gap-2 rounded-xl border border-orange-200 bg-white px-4 py-2.5 text-xs sm:text-sm font-bold text-[#0F4C5C] hover:border-[#FF5E1A] min-h-[44px]"
+              className="inline-flex items-center gap-2 rounded-xl border border-sky-200 bg-white px-4 py-2.5 text-xs sm:text-sm font-bold text-[#0f2f4f] hover:border-[#0891b2] min-h-[44px]"
             >
-              <Bell className="w-4 h-4 text-[#FF5E1A]" />
+              <Bell className="w-4 h-4 text-[#0891b2]" />
               <span>
                 {t.header.notificationsBtn}
                 {unreadNotifications > 0 ? ` (${unreadNotifications})` : ''}
@@ -237,8 +237,8 @@ export function ProfileView({
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         <div className="lg:col-span-5 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="font-display text-lg font-extrabold text-[#0F4C5C] dark:text-teal-100 flex items-center gap-2">
-              <Users className="w-5 h-5 text-[#FF5E1A]" />
+            <h2 className="font-display text-lg font-extrabold text-[#0f2f4f] dark:text-slate-100 flex items-center gap-2">
+              <Users className="w-5 h-5 text-[#0891b2]" />
               <span>{isAr ? 'ملفات أفراد العائلة' : 'Family Profiles'}</span>
             </h2>
             <button
@@ -247,7 +247,7 @@ export function ProfileView({
                 playHapticFeedback('tap');
                 setShowNewForm((v) => !v);
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-3.5 py-2 text-xs font-bold text-white shadow-sm shadow-orange-500/20 hover:from-[#E64D0D] hover:to-[#F57C00] min-h-[40px]"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#0891b2] to-[#0d9488] px-3.5 py-2 text-xs font-bold text-white shadow-sm shadow-sky-500/20 hover:from-[#0e7490] hover:to-[#0891b2] min-h-[40px]"
             >
               <UserPlus className="w-3.5 h-3.5" />
               <span>{t.profile.addMemberBtn}</span>
@@ -262,8 +262,8 @@ export function ProfileView({
                   key={prof.id}
                   className={`rounded-2xl border p-4 transition-all duration-200 ${
                     isSelected
-                      ? 'border-[#FF5E1A] bg-gradient-to-l from-[#FFEDD6] via-[#FFF9F0] to-[#E6FBF3] dark:from-[#0F3946] dark:via-[#0B262F] dark:to-[#0C352E] hm-shadow-card-hover'
-                      : 'border-orange-200/70 dark:border-teal-800/60 bg-white dark:bg-[#091F26] hm-shadow-card hover:border-[#FF8A00] hover:-translate-y-0.5'
+                      ? 'border-[#0891b2] bg-gradient-to-l from-[#bae6fd] via-[#f0fdfa] to-[#d1fae5] dark:from-[#0F3946] dark:via-[#142340] dark:to-[#123247] hm-shadow-card-hover'
+                      : 'border-sky-200/70 dark:border-slate-700/60 bg-white dark:bg-[#101b33] hm-shadow-card hover:border-[#0d9488] hover:-translate-y-0.5'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-3">
@@ -275,14 +275,14 @@ export function ProfileView({
                       }}
                       className="text-start flex-1"
                     >
-                      <div className="font-display text-base font-extrabold text-[#0F4C5C] dark:text-teal-100">
+                      <div className="font-display text-base font-extrabold text-[#0f2f4f] dark:text-slate-100">
                         {prof.name}
                       </div>
                       <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 tabular-nums">
                         {translateRelation(prof.relation, language)} · {prof.age}{' '}
                         {isAr ? 'سنة' : 'yrs'} · {translateGender(prof.gender, language)}
                       </p>
-                      <p className="text-xs font-medium text-[#FF5E1A] mt-1.5">
+                      <p className="text-xs font-medium text-[#0891b2] mt-1.5">
                         {prof.allergies.length > 0
                           ? prof.allergies
                               .map((a) => translateAllergyLabel(a, language, formatAllergyLabel(a)))
@@ -320,9 +320,9 @@ export function ProfileView({
                 exit={{ opacity: 0, y: -6, scale: 0.98 }}
                 transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
                 onSubmit={handleCreateMember}
-                className="rounded-3xl border border-orange-200 bg-gradient-to-br from-[#FFF2DF] via-[#FFF9F2] to-[#ECFDF5] p-5 space-y-4 hm-shadow-card"
+                className="rounded-3xl border border-sky-200 bg-gradient-to-br from-[#cffafe] via-[#f0fdfa] to-[#ECFDF5] p-5 space-y-4 hm-shadow-card"
               >
-              <h3 className="font-display text-sm font-extrabold text-[#0F4C5C]">
+              <h3 className="font-display text-sm font-extrabold text-[#0f2f4f]">
                 {t.profile.addMemberBtn}
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -332,14 +332,14 @@ export function ProfileView({
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
                   placeholder={t.onboarding.namePlaceholder}
-                  className="rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm min-h-[42px]"
+                  className="rounded-xl border border-sky-200 bg-white px-3.5 py-2.5 text-sm min-h-[42px]"
                 />
                 <input
                   type="text"
                   value={newRelation}
                   onChange={(e) => setNewRelation(e.target.value)}
                   placeholder={t.onboarding.relationLabel}
-                  className="rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm min-h-[42px]"
+                  className="rounded-xl border border-sky-200 bg-white px-3.5 py-2.5 text-sm min-h-[42px]"
                 />
                 <input
                   type="number"
@@ -349,12 +349,12 @@ export function ProfileView({
                   value={newAge}
                   onChange={(e) => setNewAge(e.target.value)}
                   placeholder={t.onboarding.ageLabel}
-                  className="rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm tabular-nums min-h-[42px]"
+                  className="rounded-xl border border-sky-200 bg-white px-3.5 py-2.5 text-sm tabular-nums min-h-[42px]"
                 />
                 <select
                   value={newGender}
                   onChange={(e) => setNewGender(e.target.value as GenderOption)}
-                  className="rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm min-h-[42px]"
+                  className="rounded-xl border border-sky-200 bg-white px-3.5 py-2.5 text-sm min-h-[42px]"
                 >
                   {GENDERS.map((g) => (
                     <option key={g} value={g}>
@@ -380,8 +380,8 @@ export function ProfileView({
                       }}
                       className={`rounded-xl px-3 py-2 text-xs font-bold min-h-[38px] transition-all ${
                         selected
-                          ? 'bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] text-white shadow-sm'
-                          : 'border border-orange-200 bg-white text-[#0F4C5C]'
+                          ? 'bg-gradient-to-l from-[#0891b2] to-[#0d9488] text-white shadow-sm'
+                          : 'border border-sky-200 bg-white text-[#0f2f4f]'
                       }`}
                     >
                       {translateAllergyLabel(cat.id, language, cat.shortLabel)}
@@ -393,13 +393,13 @@ export function ProfileView({
                 <button
                   type="button"
                   onClick={() => setShowNewForm(false)}
-                  className="rounded-xl border border-orange-200 bg-white px-4 py-2 text-xs font-semibold text-[#0F4C5C] min-h-[40px]"
+                  className="rounded-xl border border-sky-200 bg-white px-4 py-2 text-xs font-semibold text-[#0f2f4f] min-h-[40px]"
                 >
                   {t.common.cancel}
                 </button>
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-1 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-4 py-2 text-xs font-bold text-white shadow-sm min-h-[40px]"
+                  className="inline-flex items-center gap-1 rounded-xl bg-gradient-to-l from-[#0891b2] to-[#0d9488] px-4 py-2 text-xs font-bold text-white shadow-sm min-h-[40px]"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>{t.common.save}</span>
@@ -412,35 +412,35 @@ export function ProfileView({
 
         {/* Active Member Editor + Emergency Allergy Card */}
         <div className="lg:col-span-7 space-y-6">
-          <div className="rounded-3xl border border-orange-200/80 dark:border-teal-800/60 bg-white dark:bg-[#091F26] p-6 space-y-5 hm-shadow-card">
-            <h2 className="font-display text-lg font-extrabold text-[#0F4C5C] dark:text-teal-100">
+          <div className="rounded-3xl border border-sky-200/80 dark:border-slate-700/60 bg-white dark:bg-[#101b33] p-6 space-y-5 hm-shadow-card">
+            <h2 className="font-display text-lg font-extrabold text-[#0f2f4f] dark:text-slate-100">
               {t.common.edit}: {activeProfile.name}
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div>
-                <label className="block text-xs font-bold text-[#0F4C5C] dark:text-teal-200 mb-1">
+                <label className="block text-xs font-bold text-[#0f2f4f] dark:text-slate-300 mb-1">
                   {t.onboarding.nameLabel}
                 </label>
                 <input
                   type="text"
                   value={activeProfile.name}
                   onChange={(e) => onSaveProfile({ ...activeProfile, name: e.target.value })}
-                  className="w-full rounded-xl border border-orange-200 dark:border-teal-700/70 bg-white dark:bg-[#071920] dark:text-white px-3.5 py-2.5 text-sm min-h-[42px] focus:border-[#FF5E1A] focus:outline-none"
+                  className="w-full rounded-xl border border-sky-200 dark:border-slate-600/70 bg-white dark:bg-[#0a1122] dark:text-white px-3.5 py-2.5 text-sm min-h-[42px] focus:border-[#0891b2] focus:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-[#0F4C5C] dark:text-teal-200 mb-1">
+                <label className="block text-xs font-bold text-[#0f2f4f] dark:text-slate-300 mb-1">
                   {t.onboarding.ageLabel}
                 </label>
                 <input
                   type="number"
                   value={activeProfile.age}
                   onChange={(e) => onSaveProfile({ ...activeProfile, age: e.target.value })}
-                  className="w-full rounded-xl border border-orange-200 dark:border-teal-700/70 bg-white dark:bg-[#071920] dark:text-white px-3.5 py-2.5 text-sm tabular-nums min-h-[42px] focus:border-[#FF5E1A] focus:outline-none"
+                  className="w-full rounded-xl border border-sky-200 dark:border-slate-600/70 bg-white dark:bg-[#0a1122] dark:text-white px-3.5 py-2.5 text-sm tabular-nums min-h-[42px] focus:border-[#0891b2] focus:outline-none"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-[#0F4C5C] dark:text-teal-200 mb-1">
+                <label className="block text-xs font-bold text-[#0f2f4f] dark:text-slate-300 mb-1">
                   {t.onboarding.genderLabel}
                 </label>
                 <select
@@ -451,7 +451,7 @@ export function ProfileView({
                       gender: e.target.value as GenderOption,
                     })
                   }
-                  className="w-full rounded-xl border border-orange-200 dark:border-teal-700/70 bg-white dark:bg-[#071920] dark:text-white px-3.5 py-2.5 text-sm min-h-[42px] focus:border-[#FF5E1A] focus:outline-none"
+                  className="w-full rounded-xl border border-sky-200 dark:border-slate-600/70 bg-white dark:bg-[#0a1122] dark:text-white px-3.5 py-2.5 text-sm min-h-[42px] focus:border-[#0891b2] focus:outline-none"
                 >
                   {GENDERS.map((g) => (
                     <option key={g} value={g}>
@@ -461,7 +461,7 @@ export function ProfileView({
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-bold text-[#0F4C5C] dark:text-teal-200 mb-1">
+                <label className="block text-xs font-bold text-[#0f2f4f] dark:text-slate-300 mb-1">
                   SOS {t.delivery.phoneLabel}
                 </label>
                 <input
@@ -471,13 +471,13 @@ export function ProfileView({
                     onSaveProfile({ ...activeProfile, emergencyPhone: e.target.value })
                   }
                   placeholder="010xxxxxxxx"
-                  className="w-full rounded-xl border border-orange-200 dark:border-teal-700/70 bg-white dark:bg-[#071920] dark:text-white px-3.5 py-2.5 text-sm font-mono tabular-nums min-h-[42px] focus:border-[#FF5E1A] focus:outline-none"
+                  className="w-full rounded-xl border border-sky-200 dark:border-slate-600/70 bg-white dark:bg-[#0a1122] dark:text-white px-3.5 py-2.5 text-sm font-mono tabular-nums min-h-[42px] focus:border-[#0891b2] focus:outline-none"
                 />
               </div>
             </div>
 
             <div>
-              <p className="text-xs font-bold text-[#0F4C5C] dark:text-teal-200 mb-2.5">
+              <p className="text-xs font-bold text-[#0f2f4f] dark:text-slate-300 mb-2.5">
                 {t.profile.allergiesHeading}
               </p>
               <div className="flex flex-wrap gap-2">
@@ -491,8 +491,8 @@ export function ProfileView({
                       style={active ? undefined : { backgroundColor: cat.accentTint }}
                       className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold transition-all min-h-[40px] ${
                         active
-                          ? 'bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] text-white shadow-sm'
-                          : 'border border-orange-200/80 text-[#0F4C5C] hover:border-[#FF5E1A]'
+                          ? 'bg-gradient-to-l from-[#0891b2] to-[#0d9488] text-white shadow-sm'
+                          : 'border border-sky-200/80 text-[#0f2f4f] hover:border-[#0891b2]'
                       }`}
                     >
                       {active && <CheckCircle2 className="w-3.5 h-3.5" />}
@@ -516,14 +516,14 @@ export function ProfileView({
       </section>
 
       {/* Section 2: Health Points Loyalty */}
-      <section className="rounded-3xl border border-orange-200/80 bg-gradient-to-br from-[#FFEDD6] via-[#FFFDF9] to-[#DCFCE7] p-6 md:p-8 space-y-6 hm-shadow-card">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-orange-200/60 pb-5">
+      <section className="rounded-3xl border border-sky-200/80 bg-gradient-to-br from-[#bae6fd] via-[#f8fcff] to-[#DCFCE7] p-6 md:p-8 space-y-6 hm-shadow-card">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-sky-200/60 pb-5">
           <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#FF5E1A] via-[#FF7715] to-[#FF9800] text-white shadow-[0_10px_22px_-8px_rgba(255,94,26,0.5)] hm-float-slow">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0891b2] via-[#0ea5e9] to-[#38bdf8] text-white shadow-[0_10px_22px_-8px_rgba(8,145,178,0.5)] hm-float-slow">
               <Award className="w-6 h-6" />
             </div>
             <div>
-              <h2 className="font-display text-xl font-extrabold text-[#0F4C5C]">
+              <h2 className="font-display text-xl font-extrabold text-[#0f2f4f]">
                 {t.loyalty.title}
               </h2>
               <p className="text-xs text-slate-600">{t.loyalty.subtitle}</p>
@@ -532,7 +532,7 @@ export function ProfileView({
 
           <div className="text-start md:text-end">
             <p className="text-xs font-semibold text-slate-500">{t.loyalty.currentPoints}</p>
-            <p className="font-display text-3xl font-extrabold text-[#FF5E1A] tabular-nums">
+            <p className="font-display text-3xl font-extrabold text-[#0891b2] tabular-nums">
               {healthPoints} {t.common.points}
             </p>
           </div>
@@ -556,16 +556,16 @@ export function ProfileView({
                 key={reward.id}
                 className={`rounded-2xl border p-5 flex flex-col justify-between space-y-4 transition-all duration-200 hover:-translate-y-1 ${
                   isApplied
-                    ? 'border-[#FF5E1A] bg-gradient-to-b from-[#FFF3E3] to-white hm-shadow-card-hover'
-                    : 'border-orange-200/70 bg-white hm-shadow-card'
+                    ? 'border-[#0891b2] bg-gradient-to-b from-[#cffafe] to-white hm-shadow-card-hover'
+                    : 'border-sky-200/70 bg-white hm-shadow-card'
                 }`}
               >
                 <div className="space-y-1.5">
-                  <div className="text-xs font-bold text-[#FF5E1A] tabular-nums">
+                  <div className="text-xs font-bold text-[#0891b2] tabular-nums">
                     {reward.pointsCost} {t.common.points} ·{' '}
                     {isAr ? 'مكافأة حصرية' : 'Exclusive Reward'}
                   </div>
-                  <h3 className="font-display text-base font-extrabold text-[#0F4C5C]">
+                  <h3 className="font-display text-base font-extrabold text-[#0f2f4f]">
                     {localizedReward.title}
                   </h3>
                   <p className="text-xs text-slate-600 leading-relaxed">
@@ -582,10 +582,10 @@ export function ProfileView({
                   }}
                   className={`w-full rounded-xl px-4 py-2.5 text-xs font-bold transition-all min-h-[42px] active:scale-[0.97] ${
                     isApplied
-                      ? 'bg-gradient-to-l from-[#0F4C5C] to-[#13697A] text-white'
+                      ? 'bg-gradient-to-l from-[#0f2f4f] to-[#0891b2] text-white'
                       : canAfford
-                        ? 'bg-gradient-to-l from-[#FF5E1A] via-[#FF7715] to-[#FF9800] text-white shadow-[0_8px_18px_-6px_rgba(255,94,26,0.42)] hover:from-[#E64D0D] hover:to-[#F57C00]'
-                        : 'bg-orange-50 text-slate-400 cursor-not-allowed'
+                        ? 'bg-gradient-to-l from-[#0891b2] via-[#0ea5e9] to-[#38bdf8] text-white shadow-[0_8px_18px_-6px_rgba(8,145,178,0.42)] hover:from-[#0e7490] hover:to-[#0891b2]'
+                        : 'bg-sky-50 text-slate-400 cursor-not-allowed'
                   }`}
                 >
                   {isApplied
@@ -602,18 +602,18 @@ export function ProfileView({
         </div>
 
         {pointsHistory.length > 0 && (
-          <div className="border-t border-orange-200/60 pt-4 space-y-2">
-            <p className="text-xs font-bold text-[#0F4C5C]">{t.loyalty.historyTitle}</p>
+          <div className="border-t border-sky-200/60 pt-4 space-y-2">
+            <p className="text-xs font-bold text-[#0f2f4f]">{t.loyalty.historyTitle}</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
               {pointsHistory.slice(0, 6).map((entry) => (
                 <div
                   key={entry.id}
-                  className="flex items-center justify-between rounded-xl bg-white/90 border border-orange-100 px-3.5 py-2 text-xs"
+                  className="flex items-center justify-between rounded-xl bg-white/90 border border-sky-100 px-3.5 py-2 text-xs"
                 >
                   <span className="text-slate-700 truncate pe-2">{entry.label}</span>
                   <span
                     className={`font-mono font-bold tabular-nums ${
-                      entry.delta >= 0 ? 'text-[#059669]' : 'text-[#FF5E1A]'
+                      entry.delta >= 0 ? 'text-[#10b981]' : 'text-[#0891b2]'
                     }`}
                   >
                     {entry.delta >= 0 ? `+${entry.delta}` : entry.delta}
@@ -628,14 +628,14 @@ export function ProfileView({
       {/* Section 3: Local-Only Privacy & Clear My Data */}
       <section
         aria-label={t.settings.updatesPrivacyLabel}
-        className="rounded-3xl border border-teal-200/80 bg-gradient-to-l from-[#F4FCFA] via-white to-[#FFF7EC] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hm-shadow-card"
+        className="rounded-3xl border border-sky-200/80 bg-gradient-to-l from-[#f0fdfa] via-white to-[#FFF7EC] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hm-shadow-card"
       >
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-2 text-xs font-extrabold text-[#059669]">
+          <div className="inline-flex items-center gap-2 text-xs font-extrabold text-[#10b981]">
             <Lock className="w-4 h-4 shrink-0" />
             <span>{t.settings.updatesPrivacyLabel}</span>
           </div>
-          <h2 className="font-display text-lg font-extrabold text-[#0F4C5C]">
+          <h2 className="font-display text-lg font-extrabold text-[#0f2f4f]">
             {t.settings.updatesPrivacyHeading}
           </h2>
           <p className="text-xs text-slate-600 leading-relaxed">

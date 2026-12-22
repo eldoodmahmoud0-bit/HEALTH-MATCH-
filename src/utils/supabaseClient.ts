@@ -217,6 +217,22 @@ export async function fetchAppSettingsFromSupabase(): Promise<Partial<AppMainten
         typeof row.welcome_audio_url === 'string' && row.welcome_audio_url.trim()
           ? row.welcome_audio_url.trim()
           : undefined,
+      logo_url:
+        typeof row.logo_url === 'string' && row.logo_url.trim()
+          ? row.logo_url.trim()
+          : undefined,
+      brand_name:
+        typeof row.brand_name === 'string' && row.brand_name.trim()
+          ? row.brand_name.trim()
+          : undefined,
+      app_slogan_ar:
+        typeof row.app_slogan_ar === 'string' && row.app_slogan_ar.trim()
+          ? row.app_slogan_ar.trim()
+          : undefined,
+      app_slogan_en:
+        typeof row.app_slogan_en === 'string' && row.app_slogan_en.trim()
+          ? row.app_slogan_en.trim()
+          : undefined,
       storageSource: 'supabase',
       supabaseConfigured: true,
     };
@@ -253,7 +269,11 @@ export function subscribeToAppSettingsRealtime(
             Array.isArray(row.bg_music_tracks) ||
             typeof row.ramadan_section_enabled === 'boolean' ||
             typeof row.new_year_section_enabled === 'boolean' ||
-            typeof row.welcome_audio_url === 'string'
+            typeof row.welcome_audio_url === 'string' ||
+            typeof row.logo_url === 'string' ||
+            typeof row.brand_name === 'string' ||
+            typeof row.app_slogan_ar === 'string' ||
+            typeof row.app_slogan_en === 'string'
           ) {
             onUpdate({
               id: 1,
@@ -285,6 +305,22 @@ export function subscribeToAppSettingsRealtime(
               welcome_audio_url:
                 typeof row.welcome_audio_url === 'string' && row.welcome_audio_url.trim()
                   ? row.welcome_audio_url.trim()
+                  : undefined,
+              logo_url:
+                typeof row.logo_url === 'string' && row.logo_url.trim()
+                  ? row.logo_url.trim()
+                  : undefined,
+              brand_name:
+                typeof row.brand_name === 'string' && row.brand_name.trim()
+                  ? row.brand_name.trim()
+                  : undefined,
+              app_slogan_ar:
+                typeof row.app_slogan_ar === 'string' && row.app_slogan_ar.trim()
+                  ? row.app_slogan_ar.trim()
+                  : undefined,
+              app_slogan_en:
+                typeof row.app_slogan_en === 'string' && row.app_slogan_en.trim()
+                  ? row.app_slogan_en.trim()
                   : undefined,
               storageSource: 'supabase',
               supabaseConfigured: true,

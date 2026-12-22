@@ -174,13 +174,13 @@ export function DeliveryView({
   return (
     <div className="space-y-10 pb-16">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-orange-200/70 pb-6">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-sky-200/70 pb-6">
         <div>
-          <div className="flex items-center gap-2 text-xs font-extrabold text-[#FF5E1A]">
+          <div className="flex items-center gap-2 text-xs font-extrabold text-[#0891b2]">
             <Truck className="w-4 h-4" />
             <span>{t.common.branchCountLabel}</span>
           </div>
-          <h1 className="font-display text-2xl md:text-3xl font-extrabold text-[#0F4C5C] dark:text-teal-100 mt-1">
+          <h1 className="font-display text-2xl md:text-3xl font-extrabold text-[#0f2f4f] dark:text-slate-100 mt-1">
             {t.delivery.title}
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">
@@ -192,7 +192,7 @@ export function DeliveryView({
           <a
             href="tel:15260"
             onClick={() => playHapticFeedback('tap')}
-            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-5 py-2.5 text-sm font-bold text-white shadow-sm shadow-orange-500/25 hover:from-[#E64D0D] hover:to-[#F57C00] transition-all min-h-[44px] font-mono tabular-nums whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-[#0891b2] to-[#0d9488] px-5 py-2.5 text-sm font-bold text-white shadow-sm shadow-sky-500/25 hover:from-[#0e7490] hover:to-[#0891b2] transition-all min-h-[44px] font-mono tabular-nums whitespace-nowrap shrink-0"
           >
             <Phone className="w-4 h-4" />
             <span>{t.common.call15260}</span>
@@ -203,7 +203,7 @@ export function DeliveryView({
               playHapticFeedback('tap');
               onNavigate('branches');
             }}
-            className="rounded-xl border border-teal-200 bg-[#F0FDFA] px-4 py-2.5 text-xs sm:text-sm font-bold text-[#0F4C5C] hover:border-teal-400 transition-colors min-h-[44px] whitespace-nowrap shrink-0"
+            className="rounded-xl border border-sky-200 bg-[#ecfeff] px-4 py-2.5 text-xs sm:text-sm font-bold text-[#0f2f4f] hover:border-sky-400 transition-colors min-h-[44px] whitespace-nowrap shrink-0"
           >
             {t.common.branchCountLabel}
           </button>
@@ -219,12 +219,12 @@ export function DeliveryView({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-            className="rounded-2xl border border-emerald-300 bg-gradient-to-l from-emerald-50 via-[#F0FDF4] to-teal-50 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hm-shadow-card"
+            className="rounded-2xl border border-emerald-300 bg-gradient-to-l from-emerald-50 via-[#F0FDF4] to-sky-50 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hm-shadow-card"
           >
             <div className="flex items-start gap-3">
-              <CheckCircle2 className="w-6 h-6 text-[#059669] shrink-0 mt-0.5" />
+              <CheckCircle2 className="w-6 h-6 text-[#10b981] shrink-0 mt-0.5" />
               <div>
-                <h2 className="font-display text-base font-extrabold text-[#0F4C5C]">
+                <h2 className="font-display text-base font-extrabold text-[#0f2f4f]">
                   تم تسجيل طلب الدليفري بنجاح (#{justSubmittedId})
                 </h2>
                 <p className="text-xs sm:text-sm text-emerald-900 mt-0.5">
@@ -235,7 +235,7 @@ export function DeliveryView({
             <button
               type="button"
               onClick={() => setJustSubmittedId(null)}
-              className="rounded-xl bg-white border border-emerald-300 px-4 py-2 text-xs font-bold text-[#0F4C5C] hover:bg-emerald-50 active:scale-[0.97] self-start sm:self-auto"
+              className="rounded-xl bg-white border border-emerald-300 px-4 py-2 text-xs font-bold text-[#0f2f4f] hover:bg-emerald-50 active:scale-[0.97] self-start sm:self-auto"
             >
               حسناً
             </button>
@@ -249,11 +249,11 @@ export function DeliveryView({
         <form
           id="delivery-page-form"
           onSubmit={handleSubmit}
-          className="lg:col-span-7 rounded-3xl border border-orange-200/80 bg-white p-6 space-y-6 hm-shadow-card"
+          className="lg:col-span-7 rounded-3xl border border-sky-200/80 bg-white p-6 space-y-6 hm-shadow-card"
         >
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-orange-100 pb-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-sky-100 pb-4">
             <div>
-              <h2 className="font-display text-lg font-extrabold text-[#0F4C5C]">
+              <h2 className="font-display text-lg font-extrabold text-[#0f2f4f]">
                 بيانات وعنوان الدليفري
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
@@ -261,7 +261,7 @@ export function DeliveryView({
               </p>
             </div>
 
-            <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-[#FFF4E6] border border-orange-200/70 p-1 shrink-0">
+            <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-[#ecfeff] border border-sky-200/70 p-1 shrink-0">
               <button
                 type="button"
                 onClick={() => {
@@ -270,7 +270,7 @@ export function DeliveryView({
                 }}
                 className={`rounded-lg px-3.5 py-2 text-xs font-bold transition-colors min-h-[38px] whitespace-nowrap ${
                   fulfillmentType === 'delivery'
-                    ? 'bg-white text-[#FF5E1A] shadow-xs'
+                    ? 'bg-white text-[#0891b2] shadow-xs'
                     : 'text-slate-600'
                 }`}
               >
@@ -284,7 +284,7 @@ export function DeliveryView({
                 }}
                 className={`rounded-lg px-3.5 py-2 text-xs font-bold transition-colors min-h-[38px] whitespace-nowrap ${
                   fulfillmentType === 'pickup'
-                    ? 'bg-white text-[#FF5E1A] shadow-xs'
+                    ? 'bg-white text-[#0891b2] shadow-xs'
                     : 'text-slate-600'
                 }`}
               >
@@ -296,8 +296,8 @@ export function DeliveryView({
           {/* Branch & Area */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="flex items-center gap-1.5 text-xs font-bold text-[#0F4C5C] mb-1.5">
-                <MapPin className="w-3.5 h-3.5 text-[#FF5E1A]" />
+              <label className="flex items-center gap-1.5 text-xs font-bold text-[#0f2f4f] mb-1.5">
+                <MapPin className="w-3.5 h-3.5 text-[#0891b2]" />
                 <span>{t.delivery.selectedBranchLabel}</span>
               </label>
               <select
@@ -306,7 +306,7 @@ export function DeliveryView({
                   playHapticFeedback('tap');
                   onChangeBranch(e.target.value);
                 }}
-                className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm font-medium text-[#0F4C5C] min-h-[44px] focus:border-[#FF5E1A] focus:outline-none"
+                className="w-full rounded-xl border border-sky-200 bg-white px-3.5 py-2.5 text-sm font-medium text-[#0f2f4f] min-h-[44px] focus:border-[#0891b2] focus:outline-none"
               >
                 {BRANCH_SEEDS.map((b) => (
                   <option key={b.id} value={b.name}>
@@ -317,14 +317,14 @@ export function DeliveryView({
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
+              <label className="block text-xs font-bold text-[#0f2f4f] mb-1.5">
                 {isAr ? 'المنطقة / الحي' : 'District / Area'}
               </label>
               <select
                 value={area}
                 onChange={(e) => setArea(e.target.value)}
                 disabled={fulfillmentType === 'pickup'}
-                className="w-full rounded-xl border border-orange-200 bg-white px-3.5 py-2.5 text-sm font-medium text-[#0F4C5C] min-h-[44px] disabled:bg-orange-50/40 disabled:text-slate-400 focus:border-[#FF5E1A] focus:outline-none"
+                className="w-full rounded-xl border border-sky-200 bg-white px-3.5 py-2.5 text-sm font-medium text-[#0f2f4f] min-h-[44px] disabled:bg-sky-50/40 disabled:text-slate-400 focus:border-[#0891b2] focus:outline-none"
               >
                 {ALEX_COAST_AREAS.map((a) => (
                   <option key={a} value={a}>
@@ -338,7 +338,7 @@ export function DeliveryView({
           {/* Customer Contact */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
+              <label className="block text-xs font-bold text-[#0f2f4f] mb-1.5">
                 {t.onboarding.nameLabel}
               </label>
               <input
@@ -347,12 +347,12 @@ export function DeliveryView({
                 value={customerName}
                 onChange={(e) => setCustomerName(e.target.value)}
                 placeholder={t.onboarding.namePlaceholder}
-                className="w-full rounded-xl border border-orange-200 px-3.5 py-2.5 text-sm min-h-[44px] focus:border-[#FF5E1A] focus:outline-none"
+                className="w-full rounded-xl border border-sky-200 px-3.5 py-2.5 text-sm min-h-[44px] focus:border-[#0891b2] focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
+              <label className="block text-xs font-bold text-[#0f2f4f] mb-1.5">
                 {t.delivery.phoneLabel}
               </label>
               <input
@@ -362,7 +362,7 @@ export function DeliveryView({
                 onChange={(e) => setCustomerPhone(e.target.value)}
                 placeholder="01000000000"
                 dir="ltr"
-                className="w-full rounded-xl border border-orange-200 px-3.5 py-2.5 text-sm font-mono tabular-nums text-start min-h-[44px] focus:border-[#FF5E1A] focus:outline-none"
+                className="w-full rounded-xl border border-sky-200 px-3.5 py-2.5 text-sm font-mono tabular-nums text-start min-h-[44px] focus:border-[#0891b2] focus:outline-none"
               />
             </div>
           </div>
@@ -371,7 +371,7 @@ export function DeliveryView({
           {fulfillmentType === 'delivery' && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
+                <label className="block text-xs font-bold text-[#0f2f4f] mb-1.5">
                   {t.delivery.addressLabel}
                 </label>
                 <input
@@ -380,12 +380,12 @@ export function DeliveryView({
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
                   placeholder={t.delivery.addressPlaceholder}
-                  className="w-full rounded-xl border border-orange-200 px-3.5 py-2.5 text-sm min-h-[44px] focus:border-[#FF5E1A] focus:outline-none"
+                  className="w-full rounded-xl border border-sky-200 px-3.5 py-2.5 text-sm min-h-[44px] focus:border-[#0891b2] focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
+                <label className="block text-xs font-bold text-[#0f2f4f] mb-1.5">
                   {isAr ? 'علامة مميزة (اختياري)' : 'Landmark (Optional)'}
                 </label>
                 <input
@@ -393,7 +393,7 @@ export function DeliveryView({
                   value={landmark}
                   onChange={(e) => setLandmark(e.target.value)}
                   placeholder={isAr ? 'مثال: بجوار صيدلية أو محطة الترام' : 'e.g. Near pharmacy or station'}
-                  className="w-full rounded-xl border border-orange-200 px-3.5 py-2.5 text-sm min-h-[44px] focus:border-[#FF5E1A] focus:outline-none"
+                  className="w-full rounded-xl border border-sky-200 px-3.5 py-2.5 text-sm min-h-[44px] focus:border-[#0891b2] focus:outline-none"
                 />
               </div>
             </div>
@@ -402,7 +402,7 @@ export function DeliveryView({
           {/* Timing & Payment */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <p className="text-xs font-bold text-[#0F4C5C]">{isAr ? 'توقيت التوصيل' : 'Delivery Timing'}</p>
+              <p className="text-xs font-bold text-[#0f2f4f]">{isAr ? 'توقيت التوصيل' : 'Delivery Timing'}</p>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
@@ -412,8 +412,8 @@ export function DeliveryView({
                   }}
                   className={`rounded-xl border py-2.5 px-3 text-xs font-bold min-h-[42px] ${
                     deliverySlot === 'instant'
-                      ? 'border-[#FF5E1A] bg-[#FFF5EA] text-[#FF5E1A]'
-                      : 'border-orange-200 text-[#0F4C5C]'
+                      ? 'border-[#0891b2] bg-[#ecfeff] text-[#0891b2]'
+                      : 'border-sky-200 text-[#0f2f4f]'
                   }`}
                 >
                   {isAr ? 'توصيل فوري الآن' : 'Instant Now'}
@@ -426,8 +426,8 @@ export function DeliveryView({
                   }}
                   className={`rounded-xl border py-2.5 px-3 text-xs font-bold min-h-[42px] ${
                     deliverySlot === 'scheduled'
-                      ? 'border-[#FF5E1A] bg-[#FFF5EA] text-[#FF5E1A]'
-                      : 'border-orange-200 text-[#0F4C5C]'
+                      ? 'border-[#0891b2] bg-[#ecfeff] text-[#0891b2]'
+                      : 'border-sky-200 text-[#0f2f4f]'
                   }`}
                 >
                   {isAr ? 'موعد مسائي مجدول' : 'Scheduled Evening'}
@@ -436,7 +436,7 @@ export function DeliveryView({
             </div>
 
             <div className="space-y-1.5">
-              <p className="text-xs font-bold text-[#0F4C5C]">{isAr ? 'طريقة الدفع' : 'Payment Method'}</p>
+              <p className="text-xs font-bold text-[#0f2f4f]">{isAr ? 'طريقة الدفع' : 'Payment Method'}</p>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
@@ -446,8 +446,8 @@ export function DeliveryView({
                   }}
                   className={`rounded-xl border py-2.5 px-3 text-xs font-bold min-h-[42px] ${
                     paymentMethod === 'cod'
-                      ? 'border-[#FF5E1A] bg-[#FFF5EA] text-[#FF5E1A]'
-                      : 'border-orange-200 text-[#0F4C5C]'
+                      ? 'border-[#0891b2] bg-[#ecfeff] text-[#0891b2]'
+                      : 'border-sky-200 text-[#0f2f4f]'
                   }`}
                 >
                   {isAr ? 'كاش عند الاستلام' : 'Cash on Delivery'}
@@ -460,8 +460,8 @@ export function DeliveryView({
                   }}
                   className={`rounded-xl border py-2.5 px-3 text-xs font-bold min-h-[42px] ${
                     paymentMethod === 'card'
-                      ? 'border-[#FF5E1A] bg-[#FFF5EA] text-[#FF5E1A]'
-                      : 'border-orange-200 text-[#0F4C5C]'
+                      ? 'border-[#0891b2] bg-[#ecfeff] text-[#0891b2]'
+                      : 'border-sky-200 text-[#0f2f4f]'
                   }`}
                 >
                   {isAr ? 'بالبطاقة عند الاستلام' : 'Card on Delivery'}
@@ -471,7 +471,7 @@ export function DeliveryView({
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-[#0F4C5C] mb-1.5">
+            <label className="block text-xs font-bold text-[#0f2f4f] mb-1.5">
               {t.delivery.notesLabel}
             </label>
             <input
@@ -479,22 +479,22 @@ export function DeliveryView({
               value={courierNotes}
               onChange={(e) => setCourierNotes(e.target.value)}
               placeholder={t.delivery.notesLabel}
-              className="w-full rounded-xl border border-orange-200 px-3.5 py-2.5 text-sm min-h-[44px] focus:border-[#FF5E1A] focus:outline-none"
+              className="w-full rounded-xl border border-sky-200 px-3.5 py-2.5 text-sm min-h-[44px] focus:border-[#0891b2] focus:outline-none"
             />
           </div>
         </form>
 
         {/* Left Column: Cart & Summary */}
         <div className="lg:col-span-5 space-y-6">
-          <div className="rounded-3xl border border-orange-200/80 bg-gradient-to-b from-white to-[#FFFDF9] p-6 space-y-5 hm-shadow-card">
-            <div className="flex items-center justify-between gap-2 border-b border-orange-100 pb-3.5">
+          <div className="rounded-3xl border border-sky-200/80 bg-gradient-to-b from-white to-[#f8fcff] p-6 space-y-5 hm-shadow-card">
+            <div className="flex items-center justify-between gap-2 border-b border-sky-100 pb-3.5">
               <div className="flex items-center gap-2">
-                <ShoppingBag className="w-5 h-5 text-[#FF5E1A]" />
-                <h2 className="font-display text-lg font-extrabold text-[#0F4C5C]">
+                <ShoppingBag className="w-5 h-5 text-[#0891b2]" />
+                <h2 className="font-display text-lg font-extrabold text-[#0f2f4f]">
                   سلة الدليفري ({items.reduce((s, i) => s + i.quantity, 0)})
                 </h2>
               </div>
-              <span className="text-xs font-bold text-[#FF5E1A] tabular-nums">
+              <span className="text-xs font-bold text-[#0891b2] tabular-nums">
                 {branchInfo.deliveryEta}
               </span>
             </div>
@@ -503,9 +503,9 @@ export function DeliveryView({
 
             {items.length === 0 ? (
               <div className="space-y-4">
-                <div className="rounded-xl border border-dashed border-orange-300 bg-[#FFF9F2] p-6 text-center space-y-2">
-                  <ShoppingBag className="w-7 h-7 text-[#FF8A00] mx-auto" />
-                  <p className="text-sm font-bold text-[#0F4C5C]">
+                <div className="rounded-xl border border-dashed border-sky-300 bg-[#f0fdfa] p-6 text-center space-y-2">
+                  <ShoppingBag className="w-7 h-7 text-[#0d9488] mx-auto" />
+                  <p className="text-sm font-bold text-[#0f2f4f]">
                     سلة الدليفري فارغة حالياً
                   </p>
                   <p className="text-xs text-slate-500">
@@ -514,18 +514,18 @@ export function DeliveryView({
                 </div>
 
                 <div className="space-y-2.5">
-                  <p className="text-xs font-bold text-[#0F4C5C]">
+                  <p className="text-xs font-bold text-[#0f2f4f]">
                     إضافة سريعة (منتجات مصرية مطابقة لملفك)
                   </p>
                   {quickSafeSuggestions.map((prod) => (
                     <div
                       key={prod.id}
-                      className="flex items-center justify-between gap-3 rounded-xl border border-orange-200/70 p-2.5"
+                      className="flex items-center justify-between gap-3 rounded-xl border border-sky-200/70 p-2.5"
                     >
                       <div className="flex items-center gap-2.5 min-w-0 flex-1">
                         <ProductStudioImage product={prod} variant="thumb" />
                         <div className="min-w-0">
-                          <p className="text-xs font-bold text-[#0F4C5C] truncate">
+                          <p className="text-xs font-bold text-[#0f2f4f] truncate">
                             {prod.name}
                           </p>
                           <p className="text-[11px] text-slate-500">
@@ -539,7 +539,7 @@ export function DeliveryView({
                           playHapticFeedback('success');
                           onAddToCart(prod);
                         }}
-                        className="rounded-lg bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] px-3 py-1.5 text-xs font-bold text-white hover:from-[#E64D0D] hover:to-[#F57C00] whitespace-nowrap shrink-0 min-h-[34px]"
+                        className="rounded-lg bg-gradient-to-l from-[#0891b2] to-[#0d9488] px-3 py-1.5 text-xs font-bold text-white hover:from-[#0e7490] hover:to-[#0891b2] whitespace-nowrap shrink-0 min-h-[34px]"
                       >
                         + أضف
                       </button>
@@ -551,7 +551,7 @@ export function DeliveryView({
                       playHapticFeedback('tap');
                       onNavigate('home');
                     }}
-                    className="w-full rounded-xl border border-teal-200 bg-[#F0FDFA] py-2.5 text-xs font-bold text-[#0F4C5C] hover:border-[#FF5E1A]"
+                    className="w-full rounded-xl border border-sky-200 bg-[#ecfeff] py-2.5 text-xs font-bold text-[#0f2f4f] hover:border-[#0891b2]"
                   >
                     استعراض كافة المنتجات المصرية
                   </button>
@@ -563,12 +563,12 @@ export function DeliveryView({
                   {items.map((item) => (
                     <div
                       key={item.product.id}
-                      className="flex items-center justify-between gap-3 rounded-2xl border border-orange-200/70 bg-gradient-to-l from-[#FFF9F2] to-white p-3"
+                      className="flex items-center justify-between gap-3 rounded-2xl border border-sky-200/70 bg-gradient-to-l from-[#f0fdfa] to-white p-3"
                     >
                       <div className="flex items-center gap-2.5 min-w-0 flex-1">
                         <ProductStudioImage product={item.product} variant="thumb" />
                         <div className="min-w-0 flex-1">
-                          <p className="text-xs sm:text-sm font-bold text-[#0F4C5C] truncate">
+                          <p className="text-xs sm:text-sm font-bold text-[#0f2f4f] truncate">
                             {item.product.name}
                           </p>
                           <p className="text-xs text-slate-500">
@@ -585,11 +585,11 @@ export function DeliveryView({
                             onUpdateQty(item.product.id, -1);
                           }}
                           aria-label="إنقاص الكمية"
-                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-orange-200 bg-white text-[#0F4C5C] hover:bg-[#FFF5EA] active:scale-[0.94]"
+                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-sky-200 bg-white text-[#0f2f4f] hover:bg-[#ecfeff] active:scale-[0.94]"
                         >
                           <Minus className="w-3.5 h-3.5" />
                         </button>
-                        <span className="w-5 text-center text-xs font-bold text-[#0F4C5C] tabular-nums">
+                        <span className="w-5 text-center text-xs font-bold text-[#0f2f4f] tabular-nums">
                           {item.quantity}
                         </span>
                         <button
@@ -599,7 +599,7 @@ export function DeliveryView({
                             onUpdateQty(item.product.id, 1);
                           }}
                           aria-label="زيادة الكمية"
-                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-orange-200 bg-white text-[#0F4C5C] hover:bg-[#FFF5EA] active:scale-[0.94]"
+                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-sky-200 bg-white text-[#0f2f4f] hover:bg-[#ecfeff] active:scale-[0.94]"
                         >
                           <Plus className="w-3.5 h-3.5" />
                         </button>
@@ -619,12 +619,12 @@ export function DeliveryView({
                   ))}
                 </div>
 
-                <div className="border-t border-orange-100 pt-4 space-y-2 text-xs text-slate-600 tabular-nums">
+                <div className="border-t border-sky-100 pt-4 space-y-2 text-xs text-slate-600 tabular-nums">
                   <div className="flex justify-between">
                     <span>
                       {t.nav.delivery} ({selectedBranchName})
                     </span>
-                    <span className="font-semibold text-[#059669]">
+                    <span className="font-semibold text-[#10b981]">
                       {fulfillmentType === 'pickup'
                         ? isAr
                           ? 'استلام من الفرع'
@@ -635,12 +635,12 @@ export function DeliveryView({
                     </span>
                   </div>
                   {activeReward && (
-                    <div className="flex justify-between text-[#FF5E1A] font-bold">
+                    <div className="flex justify-between text-[#0891b2] font-bold">
                       <span>{isAr ? 'المكافأة المفعلة' : 'Active Reward'}</span>
                       <span>{activeReward.title}</span>
                     </div>
                   )}
-                  <div className="flex justify-between text-base font-extrabold text-[#0F4C5C] pt-2 border-t border-orange-100">
+                  <div className="flex justify-between text-base font-extrabold text-[#0f2f4f] pt-2 border-t border-sky-100">
                     <span>{isAr ? 'إجمالي القطع' : 'Total Items'}</span>
                     <span>
                       {itemsCount} {isAr ? 'منتجات' : 'items'}
@@ -651,7 +651,7 @@ export function DeliveryView({
                 <button
                   type="submit"
                   form="delivery-page-form"
-                  className="w-full rounded-xl bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] py-3.5 text-sm font-bold text-white shadow-sm shadow-orange-500/25 hover:from-[#E64D0D] hover:to-[#F57C00] transition-all min-h-[46px]"
+                  className="w-full rounded-xl bg-gradient-to-l from-[#0891b2] to-[#0d9488] py-3.5 text-sm font-bold text-white shadow-sm shadow-sky-500/25 hover:from-[#0e7490] hover:to-[#0891b2] transition-all min-h-[46px]"
                 >
                   {t.delivery.submitOrderBtn}
                 </button>
@@ -665,8 +665,8 @@ export function DeliveryView({
       <section aria-label={t.delivery.activeOrdersTitle} className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <PackageCheck className="w-5 h-5 text-[#FF5E1A]" />
-            <h2 className="font-display text-xl font-extrabold text-[#0F4C5C] dark:text-teal-100">
+            <PackageCheck className="w-5 h-5 text-[#0891b2]" />
+            <h2 className="font-display text-xl font-extrabold text-[#0f2f4f] dark:text-slate-100">
               {t.delivery.activeOrdersTitle}
             </h2>
           </div>
@@ -676,7 +676,7 @@ export function DeliveryView({
         </div>
 
         {/* Live Google Map Courier Tracker */}
-        <div className="rounded-3xl border border-orange-200/80 bg-white p-4 sm:p-5 space-y-4 hm-shadow-card">
+        <div className="rounded-3xl border border-sky-200/80 bg-white p-4 sm:p-5 space-y-4 hm-shadow-card">
           <LiveDeliveryMap
             mapsApiKey={mapsApiKey}
             branchSeed={trackedBranchSeed}
@@ -694,9 +694,9 @@ export function DeliveryView({
         </div>
 
         {orders.length === 0 ? (
-          <div className="rounded-3xl border border-orange-200/80 bg-gradient-to-br from-[#FFF4E6] via-[#FFF9F2] to-[#ECFDF5] p-8 text-center space-y-2 hm-shadow-card">
-            <Clock className="w-7 h-7 text-[#FF8A00] mx-auto hm-float-slow" />
-            <p className="text-sm font-bold text-[#0F4C5C]">
+          <div className="rounded-3xl border border-sky-200/80 bg-gradient-to-br from-[#ecfeff] via-[#f0fdfa] to-[#ECFDF5] p-8 text-center space-y-2 hm-shadow-card">
+            <Clock className="w-7 h-7 text-[#0d9488] mx-auto hm-float-slow" />
+            <p className="text-sm font-bold text-[#0f2f4f]">
               {t.delivery.noOrders}
             </p>
             <p className="text-xs text-slate-500">
@@ -712,13 +712,13 @@ export function DeliveryView({
                 <article
                   key={order.id}
                   className={`rounded-3xl border bg-white p-5 sm:p-6 space-y-5 transition-all hm-shadow-card ${
-                    isTracked ? 'border-[#FF5E1A] ring-2 ring-[#FF5E1A]/20' : 'border-orange-200/70'
+                    isTracked ? 'border-[#0891b2] ring-2 ring-[#0891b2]/20' : 'border-sky-200/70'
                   }`}
                 >
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-orange-100 pb-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-sky-100 pb-4">
                     <div>
                       <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 tabular-nums">
-                        <span className="font-mono font-bold text-[#FF5E1A]">#{order.id}</span>
+                        <span className="font-mono font-bold text-[#0891b2]">#{order.id}</span>
                         <span>·</span>
                         <span>{order.createdAt}</span>
                         <span>·</span>
@@ -726,7 +726,7 @@ export function DeliveryView({
                         <span>·</span>
                         <span>{order.eta}</span>
                       </div>
-                      <h3 className="font-display text-base font-extrabold text-[#0F4C5C] mt-1">
+                      <h3 className="font-display text-base font-extrabold text-[#0f2f4f] mt-1">
                         {order.customerName} — {order.area} ({order.address})
                       </h3>
                       <p className="text-xs text-slate-600 mt-0.5">
@@ -735,7 +735,7 @@ export function DeliveryView({
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-                      <span className="font-display text-base font-extrabold text-[#0F4C5C] tabular-nums">
+                      <span className="font-display text-base font-extrabold text-[#0f2f4f] tabular-nums">
                         {order.itemsCount} {isAr ? 'منتجات' : 'items'}
                       </span>
                       {orders.length > 1 && (
@@ -747,8 +747,8 @@ export function DeliveryView({
                           }}
                           className={`rounded-xl border px-3 py-2 text-xs font-bold min-h-[38px] whitespace-nowrap ${
                             isTracked
-                              ? 'border-[#FF5E1A] bg-gradient-to-l from-[#FF5E1A] to-[#FF8A00] text-white'
-                              : 'border-orange-200 bg-white text-[#0F4C5C] hover:border-[#FF5E1A]'
+                              ? 'border-[#0891b2] bg-gradient-to-l from-[#0891b2] to-[#0d9488] text-white'
+                              : 'border-sky-200 bg-white text-[#0f2f4f] hover:border-[#0891b2]'
                           }`}
                         >
                           {isTracked ? (isAr ? 'يتم تتبعه على الخريطة' : 'Tracked') : (isAr ? 'عرض على الخريطة' : 'Track')}
@@ -761,7 +761,7 @@ export function DeliveryView({
                             playHapticFeedback('tap');
                             onAdvanceOrderStage(order.id);
                           }}
-                          className="rounded-xl border border-[#FF5E1A] bg-[#FFF5EA] px-3.5 py-2 text-xs font-bold text-[#FF5E1A] hover:bg-[#FF5E1A] hover:text-white transition-colors min-h-[38px] whitespace-nowrap"
+                          className="rounded-xl border border-[#0891b2] bg-[#ecfeff] px-3.5 py-2 text-xs font-bold text-[#0891b2] hover:bg-[#0891b2] hover:text-white transition-colors min-h-[38px] whitespace-nowrap"
                         >
                           {t.admin.advanceStageBtn}
                         </button>
@@ -779,19 +779,19 @@ export function DeliveryView({
                           key={label}
                           className={`rounded-xl border p-3 transition-colors ${
                             current
-                              ? 'border-[#FF5E1A] bg-[#FFF5EA]'
+                              ? 'border-[#0891b2] bg-[#ecfeff]'
                               : done
                                 ? 'border-emerald-200 bg-emerald-50/70'
-                                : 'border-orange-100 bg-[#FFFCF7]'
+                                : 'border-sky-100 bg-[#f8fcff]'
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2 text-xs font-bold">
                             <span
                               className={
                                 current
-                                  ? 'text-[#FF5E1A]'
+                                  ? 'text-[#0891b2]'
                                   : done
-                                    ? 'text-[#059669]'
+                                    ? 'text-[#10b981]'
                                     : 'text-slate-400'
                               }
                             >
@@ -800,7 +800,7 @@ export function DeliveryView({
                             {done && (
                               <CheckCircle2
                                 className={`w-4 h-4 shrink-0 ${
-                                  current ? 'text-[#FF5E1A]' : 'text-[#059669]'
+                                  current ? 'text-[#0891b2]' : 'text-[#10b981]'
                                 }`}
                               />
                             )}
