@@ -302,9 +302,9 @@ export function EntryScreen3D({
           onPointerLeave={handlePointerLeave}
           className="hm-entry-card rounded-[28px] border border-white/25 bg-white/[0.11] px-6 py-9 text-center backdrop-blur-[18px]"
         >
-          <div className="hm-entry-z-badge mx-auto mb-5 grid h-28 w-28 place-items-center rounded-[28px] bg-white/95 p-3 shadow-[0_22px_42px_rgba(6,182,212,0.45),0_0_0_1px_rgba(255,255,255,0.75)]">
+          <div className="hm-entry-z-badge mx-auto mb-5 grid h-32 w-32 place-items-center rounded-[30px] bg-white p-1.5 shadow-[0_22px_42px_rgba(6,182,212,0.45),0_0_0_1px_rgba(255,255,255,0.75)]">
             <HealthMatchLogo
-              className="w-20 h-20"
+              className="w-[7.25rem] h-[7.25rem] border-0 shadow-none"
               srcOverride={appSettings.logo_url}
               altOverride={appSettings.brand_name || DEFAULT_BRAND_NAME}
             />

@@ -7,7 +7,7 @@ interface LogoProps {
 }
 
 export const HEALTH_MATCH_DEFAULT_LOGO_URL =
-  '/assets/aistudio/Gemini_Generated_Image_7rsi6t7rsi6t7rsi_fd7caffa.jpg';
+  '/assets/aistudio/Gemini_Generated_Image_a1082149c6ede6bc_56146818.png';
 
 export const HEALTH_MATCH_LOGO_URL = HEALTH_MATCH_DEFAULT_LOGO_URL;
 
@@ -17,7 +17,7 @@ export const DEFAULT_SLOGAN_EN =
   'Your health is our priority — smart allergy matching & safe offers';
 
 type LogoListener = (url: string) => void;
-const BRAND_LOGO_CACHE_KEY = 'health_match_brand_logo_url_v1';
+const BRAND_LOGO_CACHE_KEY = 'health_match_brand_logo_url_v2';
 
 let activeLogoUrl = (() => {
   try {
@@ -93,7 +93,7 @@ export function HealthMatchLogo({
         onError={() => setLoadFailed(true)}
         className={
           isDefaultLogo
-            ? 'h-full w-full object-cover object-[50%_46%] scale-[1.78]'
+            ? 'h-full w-full object-contain scale-[1.06] p-0.5'
             : 'h-full w-full object-contain p-0.5'
         }
       />

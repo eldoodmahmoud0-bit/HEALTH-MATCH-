@@ -3,7 +3,7 @@
 // Strictly bypasses supabase.co and app_settings (network-only) so maintenance mode
 // and live system status always reflect immediately on mobile devices.
 
-const CACHE_NAME = 'health-match-v9';
+const CACHE_NAME = 'health-match-v10';
 const SHELL_CACHE = `${CACHE_NAME}-shell`;
 const RUNTIME_CACHE = `${CACHE_NAME}-runtime`;
 const DATA_CACHE = `${CACHE_NAME}-data`;
@@ -22,7 +22,7 @@ const CORE_SHELL_ASSETS = [
   '/icon-512x512.png',
   '/pwa-maskable-512x512.png',
   '/apple-touch-icon.png',
-  '/assets/aistudio/Gemini_Generated_Image_7rsi6t7rsi6t7rsi_fd7caffa.jpg',
+  '/assets/aistudio/Gemini_Generated_Image_a1082149c6ede6bc_56146818.png',
   '/assets/branches/storefront.jpg',
   '/assets/branches/organic-aisle.jpg',
   '/assets/branches/gf-bakery.jpg',
