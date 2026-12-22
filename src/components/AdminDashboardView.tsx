@@ -225,18 +225,27 @@ export function AdminDashboardView({
   const fetchAdminStatus = useCallback(
     async (token: string | null) => {
       setStatusLoading(true);
+      const controller = new AbortController();
+      const timeoutId = window.setTimeout(() => controller.abort(), 5000);
       try {
         const res = await fetch('/api/admin/status', {
           headers: token ? { Authorization: `Bearer ${token}` } : {},
+          signal: controller.signal,
         });
+        if (!res.ok) throw new Error('status_error');
         const data = (await res.json()) as AdminStatusResponse;
         setStatus(data);
         if (token && !data.authenticated) {
           onSetAdminToken(null);
         }
       } catch {
-        setStatus({ configured: false, envConfigured: false, authenticated: false });
+        setStatus((prev) => ({
+          configured: prev?.configured ?? true,
+          envConfigured: prev?.envConfigured ?? false,
+          authenticated: false,
+        }));
       } finally {
+        window.clearTimeout(timeoutId);
         setStatusLoading(false);
       }
     },
@@ -426,36 +435,44 @@ export function AdminDashboardView({
 
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!passcodeInput.trim()) return;
+    const pass = passcodeInput.trim();
+    if (!pass) return;
     playHapticFeedback('tap');
     setAuthError(null);
     setAuthSuccess(null);
     setAuthSubmitting(true);
     const endpoint = status?.configured ? '/api/admin/login' : '/api/admin/claim';
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 6000);
     try {
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          passcode: passcodeInput.trim(),
+          passcode: pass,
           rememberDevice,
         }),
+        signal: controller.signal,
       });
-      const data = (await res.json()) as { token?: string; error?: string };
+      const data = (await res.json().catch(() => ({}))) as { token?: string; error?: string };
       if (!res.ok || !data.token) {
         setAuthError(
-          data.error ||
-            (isAr
-              ? 'كلمة السر غير صحيحة، حاول مرة أخرى.'
-              : 'Incorrect passcode, please try again.')
+          res.status === 401
+            ? isAr
+              ? 'كلمة السر غير صحيحة.'
+              : 'Incorrect passcode.'
+            : data.error ||
+                (isAr
+                  ? 'كلمة السر غير صحيحة.'
+                  : 'Incorrect passcode.')
         );
         return;
       }
       playHapticFeedback('success');
       setAuthSuccess(
         isAr
-          ? 'تم التفعيل بنجاح، جاري فتح لوحة الإدارة...'
-          : 'Activated successfully, opening admin panel...'
+          ? 'تم التفعيل بنجاح على هذا الجهاز.'
+          : 'Activated successfully on this device.'
       );
       window.setTimeout(() => {
         onSetAdminToken(data.token!);
@@ -466,12 +483,20 @@ export function AdminDashboardView({
           envConfigured: prev?.envConfigured || false,
           authenticated: true,
         }));
-      }, 350);
-    } catch {
+      }, 300);
+    } catch (err) {
+      const isTimeout = err instanceof DOMException && err.name === 'AbortError';
       setAuthError(
-        isAr ? 'حدث خطأ في الاتصال بالخادم.' : 'Network error connecting to server.'
+        isTimeout
+          ? isAr
+            ? 'انتهت مهلة الاتصال بالخادم — تأكد من الشبكة وحاول مرة أخرى.'
+            : 'Request timed out — check your connection and try again.'
+          : isAr
+            ? 'تعذر الاتصال بالخادم — تحقق من الإنترنت وحاول مجدداً.'
+            : 'Could not reach the server — check your connection and try again.'
       );
     } finally {
+      window.clearTimeout(timeoutId);
       setAuthSubmitting(false);
     }
   };
