@@ -88,10 +88,20 @@ interface AdminDashboardViewProps {
   onAppSettingsUpdated?: (settings: AppMaintenanceSettings) => void;
 }
 
+interface AdminAccountInfo {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  tier: 'executive' | 'lead';
+}
+
 interface AdminStatusResponse {
   configured: boolean;
   envConfigured: boolean;
   authenticated: boolean;
+  member?: AdminAccountInfo | null;
+  accounts?: AdminAccountInfo[];
 }
 
 type OwnerTab =
@@ -165,10 +175,24 @@ export function AdminDashboardView({
   const [statusLoading, setStatusLoading] = useState(true);
   const [passcodeInput, setPasscodeInput] = useState('');
   const [showPasscode, setShowPasscode] = useState(false);
-  const [authError, setAuthError] = useState<string | null>(null);
+  const [capsLockOn, setCapsLockOn] = useState(false);
+  const [failedAttempts, setFailedAttempts] = useState(0);
+  const [authError, setAuthError] = useState<{
+    kind: 'empty' | 'short' | 'wrong' | 'timeout' | 'network' | 'server';
+    title: string;
+    detail: string;
+  } | null>(null);
   const [authSuccess, setAuthSuccess] = useState<string | null>(null);
   const [rememberDevice, setRememberDevice] = useState(true);
   const [authSubmitting, setAuthSubmitting] = useState(false);
+  const passcodeInputRef = useRef<HTMLInputElement | null>(null);
+  const [selectedOwnerId, setSelectedOwnerId] = useState<string>(() => {
+    try {
+      return window.localStorage.getItem('hm_selected_owner_id') || 'mgr-mahmoud';
+    } catch {
+      return 'mgr-mahmoud';
+    }
+  });
 
   const [ownerTab, setOwnerTab] = useState<OwnerTab>('registrations');
   const [overview, setOverview] = useState<OwnerOverviewData | null>(null);
@@ -439,10 +463,50 @@ export function AdminDashboardView({
       .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
       .trim();
 
-  const handleAuthSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const focusPasscodeField = (selectAll = false) => {
+    window.setTimeout(() => {
+      const el = passcodeInputRef.current;
+      if (!el) return;
+      el.focus();
+      if (selectAll) el.select();
+    }, 20);
+  };
+
+  const handleClearAndRetry = () => {
+    playHapticFeedback('tap');
+    setPasscodeInput('');
+    setAuthError(null);
+    setAuthSuccess(null);
+    focusPasscodeField(false);
+  };
+
+  const performAuthAttempt = async () => {
     const pass = normalizePasscodeDigits(passcodeInput);
-    if (!pass) return;
+    if (!pass) {
+      playHapticFeedback('alert');
+      setAuthError({
+        kind: 'empty',
+        title: isAr ? 'يرجى إدخال كلمة السر أولاً.' : 'Please enter your passcode first.',
+        detail: isAr
+          ? 'اكتب كلمة السر المكوّنة من 6 خانات على الأقل ثم اضغط تفعيل.'
+          : 'Type a passcode of at least 6 characters and tap Activate.',
+      });
+      focusPasscodeField(false);
+      return;
+    }
+    if (pass.length < 6) {
+      playHapticFeedback('alert');
+      setAuthError({
+        kind: 'short',
+        title: isAr ? 'كلمة السر قصيرة جداً.' : 'Passcode is too short.',
+        detail: isAr
+          ? `أدخلت ${pass.length} ${pass.length === 1 ? 'خانة' : 'خانات'} فقط — يجب إدخال 6 خانات على الأقل دون مسافات.`
+          : `You entered ${pass.length} character${pass.length === 1 ? '' : 's'} — minimum is 6 characters.`,
+      });
+      focusPasscodeField(true);
+      return;
+    }
+
     playHapticFeedback('tap');
     setAuthError(null);
     setAuthSuccess(null);
@@ -450,6 +514,19 @@ export function AdminDashboardView({
     const endpoint = status?.configured ? '/api/admin/login' : '/api/admin/claim';
     const controller = new AbortController();
     const timeoutId = window.setTimeout(() => controller.abort(), 6000);
+    const availableAccounts: AdminAccountInfo[] =
+      status?.accounts && status.accounts.length > 0
+        ? status.accounts
+        : MANAGEMENT_FLOW_MEMBERS.map((m) => ({
+            id: m.id,
+            name: m.name,
+            email: m.email,
+            role: m.roleBadge,
+            tier: m.tier,
+          }));
+    const activeAccount =
+      availableAccounts.find((a) => a.id === selectedOwnerId) || availableAccounts[0];
+
     try {
       const res = await fetch(endpoint, {
         method: 'POST',
@@ -457,28 +534,53 @@ export function AdminDashboardView({
         body: JSON.stringify({
           passcode: pass,
           rememberDevice,
+          memberId: activeAccount?.id,
+          email: activeAccount?.email,
         }),
         signal: controller.signal,
       });
-      const data = (await res.json().catch(() => ({}))) as { token?: string; error?: string };
+      const data = (await res.json().catch(() => ({}))) as {
+        token?: string;
+        error?: string;
+        member?: AdminAccountInfo;
+      };
       if (!res.ok || !data.token) {
-        setAuthError(
-          res.status === 401
-            ? isAr
-              ? 'كلمة السر غير صحيحة.'
-              : 'Incorrect passcode.'
-            : data.error ||
-                (isAr
-                  ? 'كلمة السر غير صحيحة.'
-                  : 'Incorrect passcode.')
-        );
+        playHapticFeedback('alert');
+        if (res.status === 401) {
+          const nextAttempts = failedAttempts + 1;
+          setFailedAttempts(nextAttempts);
+          setAuthError({
+            kind: 'wrong',
+            title: isAr ? 'كلمة السر غير صحيحة.' : 'Incorrect passcode.',
+            detail: isAr
+              ? nextAttempts >= 2
+                ? `تأكد من الأرقام/الأحرف دون مسافات إضافية، أو اضغط أيقونة العين لمراجعة ما كتبته (المحاولة ${nextAttempts}).`
+                : 'تحقق من إدخال كلمة السر الصحيحة — يتم تحويل الأرقام العربية إلى إنجليزية تلقائياً.'
+              : nextAttempts >= 2
+                ? `Double-check your passcode without extra spaces, or tap the eye icon to review it (attempt ${nextAttempts}).`
+                : 'Check your passcode — Arabic digits are automatically converted to standard digits.',
+          });
+          focusPasscodeField(true);
+        } else {
+          setAuthError({
+            kind: 'server',
+            title:
+              data.error ||
+              (isAr ? 'تعذر إتمام تسجيل الدخول حالياً.' : 'Unable to complete login right now.'),
+            detail: isAr
+              ? 'حاول مرة أخرى بعد لحظات أو اضغط «إعادة المحاولة الآن».'
+              : 'Please try again in a moment or tap Retry.',
+          });
+        }
         return;
       }
       playHapticFeedback('success');
+      setFailedAttempts(0);
+      const loggedInMember = data.member || activeAccount;
       setAuthSuccess(
         isAr
-          ? 'تم التفعيل بنجاح على هذا الجهاز.'
-          : 'Activated successfully on this device.'
+          ? `تم التفعيل بنجاح — أهلاً ${loggedInMember?.name || ''}.`
+          : `Activated successfully — welcome ${loggedInMember?.name || ''}.`
       );
       window.setTimeout(() => {
         onSetAdminToken(data.token!);
@@ -488,23 +590,41 @@ export function AdminDashboardView({
           configured: true,
           envConfigured: prev?.envConfigured || false,
           authenticated: true,
+          member: loggedInMember || null,
+          accounts: prev?.accounts || availableAccounts,
         }));
       }, 300);
     } catch (err) {
+      playHapticFeedback('alert');
       const isTimeout = err instanceof DOMException && err.name === 'AbortError';
       setAuthError(
         isTimeout
-          ? isAr
-            ? 'انتهت مهلة الاتصال بالخادم — تأكد من الشبكة وحاول مرة أخرى.'
-            : 'Request timed out — check your connection and try again.'
-          : isAr
-            ? 'تعذر الاتصال بالخادم — تحقق من الإنترنت وحاول مجدداً.'
-            : 'Could not reach the server — check your connection and try again.'
+          ? {
+              kind: 'timeout',
+              title: isAr
+                ? 'انتهت مهلة الاتصال بالخادم (6 ثوانٍ).'
+                : 'Server request timed out (6s).',
+              detail: isAr
+                ? 'الشبكة بطيئة حالياً — تم الاحتفاظ بما كتبته لتتمكن من إعادة المحاولة بضغطة واحدة.'
+                : 'Connection is slow — your input was kept so you can retry with one tap.',
+            }
+          : {
+              kind: 'network',
+              title: isAr ? 'تعذر الاتصال بالخادم.' : 'Could not reach the server.',
+              detail: isAr
+                ? 'تأكد من اتصالك بالإنترنت ثم اضغط «إعادة المحاولة الآن».'
+                : 'Check your internet connection and tap Retry.',
+            }
       );
     } finally {
       window.clearTimeout(timeoutId);
       setAuthSubmitting(false);
     }
+  };
+
+  const handleAuthSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    void performAuthAttempt();
   };
 
   const toggleAllergy = (key: AllergyKey) => {
@@ -874,12 +994,25 @@ export function AdminDashboardView({
 
   if (!adminToken || !status?.authenticated) {
     const isClaimSetup = !status?.configured;
+    const ownerAccounts: AdminAccountInfo[] =
+      status?.accounts && status.accounts.length > 0
+        ? status.accounts
+        : MANAGEMENT_FLOW_MEMBERS.map((m) => ({
+            id: m.id,
+            name: m.name,
+            email: m.email,
+            role: m.roleBadge,
+            tier: m.tier,
+          }));
+    const selectedAccount =
+      ownerAccounts.find((a) => a.id === selectedOwnerId) || ownerAccounts[0];
+
     return (
-      <div className="mx-auto max-w-[440px] py-8 px-4">
-        <main className="rounded-[26px] border border-sky-200/80 dark:border-slate-700 bg-white dark:bg-[#101b33] px-6 py-7 shadow-[0_14px_38px_-12px_rgba(15,47,79,0.16)] space-y-5">
-          <div className="space-y-2.5">
+      <div className="mx-auto max-w-[520px] py-8 px-4">
+        <main className="rounded-[26px] border border-sky-200/80 dark:border-slate-700 bg-white dark:bg-[#101b33] px-5 sm:px-6 py-7 shadow-[0_14px_38px_-12px_rgba(15,47,79,0.16)] space-y-5">
+          <div className="space-y-2">
             <span className="inline-block rounded-full bg-[#0891b2]/12 dark:bg-cyan-500/20 px-3.5 py-1 text-[11px] font-extrabold tracking-wide text-[#0891b2] dark:text-cyan-300">
-              HEALTH MATCH • ADMIN
+              HEALTH MATCH • OWNER PORTAL
             </span>
             <h1 className="font-display text-2xl font-extrabold text-[#0f2f4f] dark:text-white">
               {isClaimSetup
@@ -887,50 +1020,231 @@ export function AdminDashboardView({
                   ? 'تفعيل كلمة سر الإدارة لأول مرة'
                   : 'Set Admin Passcode (First Setup)'
                 : isAr
-                  ? 'دخول لوحة الإدارة'
-                  : 'Admin Login'}
+                  ? 'دخول المالك وفريق الإدارة'
+                  : 'Owner & Admin Login'}
             </h1>
             <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
               {isClaimSetup
                 ? isAr
-                  ? 'اختر كلمة سر قوية (6 خانات أو أكثر) لتفعيل صلاحية الإدارة على هذا الهاتف.'
-                  : 'Choose a passcode (6+ characters) to activate admin access on this device.'
+                  ? 'اختر حسابك وحدد كلمة سر قوية (6 خانات أو أكثر) لتفعيل الصلاحية على هذا الجهاز.'
+                  : 'Select your account and set a passcode (6+ characters) to activate admin access.'
                 : isAr
-                  ? 'أدخل كلمة السر لتفعيل صلاحية الإدارة على هذا الهاتف.'
-                  : 'Enter your passcode to activate admin access on this device.'}
+                  ? 'اختر اسمك وإيميلك من القائمة أدناه ثم أدخل كلمة السر للدخول إلى لوحة الإدارة.'
+                  : 'Select your name and email below, then enter your passcode to sign in.'}
             </p>
           </div>
 
-          <form onSubmit={handleAuthSubmit} className="space-y-3.5">
-            <div className="relative">
-              <input
-                id="adminPass"
-                type={showPasscode ? 'text' : 'password'}
-                autoComplete="off"
-                required
-                minLength={6}
-                dir="ltr"
-                value={passcodeInput}
-                onChange={(e) => {
-                  setPasscodeInput(e.target.value);
-                  if (authError) setAuthError(null);
-                }}
-                placeholder="•••••••••"
-                className="w-full rounded-[14px] border-[1.5px] border-sky-200 dark:border-slate-600 bg-[#f7fcff] dark:bg-[#0b1326] py-3.5 pl-16 pr-4 text-center text-lg font-mono tracking-[3px] text-[#0f2f4f] dark:text-white focus:border-[#0891b2] focus:bg-white dark:focus:bg-[#0f1c36] focus:outline-none min-h-[52px]"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPasscode((v) => !v)}
-                className="absolute left-3 top-1/2 -translate-y-1/2 rounded-lg px-2 py-1.5 text-xs font-extrabold text-[#0891b2] dark:text-cyan-300 hover:bg-sky-50 dark:hover:bg-slate-800 transition-colors"
-              >
-                {showPasscode
-                  ? isAr
-                    ? 'إخفاء'
-                    : 'Hide'
-                  : isAr
-                    ? 'إظهار'
-                    : 'Show'}
-              </button>
+          <form onSubmit={handleAuthSubmit} noValidate className="space-y-4">
+            {/* Selectable Owner / Team Member Account Picker */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2 px-1">
+                <span className="text-xs font-extrabold text-[#0f2f4f] dark:text-slate-200">
+                  {isAr ? 'اختر حسابك (الاسم والإيميل)' : 'Choose Your Account'}
+                </span>
+                <span className="text-[11px] font-bold text-[#0891b2] dark:text-cyan-300">
+                  {ownerAccounts.length} {isAr ? 'حسابات معتمدة' : 'accounts'}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2" role="radiogroup" aria-label={isAr ? 'حسابات فريق الإدارة' : 'Management accounts'}>
+                {ownerAccounts.map((acc) => {
+                  const isSelected = selectedAccount?.id === acc.id;
+                  const isExec = acc.tier === 'executive';
+                  return (
+                    <button
+                      key={acc.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={isSelected}
+                      onClick={() => {
+                        playHapticFeedback('tap');
+                        setSelectedOwnerId(acc.id);
+                        try {
+                          window.localStorage.setItem('hm_selected_owner_id', acc.id);
+                        } catch {
+                          // Ignore storage errors
+                        }
+                        if (authError) setAuthError(null);
+                        focusPasscodeField(false);
+                      }}
+                      className={`text-start rounded-2xl border p-3 transition-all flex items-center gap-2.5 ${
+                        isExec ? 'sm:col-span-2' : ''
+                      } ${
+                        isSelected
+                          ? isExec
+                            ? 'border-amber-400 dark:border-amber-400/80 bg-gradient-to-l from-amber-50 via-[#ecfeff] to-white dark:from-amber-950/35 dark:via-[#122645] dark:to-[#101b33] ring-2 ring-amber-300/60 dark:ring-amber-500/35 shadow-sm'
+                            : 'border-[#0891b2] dark:border-cyan-400 bg-[#ecfeff] dark:bg-cyan-950/40 ring-2 ring-cyan-200/70 dark:ring-cyan-500/30 shadow-sm'
+                          : 'border-sky-100 dark:border-slate-700 bg-[#f7fcff] dark:bg-[#0b1326] hover:border-sky-300 dark:hover:border-slate-500'
+                      }`}
+                    >
+                      <span
+                        className={`flex h-10 w-10 items-center justify-center rounded-xl text-sm font-extrabold shrink-0 ${
+                          isExec
+                            ? 'bg-gradient-to-br from-amber-500 to-amber-600 text-white shadow-xs'
+                            : isSelected
+                              ? 'bg-gradient-to-br from-[#0891b2] to-[#10b981] text-white'
+                              : 'bg-sky-100 dark:bg-slate-800 text-[#0f2f4f] dark:text-slate-200'
+                        }`}
+                      >
+                        {acc.name.trim().charAt(0)}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-1.5">
+                          <span className="text-xs font-extrabold text-[#0f2f4f] dark:text-white truncate">
+                            {acc.name}
+                          </span>
+                          <span
+                            className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                              isExec
+                                ? 'bg-amber-100 text-amber-900 dark:bg-amber-900/60 dark:text-amber-200'
+                                : 'bg-sky-100/90 text-[#0e7490] dark:bg-slate-800 dark:text-cyan-300'
+                            }`}
+                          >
+                            {acc.role}
+                          </span>
+                        </div>
+                        <p
+                          dir="ltr"
+                          className="text-[11px] font-mono text-slate-500 dark:text-slate-400 truncate mt-0.5"
+                        >
+                          {acc.email}
+                        </p>
+                      </div>
+                      {isSelected && (
+                        <CheckCircle2
+                          className={`w-4 h-4 shrink-0 ${
+                            isExec ? 'text-amber-600 dark:text-amber-300' : 'text-[#0891b2] dark:text-cyan-300'
+                          }`}
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {selectedAccount && (
+                <div className="rounded-xl border border-sky-200/80 dark:border-slate-700 bg-[#f0fdfa] dark:bg-[#0d1c33] px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                  <span className="font-bold text-[#0f2f4f] dark:text-slate-200">
+                    {isAr ? 'الدخول باسم:' : 'Signing in as:'}{' '}
+                    <strong className="text-[#0891b2] dark:text-cyan-300">
+                      {selectedAccount.name} ({selectedAccount.role})
+                    </strong>
+                  </span>
+                  <span dir="ltr" className="font-mono font-semibold text-slate-600 dark:text-slate-300">
+                    {selectedAccount.email}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2 px-1">
+                <label
+                  htmlFor="adminPass"
+                  className="text-xs font-extrabold text-[#0f2f4f] dark:text-slate-200"
+                >
+                  {isAr ? 'كلمة سر الإدارة' : 'Admin Passcode'}
+                </label>
+                {passcodeInput.length > 0 && (
+                  <span
+                    className={`text-[11px] font-bold font-mono tabular-nums ${
+                      normalizePasscodeDigits(passcodeInput).length < 6
+                        ? 'text-amber-600 dark:text-amber-400'
+                        : 'text-emerald-600 dark:text-emerald-400'
+                    }`}
+                  >
+                    {normalizePasscodeDigits(passcodeInput).length}{' '}
+                    {isAr ? 'خانات' : 'chars'}
+                  </span>
+                )}
+              </div>
+
+              <div className="relative">
+                <input
+                  ref={passcodeInputRef}
+                  id="adminPass"
+                  type={showPasscode ? 'text' : 'password'}
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  dir="ltr"
+                  aria-invalid={Boolean(authError)}
+                  aria-describedby={authError ? 'adminPass-error' : 'adminPass-hint'}
+                  value={passcodeInput}
+                  onKeyUp={(e) => setCapsLockOn(e.getModifierState('CapsLock'))}
+                  onKeyDown={(e) => setCapsLockOn(e.getModifierState('CapsLock'))}
+                  onBlur={() => setCapsLockOn(false)}
+                  onChange={(e) => {
+                    setPasscodeInput(e.target.value);
+                    if (authError) setAuthError(null);
+                  }}
+                  placeholder="•••••••••"
+                  className={`w-full rounded-[14px] border-[1.5px] py-3.5 pl-24 pr-10 text-center text-lg font-mono tracking-[3px] text-[#0f2f4f] dark:text-white focus:outline-none min-h-[52px] transition-colors ${
+                    authError
+                      ? 'border-rose-400 dark:border-rose-500 bg-[#FFF5F7] dark:bg-rose-950/25 focus:border-rose-500 focus:ring-2 focus:ring-rose-200/70 dark:focus:ring-rose-500/30'
+                      : 'border-sky-200 dark:border-slate-600 bg-[#f7fcff] dark:bg-[#0b1326] focus:border-[#0891b2] focus:bg-white dark:focus:bg-[#0f1c36]'
+                  }`}
+                />
+
+                {passcodeInput.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleClearAndRetry}
+                    aria-label={isAr ? 'مسح كلمة السر' : 'Clear passcode'}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setShowPasscode((v) => !v)}
+                  aria-label={
+                    showPasscode
+                      ? isAr
+                        ? 'إخفاء كلمة السر'
+                        : 'Hide passcode'
+                      : isAr
+                        ? 'إظهار كلمة السر'
+                        : 'Show passcode'
+                  }
+                  className="absolute left-2.5 top-1/2 -translate-y-1/2 inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-extrabold text-[#0891b2] dark:text-cyan-300 hover:bg-sky-50 dark:hover:bg-slate-800 transition-colors"
+                >
+                  {showPasscode ? (
+                    <>
+                      <EyeOff className="w-3.5 h-3.5" />
+                      <span>{isAr ? 'إخفاء' : 'Hide'}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Eye className="w-3.5 h-3.5" />
+                      <span>{isAr ? 'إظهار' : 'Show'}</span>
+                    </>
+                  )}
+                </button>
+              </div>
+
+              <div id="adminPass-hint" className="space-y-1 px-1">
+                {capsLockOn && (
+                  <p className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 dark:text-amber-300">
+                    <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                    <span>
+                      {isAr
+                        ? 'تنبيه: زر الحروف الكبيرة (Caps Lock) مفعّل.'
+                        : 'Caps Lock is currently turned on.'}
+                    </span>
+                  </p>
+                )}
+                {/[٠-٩۰-۹]/.test(passcodeInput) && (
+                  <p className="text-[11px] font-semibold text-[#0891b2] dark:text-cyan-300">
+                    {isAr
+                      ? 'تم اكتشاف أرقام عربية — سيتم تحويلها تلقائياً إلى أرقام إنجليزية عند الدخول.'
+                      : 'Arabic digits detected — they will be converted automatically on submit.'}
+                  </p>
+                )}
+              </div>
             </div>
 
             <label className="flex items-center gap-2.5 px-1 cursor-pointer select-none text-xs font-bold text-slate-600 dark:text-slate-300">
@@ -950,32 +1264,82 @@ export function AdminDashboardView({
             <button
               type="submit"
               disabled={authSubmitting}
-              className="w-full rounded-[14px] bg-gradient-to-l from-[#0891b2] via-[#0d9488] to-[#10b981] py-3.5 text-base font-extrabold text-white shadow-[0_10px_24px_-8px_rgba(8,145,178,0.45)] hover:brightness-105 active:scale-[0.99] transition-all min-h-[52px] disabled:opacity-60"
+              className="w-full inline-flex items-center justify-center gap-2 rounded-[14px] bg-gradient-to-l from-[#0891b2] via-[#0d9488] to-[#10b981] py-3.5 text-base font-extrabold text-white shadow-[0_10px_24px_-8px_rgba(8,145,178,0.45)] hover:brightness-105 active:scale-[0.99] transition-all min-h-[52px] disabled:opacity-60"
             >
-              {authSubmitting
-                ? isAr
-                  ? 'جاري التحقق...'
-                  : 'Verifying...'
-                : isAr
-                  ? 'تفعيل ودخول الإدارة'
-                  : 'Activate & Enter Admin'}
+              {authSubmitting ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>{isAr ? 'جاري التحقق...' : 'Verifying...'}</span>
+                </>
+              ) : (
+                <span>{isAr ? 'تفعيل ودخول الإدارة' : 'Activate & Enter Admin'}</span>
+              )}
             </button>
 
             {authSuccess && (
               <div
                 role="status"
-                className="rounded-xl bg-[#ECFDF3] dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-700/60 px-3.5 py-2.5 text-center text-xs sm:text-sm font-bold text-[#15803D] dark:text-emerald-200"
+                className="rounded-xl bg-[#ECFDF3] dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-700/60 px-3.5 py-2.5 text-center text-xs sm:text-sm font-bold text-[#15803D] dark:text-emerald-200 inline-flex w-full items-center justify-center gap-2"
               >
-                {authSuccess}
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>{authSuccess}</span>
               </div>
             )}
 
             {authError && (
               <div
+                id="adminPass-error"
                 role="alert"
-                className="rounded-xl bg-[#FFF1F3] dark:bg-rose-950/40 border border-rose-200 dark:border-rose-700/60 px-3.5 py-2.5 text-center text-xs sm:text-sm font-bold text-[#C81E3A] dark:text-rose-200"
+                className="rounded-xl bg-[#FFF1F3] dark:bg-rose-950/45 border border-rose-300 dark:border-rose-700/60 p-3.5 text-xs space-y-2.5 text-[#9F1239] dark:text-rose-100"
               >
-                {authError}
+                <div className="flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 text-[#C81E3A] dark:text-rose-400 shrink-0 mt-0.5" />
+                  <div className="space-y-0.5 text-start">
+                    <p className="font-extrabold text-[#C81E3A] dark:text-rose-200">
+                      {authError.title}
+                    </p>
+                    <p className="leading-relaxed opacity-90">{authError.detail}</p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                  {authError.kind === 'timeout' ||
+                  authError.kind === 'network' ||
+                  authError.kind === 'server' ? (
+                    <button
+                      type="button"
+                      disabled={authSubmitting}
+                      onClick={() => void performAuthAttempt()}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#C81E3A] hover:bg-rose-700 px-3 py-1.5 text-[11px] font-extrabold text-white transition-colors"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" />
+                      <span>{isAr ? 'إعادة المحاولة الآن' : 'Retry Now'}</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleClearAndRetry}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#C81E3A] hover:bg-rose-700 px-3 py-1.5 text-[11px] font-extrabold text-white transition-colors"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" />
+                      <span>{isAr ? 'مسح وإعادة الإدخال' : 'Clear & Try Again'}</span>
+                    </button>
+                  )}
+
+                  {!showPasscode && passcodeInput.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowPasscode(true);
+                        focusPasscodeField(false);
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 dark:border-rose-700 bg-white dark:bg-[#0b1326] px-3 py-1.5 text-[11px] font-bold text-[#9F1239] dark:text-rose-200 hover:bg-rose-50 dark:hover:bg-rose-900/30 transition-colors"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                      <span>{isAr ? 'إظهار ما كتبته' : 'Reveal Input'}</span>
+                    </button>
+                  )}
+                </div>
               </div>
             )}
           </form>
@@ -989,9 +1353,14 @@ export function AdminDashboardView({
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>{t.admin.backToAppBtn}</span>
             </button>
-            <span className="text-[11px] font-semibold text-slate-400">
-              {isAr ? 'حماية مشفرة عبر الخادم' : 'Server-verified auth'}
-            </span>
+            <button
+              type="button"
+              onClick={() => void fetchAdminStatus(adminToken)}
+              className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 hover:text-[#0891b2] inline-flex items-center gap-1"
+            >
+              <RefreshCw className="w-3 h-3" />
+              <span>{isAr ? 'إعادة فحص الخادم' : 'Recheck server'}</span>
+            </button>
           </div>
         </main>
       </div>
@@ -1016,6 +1385,19 @@ export function AdminDashboardView({
           <h1 className="font-display text-2xl md:text-3xl font-extrabold text-[#0f2f4f] dark:text-sky-50">
             {t.admin.headerTitle}
           </h1>
+          {status?.member && (
+            <div className="inline-flex flex-wrap items-center gap-2 rounded-xl border border-cyan-200/80 dark:border-cyan-700/60 bg-white/90 dark:bg-[#0b1326] px-3 py-1.5 text-xs">
+              <span className="font-extrabold text-[#0f2f4f] dark:text-white">
+                {isAr ? `أهلاً ${status.member.name}` : `Welcome, ${status.member.name}`}
+              </span>
+              <span className="rounded-full bg-amber-100 dark:bg-amber-900/50 text-amber-900 dark:text-amber-200 px-2 py-0.5 text-[10px] font-bold">
+                {status.member.role}
+              </span>
+              <span dir="ltr" className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                {status.member.email}
+              </span>
+            </div>
+          )}
           <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300/85">
             {t.admin.headerDesc}
           </p>

@@ -1,6 +1,7 @@
 export interface ManagementMember {
   id: string;
   name: string;
+  email: string;
   roleTitle: string;
   roleBadge: string;
   responsibilities: string;
@@ -62,42 +63,47 @@ export const TECH_ENVIRONMENT_SPECS: GovernanceKeyValue[] = [
 export const MANAGEMENT_FLOW_MEMBERS: ManagementMember[] = [
   {
     id: 'mgr-mahmoud',
-    name: 'محمود',
-    roleTitle: 'المدير العام / Director',
-    roleBadge: 'القيادة التنفيذية',
+    name: 'محمود محمد',
+    email: 'mahmoud@healthmatch.eg',
+    roleTitle: 'المدير التنفيذي (Executive Director)',
+    roleBadge: 'المدير التنفيذي',
     responsibilities: 'الإشراف العام، اتخاذ القرارات التنفيذية وتوجيه فريق العمل.',
     tier: 'executive',
   },
   {
     id: 'mgr-shereen',
-    name: 'شيرين',
+    name: 'شيرين عمران',
+    email: 'shereen@healthmatch.eg',
     roleTitle: 'المطور الرئيسي (Developer)',
     roleBadge: 'تطوير الواجهات',
     responsibilities: 'تطوير الواجهات وتكامل ملفات HTML و JSON.',
     tier: 'lead',
   },
   {
+    id: 'mgr-seif',
+    name: 'سيف محمد',
+    email: 'seif@healthmatch.eg',
+    roleTitle: 'مسؤول التحديثات والترخيص',
+    roleBadge: 'الترخيص والتحديث',
+    responsibilities: 'إدارة منظومة الترخيص (Licensing System) والمحرك التنفيذي.',
+    tier: 'lead',
+  },
+  {
     id: 'mgr-mohamed',
-    name: 'محمد',
-    roleTitle: 'مطور الأنيميشن والهيكل النفسي',
+    name: 'محمد مسعد',
+    email: 'mohamed@healthmatch.eg',
+    roleTitle: 'مطور الأنيميشن وتجربة المستخدم',
     roleBadge: 'تجربة المستخدم',
     responsibilities: 'تصميم المؤثرات التفاعلية وتجربة المستخدم السلسة.',
     tier: 'lead',
   },
   {
     id: 'mgr-mona',
-    name: 'منى',
+    name: 'منى خالد',
+    email: 'mona@healthmatch.eg',
     roleTitle: 'مدير قواعد البيانات (Database)',
     roleBadge: 'البيانات والرعاة',
     responsibilities: 'إدارة بيانات المنتجات وقوائم الحساسيات والشركات الرعاة.',
-    tier: 'lead',
-  },
-  {
-    id: 'mgr-seif',
-    name: 'سيف',
-    roleTitle: 'مسؤول التحديثات والترخيص',
-    roleBadge: 'الترخيص والتحديث',
-    responsibilities: 'إدارة منظومة الترخيص (Licensing System) والمحرك التنفيذي.',
     tier: 'lead',
   },
 ];

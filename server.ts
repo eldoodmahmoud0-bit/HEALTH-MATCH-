@@ -889,35 +889,120 @@ function broadcastPromotionsUpdate() {
   }
 }
 
-function signAdminToken(rememberDevice = false): string {
+interface OwnerAccount {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  tier: 'executive' | 'lead';
+}
+
+const OWNER_ACCOUNTS: OwnerAccount[] = [
+  {
+    id: 'mgr-mahmoud',
+    name: 'محمود محمد',
+    email: 'mahmoud@healthmatch.eg',
+    role: 'المدير التنفيذي',
+    tier: 'executive',
+  },
+  {
+    id: 'mgr-shereen',
+    name: 'شيرين عمران',
+    email: 'shereen@healthmatch.eg',
+    role: 'المطور الرئيسي',
+    tier: 'lead',
+  },
+  {
+    id: 'mgr-seif',
+    name: 'سيف محمد',
+    email: 'seif@healthmatch.eg',
+    role: 'مسؤول التحديثات والترخيص',
+    tier: 'lead',
+  },
+  {
+    id: 'mgr-mohamed',
+    name: 'محمد مسعد',
+    email: 'mohamed@healthmatch.eg',
+    role: 'مطور الأنيميشن وتجربة المستخدم',
+    tier: 'lead',
+  },
+  {
+    id: 'mgr-mona',
+    name: 'منى خالد',
+    email: 'mona@healthmatch.eg',
+    role: 'مدير قواعد البيانات',
+    tier: 'lead',
+  },
+];
+
+function resolveOwnerAccount(memberId?: string, email?: string): OwnerAccount {
+  const cleanId = typeof memberId === 'string' ? memberId.trim() : '';
+  const cleanEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+  return (
+    OWNER_ACCOUNTS.find((a) => cleanId && a.id === cleanId) ||
+    OWNER_ACCOUNTS.find((a) => cleanEmail && a.email.toLowerCase() === cleanEmail) ||
+    OWNER_ACCOUNTS[0]
+  );
+}
+
+function signAdminToken(rememberDevice = false, member?: OwnerAccount): string {
   const ttlMs = rememberDevice ? 30 * 24 * 60 * 60 * 1000 : 12 * 60 * 60 * 1000;
   const exp = Date.now() + ttlMs;
-  const payload = Buffer.from(JSON.stringify({ role: 'admin', exp })).toString('base64url');
+  const sessionData = {
+    role: 'admin',
+    exp,
+    ...(member
+      ? {
+          memberId: member.id,
+          memberName: member.name,
+          memberEmail: member.email,
+          memberRole: member.role,
+        }
+      : {}),
+  };
+  const payload = Buffer.from(JSON.stringify(sessionData)).toString('base64url');
   const sig = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('base64url');
   return `${payload}.${sig}`;
 }
 
-function verifyAdminToken(authHeader: string | undefined): boolean {
-  if (!authHeader || !authHeader.startsWith('Bearer ')) return false;
+function extractAdminSession(
+  authHeader: string | undefined
+): { valid: boolean; member?: OwnerAccount } {
+  if (!authHeader || !authHeader.startsWith('Bearer ')) return { valid: false };
   const token = authHeader.slice(7).trim();
   const parts = token.split('.');
-  if (parts.length !== 2) return false;
+  if (parts.length !== 2) return { valid: false };
   const [payload, sig] = parts;
   const expectedSig = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('base64url');
   const sigBuf = Buffer.from(sig);
   const expectedBuf = Buffer.from(expectedSig);
   if (sigBuf.length !== expectedBuf.length || !crypto.timingSafeEqual(sigBuf, expectedBuf)) {
-    return false;
+    return { valid: false };
   }
   try {
     const decoded = JSON.parse(Buffer.from(payload, 'base64url').toString('utf-8')) as {
       role?: string;
       exp?: number;
+      memberId?: string;
+      memberName?: string;
+      memberEmail?: string;
+      memberRole?: string;
     };
-    return decoded.role === 'admin' && typeof decoded.exp === 'number' && decoded.exp > Date.now();
+    const valid =
+      decoded.role === 'admin' && typeof decoded.exp === 'number' && decoded.exp > Date.now();
+    if (!valid) return { valid: false };
+    const member =
+      decoded.memberId || decoded.memberEmail
+        ? resolveOwnerAccount(decoded.memberId, decoded.memberEmail)
+        : undefined;
+    return { valid: true, member };
   } catch {
-    return false;
+    return { valid: false };
   }
+}
+
+function verifyAdminToken(authHeader: string | undefined): boolean {
+  return extractAdminSession(authHeader).valid;
 }
 
 function hasClaimedAuthFile(): boolean {
@@ -957,10 +1042,13 @@ function requireAdmin(req: express.Request, res: express.Response, next: express
 app.get('/api/admin/status', (req, res) => {
   const envConfigured = Boolean(process.env.ADMIN_PASSCODE?.trim());
   const claimed = hasClaimedAuthFile();
+  const session = extractAdminSession(req.headers.authorization);
   res.json({
     configured: envConfigured || claimed,
     envConfigured,
-    authenticated: verifyAdminToken(req.headers.authorization),
+    authenticated: session.valid,
+    member: session.member || null,
+    accounts: OWNER_ACCOUNTS,
   });
 });
 
@@ -1005,8 +1093,16 @@ app.post('/api/admin/login', (req, res) => {
     res.status(401).json({ error: 'كلمة السر غير صحيحة، حاول مرة أخرى.' });
     return;
   }
+  const member = resolveOwnerAccount(
+    typeof req.body?.memberId === 'string' ? req.body.memberId : undefined,
+    typeof req.body?.email === 'string' ? req.body.email : undefined
+  );
   const rememberDevice = Boolean(req.body?.rememberDevice);
-  res.json({ token: signAdminToken(rememberDevice), rememberDevice });
+  res.json({
+    token: signAdminToken(rememberDevice, member),
+    rememberDevice,
+    member,
+  });
 });
 
 app.get('/api/push/vapid-public-key', (_req, res) => {

@@ -11,13 +11,17 @@ import {
   Flag,
   Loader2,
   MapPin,
+  Pause,
+  Play,
   Plus,
   ScanLine,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
+  Trash2,
   Upload,
   X,
+  Zap,
 } from 'lucide-react';
 import {
   LOYALTY_REWARDS,
@@ -242,6 +246,31 @@ export function ScannerView({
   );
   const [copiedHistory, setCopiedHistory] = useState(false);
   const [domainFilter, setDomainFilter] = useState<'all' | 'food' | 'cosmetics'>('all');
+  const [rapidScanMode, setRapidScanMode] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem('hm_rapid_scan_mode') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [cameraPaused, setCameraPaused] = useState(false);
+  const [barcodeDetectorSupported, setBarcodeDetectorSupported] = useState<boolean | null>(null);
+  const [rapidCooldownFlash, setRapidCooldownFlash] = useState(false);
+  const [rapidToast, setRapidToast] = useState<{
+    barcode: string;
+    productName: string;
+    alertLevel: ScanResult['alertLevel'] | 'scanning';
+  } | null>(null);
+  const [rapidSessionScans, setRapidSessionScans] = useState<
+    Array<{
+      id: string;
+      barcode: string;
+      productName: string;
+      alertLevel: ScanResult['alertLevel'];
+      result: ScanResult;
+      scannedTime: string;
+    }>
+  >([]);
   const [localDemoOnly, setLocalDemoOnly] = useState<boolean>(() => {
     try {
       return window.localStorage.getItem('hm_app_mode') === 'demo';
@@ -386,8 +415,27 @@ export function ScannerView({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const barcodeLoopRef = useRef<number | null>(null);
+  const rapidScanModeRef = useRef<boolean>(rapidScanMode);
+  const cameraPausedRef = useRef<boolean>(false);
+  const rapidScanInFlightRef = useRef<boolean>(false);
+  const lastRapidCodeRef = useRef<{ code: string; at: number } | null>(null);
+  const rapidToastTimerRef = useRef<number | null>(null);
+  const rapidFlashTimerRef = useRef<number | null>(null);
 
   const resultSectionRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    rapidScanModeRef.current = rapidScanMode;
+    try {
+      window.localStorage.setItem('hm_rapid_scan_mode', rapidScanMode ? '1' : '0');
+    } catch {
+      // Ignore storage errors
+    }
+  }, [rapidScanMode]);
+
+  useEffect(() => {
+    cameraPausedRef.current = cameraPaused;
+  }, [cameraPaused]);
 
   const stopCamera = () => {
     if (barcodeLoopRef.current) {
@@ -402,11 +450,15 @@ export function ScannerView({
       videoRef.current.srcObject = null;
     }
     setCameraActive(false);
+    setCameraPaused(false);
+    rapidScanInFlightRef.current = false;
   };
 
   useEffect(() => {
     return () => {
       stopCamera();
+      if (rapidToastTimerRef.current) window.clearTimeout(rapidToastTimerRef.current);
+      if (rapidFlashTimerRef.current) window.clearTimeout(rapidFlashTimerRef.current);
     };
   }, []);
 
@@ -530,7 +582,35 @@ export function ScannerView({
     return true;
   };
 
-  const processDetectedBarcode = (rawCode: string) => {
+  const showRapidOverlayToast = (
+    payload: {
+      barcode: string;
+      productName: string;
+      alertLevel: ScanResult['alertLevel'] | 'scanning';
+    },
+    durationMs = 2600
+  ) => {
+    if (rapidToastTimerRef.current) window.clearTimeout(rapidToastTimerRef.current);
+    setRapidToast(payload);
+    if (durationMs > 0) {
+      rapidToastTimerRef.current = window.setTimeout(() => {
+        setRapidToast(null);
+      }, durationMs);
+    }
+  };
+
+  const triggerRapidCaptureFlash = () => {
+    if (rapidFlashTimerRef.current) window.clearTimeout(rapidFlashTimerRef.current);
+    setRapidCooldownFlash(true);
+    rapidFlashTimerRef.current = window.setTimeout(() => {
+      setRapidCooldownFlash(false);
+    }, 520);
+  };
+
+  const processDetectedBarcode = async (
+    rawCode: string,
+    options?: { fromRapidCamera?: boolean }
+  ) => {
     const code = rawCode.trim();
     if (!code) return;
     setBarcodeInput(code);
@@ -541,17 +621,20 @@ export function ScannerView({
       return;
     }
     const matched = PRODUCTS_CATALOG.find((p) => p.barcode === code);
-    void runScan({
-      mode: 'barcode',
-      barcode: code,
-      productHint: matched
-        ? {
-            name: matched.name,
-            brand: matched.brandName,
-            ingredients: matched.ingredients,
-          }
-        : undefined,
-    });
+    await runScan(
+      {
+        mode: 'barcode',
+        barcode: code,
+        productHint: matched
+          ? {
+              name: matched.name,
+              brand: matched.brandName,
+              ingredients: matched.ingredients,
+            }
+          : undefined,
+      },
+      { stayOnCamera: Boolean(options?.fromRapidCamera) }
+    );
   };
 
   useEffect(() => {
@@ -637,13 +720,22 @@ export function ScannerView({
     }
   };
 
-  const startCamera = async (overrideMode?: ScanMode) => {
+  const startCamera = async (overrideMode?: ScanMode, forceRapid?: boolean) => {
     const targetMode = overrideMode || mode;
     if (overrideMode) {
       setMode(overrideMode);
     }
+    if (typeof forceRapid === 'boolean') {
+      setRapidScanMode(forceRapid);
+      rapidScanModeRef.current = forceRapid;
+    }
     playHapticFeedback('tap');
     setCameraError(null);
+    setCameraPaused(false);
+    cameraPausedRef.current = false;
+    lastRapidCodeRef.current = null;
+    rapidScanInFlightRef.current = false;
+
     if (!navigator.mediaDevices?.getUserMedia) {
       setCameraError(
         'المتصفح الحالي لا يسمح بالوصول المباشر للكاميرا. اضغط على «تصوير المكونات بالكاميرا» أو «رفع صورة من الجهاز» لالتقاط صورة المكونات.'
@@ -668,21 +760,52 @@ export function ScannerView({
 
       if (targetMode === 'barcode') {
         const detector = await createSafeBarcodeDetector();
+        setBarcodeDetectorSupported(Boolean(detector));
         if (detector) {
           barcodeLoopRef.current = window.setInterval(async () => {
             if (!videoRef.current || videoRef.current.readyState < 2) return;
+            if (cameraPausedRef.current || rapidScanInFlightRef.current) return;
             try {
               const codes = await detector.detect(videoRef.current);
               if (codes.length > 0 && codes[0].rawValue) {
-                const code = codes[0].rawValue;
-                stopCamera();
-                processDetectedBarcode(code);
+                const code = codes[0].rawValue.trim();
+                if (!code) return;
+
+                if (rapidScanModeRef.current) {
+                  const now = Date.now();
+                  const prev = lastRapidCodeRef.current;
+                  if (prev && prev.code === code && now - prev.at < 2500) {
+                    return;
+                  }
+                  lastRapidCodeRef.current = { code, at: now };
+                  rapidScanInFlightRef.current = true;
+                  triggerRapidCaptureFlash();
+                  playHapticFeedback('tap');
+                  showRapidOverlayToast(
+                    {
+                      barcode: code,
+                      productName: isAr ? 'جاري فحص المنتج...' : 'Scanning product...',
+                      alertLevel: 'scanning',
+                    },
+                    0
+                  );
+                  try {
+                    await processDetectedBarcode(code, { fromRapidCamera: true });
+                  } finally {
+                    rapidScanInFlightRef.current = false;
+                  }
+                } else {
+                  stopCamera();
+                  await processDetectedBarcode(code);
+                }
               }
             } catch {
               // Continue polling
             }
-          }, 420);
+          }, 280);
         }
+      } else {
+        setBarcodeDetectorSupported(null);
       }
     } catch {
       setCameraError(
@@ -706,22 +829,31 @@ export function ScannerView({
     if (!ctx) return;
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
     const dataUrl = canvas.toDataURL('image/jpeg', 0.84);
-    setPreviewImage(dataUrl);
-    stopCamera();
+    const keepStreamOpen = mode === 'barcode' && rapidScanModeRef.current;
+
+    if (!keepStreamOpen) {
+      setPreviewImage(dataUrl);
+      stopCamera();
+    } else {
+      triggerRapidCaptureFlash();
+    }
 
     if (mode === 'barcode') {
       const detected = await tryDetectBarcodeFromSource(canvas);
       if (detected) {
-        processDetectedBarcode(detected);
+        await processDetectedBarcode(detected, { fromRapidCamera: keepStreamOpen });
         return;
       }
     }
 
-    await runScan({
-      mode,
-      imageBase64: dataUrl,
-      mimeType: 'image/jpeg',
-    });
+    await runScan(
+      {
+        mode,
+        imageBase64: dataUrl,
+        mimeType: 'image/jpeg',
+      },
+      { stayOnCamera: keepStreamOpen }
+    );
   };
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -762,7 +894,8 @@ export function ScannerView({
     normalized: ScanResult,
     scanMode: 'barcode' | 'ocr' | 'text',
     barcodeValue?: string,
-    offlineGenerated?: boolean
+    offlineGenerated?: boolean,
+    options?: { stayOnCamera?: boolean }
   ) => {
     setResult(normalized);
     playHapticFeedback(normalized.alertLevel === 'safe' ? 'success' : 'alert');
@@ -790,6 +923,37 @@ export function ScannerView({
       details: `${normalized.alertHeadline}${offlineGenerated ? ' (أوفلاين)' : ''}`,
     });
 
+    if (options?.stayOnCamera) {
+      const entryId = `rapid-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      const timeStr = new Date().toLocaleTimeString(isAr ? 'ar-EG' : 'en-US', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+      });
+      setRapidSessionScans((prev) =>
+        [
+          {
+            id: entryId,
+            barcode: barcodeValue || '',
+            productName: normalized.productName,
+            alertLevel: normalized.alertLevel,
+            result: normalized,
+            scannedTime: timeStr,
+          },
+          ...prev,
+        ].slice(0, 25)
+      );
+      showRapidOverlayToast(
+        {
+          barcode: barcodeValue || '',
+          productName: normalized.productName,
+          alertLevel: normalized.alertLevel,
+        },
+        2600
+      );
+      return;
+    }
+
     window.setTimeout(() => {
       resultSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }, 120);
@@ -816,18 +980,21 @@ export function ScannerView({
     reader.readAsDataURL(file);
   };
 
-  const runScan = async (payload: {
-    mode: ScanMode | 'text';
-    imageBase64?: string;
-    mimeType?: string;
-    ingredientsText?: string;
-    barcode?: string;
-    productHint?: {
-      name: string;
-      brand: string;
-      ingredients: string[];
-    };
-  }) => {
+  const runScan = async (
+    payload: {
+      mode: ScanMode | 'text';
+      imageBase64?: string;
+      mimeType?: string;
+      ingredientsText?: string;
+      barcode?: string;
+      productHint?: {
+        name: string;
+        brand: string;
+        ingredients: string[];
+      };
+    },
+    options?: { stayOnCamera?: boolean }
+  ) => {
     setLoading(true);
     setError(null);
 
@@ -842,7 +1009,7 @@ export function ScannerView({
             forceLocalMode: true,
           });
           if (offlineKnown) {
-            finalizeScanResult(offlineKnown, payload.mode, payload.barcode, true);
+            finalizeScanResult(offlineKnown, payload.mode, payload.barcode, true, options);
             setLoading(false);
             return;
           }
@@ -853,7 +1020,7 @@ export function ScannerView({
           productHint: payload.productHint,
           profile: activeProfile,
         });
-        finalizeScanResult(offlineResult, payload.mode, payload.barcode, true);
+        finalizeScanResult(offlineResult, payload.mode, payload.barcode, true, options);
         setLoading(false);
         return;
       }
@@ -874,7 +1041,7 @@ export function ScannerView({
           forceLocalMode: localDemoOnly,
         });
         if (unifiedResult) {
-          finalizeScanResult(unifiedResult, payload.mode, payload.barcode, false);
+          finalizeScanResult(unifiedResult, payload.mode, payload.barcode, false, options);
           setLoading(false);
           return;
         }
@@ -923,7 +1090,7 @@ export function ScannerView({
         externalImageUrl: typeof data.externalImageUrl === 'string' ? data.externalImageUrl : undefined,
         externalSource: typeof data.externalSource === 'string' ? data.externalSource : undefined,
       };
-      finalizeScanResult(normalized, payload.mode, payload.barcode, false);
+      finalizeScanResult(normalized, payload.mode, payload.barcode, false, options);
     } catch (err) {
       if (canRunOfflineLocally) {
         const offlineResult = runLocalOfflineScan({
@@ -932,7 +1099,7 @@ export function ScannerView({
           productHint: payload.productHint,
           profile: activeProfile,
         });
-        finalizeScanResult(offlineResult, payload.mode, payload.barcode, true);
+        finalizeScanResult(offlineResult, payload.mode, payload.barcode, true, options);
       } else {
         playHapticFeedback('alert');
         setError(err instanceof Error ? err.message : 'تعذر فحص المنتج في الوقت الحالي.');
@@ -1073,12 +1240,185 @@ export function ScannerView({
                     autoPlay
                     playsInline
                     muted
-                    className="h-full w-full object-cover"
+                    className={`h-full w-full object-cover transition-opacity duration-200 ${
+                      cameraPaused ? 'opacity-50' : 'opacity-100'
+                    }`}
                   />
-                  <div className="pointer-events-none absolute inset-6 border-2 border-[#0d9488]/90 rounded-xl overflow-hidden">
-                    <div className="hm-scan-line h-1 w-full bg-gradient-to-r from-transparent via-[#0d9488] to-transparent shadow-[0_0_16px_rgba(13,148,136,0.9)]" />
+
+                  {/* Active Mode Top Overlay Pill */}
+                  <div className="pointer-events-none absolute top-3 inset-x-3 flex items-center justify-between gap-2 z-10">
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-[11px] font-extrabold backdrop-blur-md shadow-sm ${
+                        mode === 'barcode' && rapidScanMode
+                          ? 'bg-amber-400/95 text-[#0f172a]'
+                          : 'bg-[#0f2f4f]/80 text-white'
+                      }`}
+                    >
+                      {mode === 'barcode' && rapidScanMode ? (
+                        <>
+                          <Zap className="w-3.5 h-3.5 fill-current" />
+                          <span>
+                            {cameraPaused
+                              ? isAr
+                                ? 'مسح سريع (متوقف مؤقتاً)'
+                                : 'Rapid Scan (Paused)'
+                              : isAr
+                                ? 'وضع المسح السريع المتواصل'
+                                : 'Rapid Continuous Mode'}
+                          </span>
+                        </>
+                      ) : (
+                        <span>
+                          {mode === 'barcode'
+                            ? isAr
+                              ? 'مسح باركود منفرد'
+                              : 'Single Barcode Scan'
+                            : isAr
+                              ? 'تصوير المكونات'
+                              : 'Ingredients Camera'}
+                        </span>
+                      )}
+                    </span>
+                    {mode === 'barcode' && rapidSessionScans.length > 0 && (
+                      <span className="inline-flex items-center gap-1 rounded-lg bg-[#0f2f4f]/85 text-white px-2.5 py-1 text-[11px] font-bold font-mono tabular-nums backdrop-blur-md">
+                        {isAr ? 'مفحوص:' : 'Scanned:'} {rapidSessionScans.length}
+                      </span>
+                    )}
                   </div>
+
+                  {/* Viewfinder Frame */}
+                  <div
+                    className={`pointer-events-none absolute inset-6 border-2 rounded-xl overflow-hidden transition-colors duration-200 ${
+                      rapidCooldownFlash
+                        ? 'border-emerald-300 shadow-[0_0_24px_rgba(52,211,153,0.9)]'
+                        : cameraPaused
+                          ? 'border-amber-300/70'
+                          : mode === 'barcode' && rapidScanMode
+                            ? 'border-amber-300/90'
+                            : 'border-[#0d9488]/90'
+                    }`}
+                  >
+                    {!cameraPaused && (
+                      <div
+                        className={`hm-scan-line h-1 w-full bg-gradient-to-r from-transparent ${
+                          rapidCooldownFlash
+                            ? 'via-emerald-300 shadow-[0_0_18px_rgba(52,211,153,1)]'
+                            : mode === 'barcode' && rapidScanMode
+                              ? 'via-amber-300 shadow-[0_0_16px_rgba(251,191,36,0.9)]'
+                              : 'via-[#0d9488] shadow-[0_0_16px_rgba(13,148,136,0.9)]'
+                        } to-transparent`}
+                      />
+                    )}
+                  </div>
+
+                  {/* Live Rapid Scan Feedback Overlay */}
+                  <AnimatePresence>
+                    {rapidToast && (
+                      <motion.div
+                        initial={{ opacity: 0, y: 12 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: 8 }}
+                        className="pointer-events-none absolute bottom-3 inset-x-3 z-20"
+                      >
+                        <div
+                          className={`rounded-xl px-3.5 py-2.5 text-xs font-extrabold shadow-lg backdrop-blur-md flex items-center justify-between gap-2 border ${
+                            rapidToast.alertLevel === 'scanning'
+                              ? 'bg-[#0f2f4f]/92 text-white border-cyan-300/60'
+                              : rapidToast.alertLevel === 'red'
+                                ? 'bg-rose-600/95 text-white border-rose-200/70'
+                                : rapidToast.alertLevel === 'orange'
+                                  ? 'bg-amber-500/95 text-[#0f172a] border-amber-200/80'
+                                  : 'bg-emerald-600/95 text-white border-emerald-200/70'
+                          }`}
+                        >
+                          <span className="inline-flex items-center gap-1.5 truncate">
+                            {rapidToast.alertLevel === 'scanning' ? (
+                              <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                            ) : rapidToast.alertLevel === 'red' ? (
+                              <ShieldAlert className="w-4 h-4 shrink-0" />
+                            ) : rapidToast.alertLevel === 'orange' ? (
+                              <AlertTriangle className="w-4 h-4 shrink-0" />
+                            ) : (
+                              <CheckCircle2 className="w-4 h-4 shrink-0" />
+                            )}
+                            <span className="truncate">{rapidToast.productName}</span>
+                          </span>
+                          <span className="shrink-0 text-[10px] font-bold opacity-90">
+                            {rapidToast.alertLevel === 'scanning'
+                              ? isAr
+                                ? 'جاري الفحص'
+                                : 'Checking'
+                              : rapidToast.alertLevel === 'red'
+                                ? isAr
+                                  ? 'خطر للحساسية'
+                                  : 'Danger'
+                                : rapidToast.alertLevel === 'orange'
+                                  ? isAr
+                                    ? 'تحذير'
+                                    : 'Warning'
+                                  : isAr
+                                    ? 'آمن'
+                                    : 'Safe'}
+                          </span>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
+
+                {/* Live barcode mode controls (switchable without reloading camera) */}
+                {mode === 'barcode' && (
+                  <div className="space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-200/80 dark:border-slate-700 bg-[#f0fdfa] dark:bg-[#15223e] px-3.5 py-2.5">
+                      <label className="inline-flex items-center gap-2 cursor-pointer select-none text-xs font-extrabold text-[#0f2f4f] dark:text-slate-100">
+                        <input
+                          type="checkbox"
+                          checked={rapidScanMode}
+                          onChange={(e) => {
+                            playHapticFeedback('tap');
+                            setRapidScanMode(e.target.checked);
+                          }}
+                          className="h-4 w-4 accent-[#0891b2] rounded"
+                        />
+                        <Zap className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                        <span>
+                          {isAr
+                            ? 'المسح السريع المتواصل (بدون إغلاق الكاميرا)'
+                            : 'Rapid Continuous Scan (keep camera open)'}
+                        </span>
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          playHapticFeedback('tap');
+                          setCameraPaused((p) => !p);
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-sky-200 dark:border-slate-600 bg-white dark:bg-[#0b1326] px-3 py-1.5 text-[11px] font-bold text-[#0f2f4f] dark:text-slate-100 hover:border-[#0891b2] transition-colors"
+                      >
+                        {cameraPaused ? (
+                          <>
+                            <Play className="w-3.5 h-3.5 text-emerald-600" />
+                            <span>{isAr ? 'استئناف' : 'Resume'}</span>
+                          </>
+                        ) : (
+                          <>
+                            <Pause className="w-3.5 h-3.5 text-amber-600" />
+                            <span>{isAr ? 'إيقاف مؤقت' : 'Pause'}</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+
+                    {barcodeDetectorSupported === false && (
+                      <p className="rounded-xl border border-amber-200 dark:border-amber-600/50 bg-amber-50/90 dark:bg-amber-950/35 px-3 py-2 text-[11px] font-semibold text-amber-900 dark:text-amber-200">
+                        {isAr
+                          ? 'متصفحك لا يدعم القراءة التلقائية المباشرة للباركود — اضغط «التقاط وفحص التالي» وسيظل البث مفتوحاً لفحص المنتجات تباعاً.'
+                          : 'Live auto-detect is unavailable in this browser — tap "Capture & Scan Next" and the camera will stay open for rapid scanning.'}
+                      </p>
+                    )}
+                  </div>
+                )}
+
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <button
                     type="button"
@@ -1089,7 +1429,11 @@ export function ScannerView({
                     <span>
                       {mode === 'ocr'
                         ? 'التقاط الصورة وتحليل المكونات'
-                        : 'التقاط صورة الباركود وفحصه'}
+                        : rapidScanMode
+                          ? isAr
+                            ? 'التقاط وفحص التالي'
+                            : 'Capture & Scan Next'
+                          : 'التقاط صورة الباركود وفحصه'}
                     </span>
                   </button>
                   <button
@@ -1098,7 +1442,7 @@ export function ScannerView({
                       playHapticFeedback('tap');
                       stopCamera();
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 px-4 py-2.5 text-sm font-semibold text-[#0f2f4f] hover:bg-[#ecfeff] active:scale-[0.97] min-h-[44px]"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 dark:border-slate-600 px-4 py-2.5 text-sm font-semibold text-[#0f2f4f] dark:text-slate-100 hover:bg-[#ecfeff] dark:hover:bg-slate-800 active:scale-[0.97] min-h-[44px]"
                   >
                     <X className="w-4 h-4" />
                     <span>إغلاق الكاميرا</span>
@@ -1162,6 +1506,17 @@ export function ScannerView({
                     <span>{t.scanner.startCamera}</span>
                   </button>
 
+                  <button
+                    type="button"
+                    onClick={() => void startCamera('barcode', true)}
+                    className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-amber-500 to-[#0d9488] px-5 py-2.5 text-sm font-extrabold text-white shadow-sm hover:-translate-y-0.5 active:scale-[0.97] transition-all min-h-[44px]"
+                  >
+                    <Zap className="w-4 h-4 fill-current" />
+                    <span>
+                      {isAr ? 'مسح سريع متواصل للباركود' : 'Rapid Barcode Mode'}
+                    </span>
+                  </button>
+
                   <label className="inline-flex items-center gap-2 rounded-xl border border-sky-200 dark:border-slate-600/70 bg-gradient-to-l from-[#ecfeff] to-white dark:from-[#18294a] dark:to-[#101b33] px-5 py-2.5 text-sm font-bold text-[#0f2f4f] dark:text-slate-100 hover:border-[#0891b2] active:scale-[0.97] cursor-pointer transition-all min-h-[44px]">
                     <Camera className="w-4 h-4 text-[#0891b2]" />
                     <span>{t.scanner.captureAnalyze}</span>
@@ -1184,6 +1539,106 @@ export function ScannerView({
                       className="sr-only"
                     />
                   </label>
+                </div>
+              </div>
+            )}
+
+            {/* Continuous Rapid Scan Session Tray */}
+            {rapidSessionScans.length > 0 && (
+              <div className="rounded-2xl border border-amber-200/90 dark:border-amber-600/45 bg-gradient-to-l from-amber-50/70 via-white to-[#f0fdfa] dark:from-amber-950/25 dark:via-[#101b33] dark:to-[#0f243a] p-3.5 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold text-[#0f2f4f] dark:text-slate-100">
+                    <Zap className="w-4 h-4 text-amber-500 shrink-0" />
+                    <span>
+                      {isAr
+                        ? `سلة المسح السريع (${rapidSessionScans.length})`
+                        : `Rapid Scan Session (${rapidSessionScans.length})`}
+                    </span>
+                    <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300 tabular-nums">
+                      {isAr ? 'آمن' : 'Safe'}:{' '}
+                      {rapidSessionScans.filter((s) => s.alertLevel === 'safe').length}
+                    </span>
+                    <span className="text-[11px] font-bold text-amber-700 dark:text-amber-300 tabular-nums">
+                      {isAr ? 'تحذير' : 'Warn'}:{' '}
+                      {rapidSessionScans.filter((s) => s.alertLevel === 'orange').length}
+                    </span>
+                    <span className="text-[11px] font-bold text-rose-700 dark:text-rose-300 tabular-nums">
+                      {isAr ? 'خطر' : 'Danger'}:{' '}
+                      {rapidSessionScans.filter((s) => s.alertLevel === 'red').length}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playHapticFeedback('tap');
+                      setRapidSessionScans([]);
+                      lastRapidCodeRef.current = null;
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-bold text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/40 transition-colors"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>{isAr ? 'مسح الجلسة' : 'Clear'}</span>
+                  </button>
+                </div>
+
+                <div className="max-h-44 overflow-y-auto space-y-1.5 pe-1">
+                  {rapidSessionScans.map((entry) => (
+                    <button
+                      key={entry.id}
+                      type="button"
+                      onClick={() => {
+                        playHapticFeedback('tap');
+                        setResult(entry.result);
+                        setBarcodeInput(entry.barcode);
+                        resultSectionRef.current?.scrollIntoView({
+                          behavior: 'smooth',
+                          block: 'nearest',
+                        });
+                      }}
+                      className="w-full flex items-center justify-between gap-2 rounded-xl border border-sky-100 dark:border-slate-700/70 bg-white/95 dark:bg-[#0b1326] px-3 py-2 text-start text-xs hover:border-[#0891b2] transition-colors"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span
+                          className={`h-2.5 w-2.5 rounded-full shrink-0 ${
+                            entry.alertLevel === 'red'
+                              ? 'bg-rose-500'
+                              : entry.alertLevel === 'orange'
+                                ? 'bg-amber-500'
+                                : 'bg-emerald-500'
+                          }`}
+                        />
+                        <div className="min-w-0">
+                          <p className="font-bold text-[#0f2f4f] dark:text-slate-100 truncate">
+                            {entry.productName}
+                          </p>
+                          <p className="text-[10px] font-mono text-slate-500 dark:text-slate-400 tabular-nums">
+                            {entry.barcode || '—'} · {entry.scannedTime}
+                          </p>
+                        </div>
+                      </div>
+                      <span
+                        className={`shrink-0 text-[10px] font-extrabold ${
+                          entry.alertLevel === 'red'
+                            ? 'text-rose-700 dark:text-rose-300'
+                            : entry.alertLevel === 'orange'
+                              ? 'text-amber-700 dark:text-amber-300'
+                              : 'text-emerald-700 dark:text-emerald-300'
+                        }`}
+                      >
+                        {entry.alertLevel === 'red'
+                          ? isAr
+                            ? 'خطر'
+                            : 'Danger'
+                          : entry.alertLevel === 'orange'
+                            ? isAr
+                              ? 'تحذير'
+                              : 'Warn'
+                            : isAr
+                              ? 'آمن'
+                              : 'Safe'}
+                      </span>
+                    </button>
+                  ))}
                 </div>
               </div>
             )}
